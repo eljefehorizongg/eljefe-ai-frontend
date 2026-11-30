@@ -1,0 +1,655 @@
+"use client"
+import { useEffect, useState, useRef } from "react"
+import { useRouter } from "next/navigation"
+import Link from "next/link"
+import { supabase } from "@/lib/supabase"
+import { getProjects, createProject, getCredits, buyCredits, chatWithAI, getSubscription, createSubscription, getStats, suggestProjectMeta } from "@/lib/api"
+import { Plus, LogOut, FolderOpen, ArrowRight, Send, Home, Settings, ChevronUp, Zap, Users, BarChart2, HelpCircle, FileText, Shield } from "lucide-react"
+
+interface Project { id: string; title: string; candidate_count: number; created_at: string; grade_counts?: { A: number; B: number; C: number } }
+interface Credits { credits: number; referral_code: string; subscription_plan?: string | null; subscription_status?: string | null }
+interface Subscription { subscription_plan: string | null; subscription_status: string | null }
+
+export default function Dashboard() {
+  const router = useRouter()
+  const [projects, setProjects]   = useState<Project[]>([])
+  const [credits, setCredits]     = useState<Credits | null>(null)
+  const [userName, setUserName]   = useState("")
+  const [userEmail, setUserEmail] = useState("")
+  const [loading, setLoading]     = useState(true)
+  const [showUserMenu, setShowUserMenu] = useState(false)
+
+  // Create project modal
+  const [showNew, setShowNew]     = useState(false)
+  const [newTitle, setNewTitle]   = useState("")
+  const [newJD, setNewJD]         = useState("")
+  const [creating, setCreating]   = useState(false)
+  const [newCategory, setNewCategory]   = useState("")
+  const [newLocation, setNewLocation]   = useState("")
+  const [newIndustry, setNewIndustry]   = useState("")
+  const [newSalary, setNewSalary]       = useState("")
+  const [suggesting, setSuggesting]     = useState(false)
+  const suggestTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  // AI chat
+  const [chatInput, setChatInput] = useState("")
+  const [chatAnswer, setChatAnswer] = useState("")
+  const [chatLoading, setChatLoading] = useState(false)
+  const [chatError, setChatError] = useState("")
+  const inputRef = useRef<HTMLInputElement>(null)
+
+  const [topCandidate, setTopCandidate] = useState<{ name: string; score: number; project: string } | null>(null)
+  const [subscription, setSubscription] = useState<Subscription | null>(null)
+  const [subscribing, setSubscribing] = useState<string | null>(null)
+  const [customCredits, setCustomCredits] = useState("")
+  const [customBuying, setCustomBuying] = useState(false)
+
+  const [showReferral, setShowReferral] = useState(false)
+  const [referralCopied, setReferralCopied] = useState(false)
+
+  function copyReferral() {
+    const code = credits?.referral_code || ""
+    navigator.clipboard.writeText(`https://eljefe.ai/signup?ref=${code}`)
+    setReferralCopied(true)
+    setTimeout(() => setReferralCopied(false), 2000)
+  }
+
+  const [greeting, setGreeting] = useState("Good evening")
+  useEffect(() => {
+    const hour = new Date().getHours()
+    setGreeting(hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening")
+  }, [])
+
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => {
+      if (!data.session) { router.replace("/login"); return }
+      const meta = data.session.user.user_metadata
+      const email = data.session.user.email || ""
+      const emailFirst = email.split("@")[0].split(/\d/)[0]
+      const capitalized = emailFirst.charAt(0).toUpperCase() + emailFirst.slice(1).toLowerCase()
+      setUserName(meta?.full_name?.split(" ")[0] || meta?.name?.split(" ")[0] || capitalized || "there")
+      setUserEmail(email)
+      Promise.all([
+        getProjects(),
+        getCredits(),
+        getSubscription().catch(() => ({ subscription_plan: null, subscription_status: null })),
+        getStats().catch(() => ({ top_candidate: null })),
+      ]).then(([p, c, s, st]) => {
+        setProjects(p)
+        setCredits(c)
+        setSubscription(s)
+        setTopCandidate(st.top_candidate)
+        setLoading(false)
+      })
+    })
+  }, [router])
+
+  useEffect(() => {
+    if (newJD.length < 150) return
+    if (suggestTimer.current) clearTimeout(suggestTimer.current)
+    suggestTimer.current = setTimeout(async () => {
+      setSuggesting(true)
+      try {
+        const meta = await suggestProjectMeta(newJD)
+        if (meta.role_category) setNewCategory(c => c || meta.role_category!)
+        if (meta.location)      setNewLocation(l => l || meta.location!)
+        if (meta.industry)      setNewIndustry(i => i || meta.industry!)
+        if (meta.salary_band)   setNewSalary(s => s || meta.salary_band!)
+      } catch { /* silent */ }
+      setSuggesting(false)
+    }, 1200)
+    return () => { if (suggestTimer.current) clearTimeout(suggestTimer.current) }
+  }, [newJD])
+
+  async function handleCreate(e: React.FormEvent) {
+    e.preventDefault()
+    setCreating(true)
+    const p = await createProject({
+      title: newTitle, jd_text: newJD,
+      role_category: newCategory || undefined,
+      location: newLocation || undefined,
+      industry: newIndustry || undefined,
+      salary_band: newSalary || undefined,
+    })
+    setProjects(prev => [p, ...prev])
+    setShowNew(false); setNewTitle(""); setNewJD("")
+    setNewCategory(""); setNewLocation(""); setNewIndustry(""); setNewSalary("")
+    setCreating(false)
+    router.push(`/project/${p.id}`)
+  }
+
+  async function handleChat(e: React.FormEvent) {
+    e.preventDefault()
+    if (!chatInput.trim() || chatLoading) return
+    setChatLoading(true); setChatAnswer(""); setChatError("")
+    try {
+      const { answer } = await chatWithAI(chatInput)
+      setChatAnswer(answer)
+    } catch {
+      setChatError("Couldn't reach El Jefe AI — make sure the API is running.")
+    } finally {
+      setChatLoading(false)
+    }
+  }
+
+  async function handleLogout() {
+    await supabase.auth.signOut()
+    router.replace("/login")
+  }
+
+  if (loading) return (
+    <div className="min-h-screen flex items-center justify-center text-[#475569] text-sm">Loading…</div>
+  )
+
+  return (
+    <div className="flex min-h-screen">
+
+      {/* ── Sidebar ── */}
+      <aside className="w-56 flex-shrink-0 bg-black border-r border-[#1a1a1a] flex flex-col fixed h-screen z-10">
+        <div className="px-5 py-5 border-b border-[#1a1a1a]">
+          <img src="/logo.png" alt="El Jefe AI" className="h-6" />
+        </div>
+
+        <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
+          <Link href="/dashboard"
+            className="flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium text-[#e2e8f0] bg-[#1a1a1a]">
+            <Home size={15} className="text-[#81e4c4]" />
+            Home
+          </Link>
+          <div className="pt-3 pb-1 px-3">
+            <span className="text-[10px] font-bold uppercase tracking-widest text-[#475569]">Projects</span>
+          </div>
+          {projects.slice(0, 6).map(p => (
+            <Link key={p.id} href={`/project/${p.id}`}
+              className="flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm text-[#64748b] hover:text-[#e2e8f0] hover:bg-[#1a1a1a] transition truncate">
+              <FolderOpen size={13} className="flex-shrink-0" />
+              <span className="truncate">{p.title}</span>
+            </Link>
+          ))}
+          {projects.length === 0 && (
+            <p className="px-3 text-[11px] text-[#64748b]">No projects yet</p>
+          )}
+        </nav>
+
+        <div className="px-3 py-3 border-t border-[#1a1a1a]">
+          {/* User card — click to open menu */}
+          <div className="relative">
+            {showUserMenu && (
+              <>
+                <div className="fixed inset-0 z-40" onClick={() => setShowUserMenu(false)} />
+                <div className="absolute bottom-full left-0 right-0 mb-2 bg-[#161616] border border-[#2a2a2a] rounded-xl shadow-2xl py-1.5 z-50 overflow-hidden">
+                  <div className="px-3 py-2 border-b border-[#2a2a2a] mb-1">
+                    <p className="text-xs font-semibold text-[#e2e8f0] truncate">{userName}</p>
+                    <p className="text-[10px] text-[#475569] truncate">{userEmail}</p>
+                  </div>
+                  {[
+                    { icon: <Settings size={12} />, label: "Settings", action: () => { setShowUserMenu(false); router.push("/settings") } },
+                    { icon: <Zap size={12} />, label: "View plans", action: () => { setShowUserMenu(false) } },
+                    { icon: <Users size={12} />, label: "Invite member", action: () => {}, soon: true },
+                    { icon: <BarChart2 size={12} />, label: "Analytics", action: () => {}, soon: true },
+                  ].map(({ icon, label, action, soon }) => (
+                    <button key={label} onClick={action}
+                      className="w-full flex items-center gap-2.5 px-3 py-2 text-xs text-[#94a3b8] hover:text-[#e2e8f0] hover:bg-[#1a1a1a] transition text-left">
+                      <span className="text-[#64748b]">{icon}</span>
+                      {label}
+                      {soon && <span className="ml-auto text-[9px] text-[#475569] bg-[#1a1a1a] border border-[#2a2a2a] px-1.5 py-0.5 rounded-full">Soon</span>}
+                    </button>
+                  ))}
+                  <div className="border-t border-[#2a2a2a] mt-1 pt-1">
+                    <button onClick={() => { setShowUserMenu(false); setShowReferral(true) }}
+                      className="w-full flex items-center gap-2.5 px-3 py-2 text-xs text-[#81e4c4] hover:bg-[#1a1a1a] transition text-left">
+                      <span>🎁</span>
+                      Refer a Friend — earn 220 credits
+                    </button>
+                    <button onClick={() => { setShowUserMenu(false); handleLogout() }}
+                      className="w-full flex items-center gap-2.5 px-3 py-2 text-xs text-[#475569] hover:text-[#f87171] hover:bg-[#1a1a1a] transition text-left">
+                      <LogOut size={12} />
+                      Log out
+                    </button>
+                  </div>
+                </div>
+              </>
+            )}
+            <button onClick={() => setShowUserMenu(v => !v)}
+              className="w-full flex items-center gap-2.5 px-2 py-2 rounded-xl hover:bg-[#1a1a1a] transition group">
+              <div className="w-8 h-8 rounded-full bg-[#81e4c4]/15 border border-[#81e4c4]/25 flex items-center justify-center flex-shrink-0">
+                <span className="text-[#81e4c4] text-[11px] font-bold">
+                  {userName.slice(0, 2).toUpperCase()}
+                </span>
+              </div>
+              <div className="flex-1 min-w-0 text-left">
+                <p className="text-xs font-semibold text-[#e2e8f0] truncate leading-tight">{userName}</p>
+                <p className="text-[10px] text-[#64748b] truncate leading-tight mt-0.5">
+                  <span className="text-[#81e4c4] font-semibold">{credits?.credits ?? 0}</span> credits
+                </p>
+              </div>
+              <div className="flex items-center gap-1.5 flex-shrink-0">
+                <button onClick={e => { e.stopPropagation(); }}
+                  className="text-[9px] font-bold bg-[#81e4c4] text-black px-2.5 py-1 rounded-lg hover:bg-[#6dd4b4] transition"
+                  style={{ lineHeight: 1.3 }}>
+                  Upgrade
+                </button>
+                <ChevronUp size={12} className={`text-[#475569] transition-transform ${showUserMenu ? "" : "rotate-180"}`} />
+              </div>
+            </button>
+          </div>
+        </div>
+      </aside>
+
+      {/* ── Main ── */}
+      <main className="ml-56 flex-1 px-10 py-14">
+        <div className="max-w-3xl mx-auto">
+
+          {/* Greeting */}
+          <h1 className="text-3xl font-bold text-[#f1f5f9] mb-8 tracking-tight">
+            {greeting}, {userName}
+          </h1>
+
+          {/* AI Chat bar */}
+          <form onSubmit={handleChat} className="mb-3">
+            <div className={`flex items-center gap-3 bg-[#1a1a1a] border rounded-xl px-4 py-3.5 transition-all ${
+              chatLoading ? "border-[#81e4c4]/40" : "border-[#2a2a2a] focus-within:border-[#81e4c4]/60 focus-within:shadow-[0_0_20px_rgba(129,228,196,0.08)]"
+            }`}>
+              <input
+                ref={inputRef}
+                value={chatInput}
+                onChange={e => setChatInput(e.target.value)}
+                placeholder="Ask El Jefe about your candidates…"
+                className="flex-1 bg-transparent text-[#e2e8f0] text-sm placeholder:text-[#64748b] focus:outline-none"
+                disabled={chatLoading}
+              />
+              <button type="submit" disabled={!chatInput.trim() || chatLoading}
+                className="flex-shrink-0 w-7 h-7 rounded-lg bg-[#81e4c4] flex items-center justify-center transition hover:bg-[#6dd4b4] disabled:opacity-30 disabled:cursor-default">
+                <Send size={12} className="text-black" />
+              </button>
+            </div>
+          </form>
+
+          {/* Chat answer */}
+          {(chatLoading || chatAnswer || chatError) && (
+            <div className="mb-6 bg-[#111111] border border-[#2a2a2a] rounded-xl px-5 py-4">
+              {chatLoading && (
+                <div className="flex items-center gap-2 text-[#81e4c4] text-sm">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#81e4c4] animate-pulse" />
+                  Thinking…
+                </div>
+              )}
+              {chatAnswer && (
+                <p className="text-sm text-[#cbd5e1] leading-relaxed whitespace-pre-wrap">{chatAnswer}</p>
+              )}
+              {chatError && (
+                <p className="text-sm text-[#f87171]">{chatError}</p>
+              )}
+            </div>
+          )}
+
+          {/* Quick chips */}
+          <div className="flex items-center gap-3 mb-10 flex-wrap">
+            <button onClick={() => setShowNew(true)}
+              className="flex items-center gap-2 bg-[#81e4c4] hover:bg-[#6dd4b4] text-black text-xs font-semibold px-4 py-2 rounded-full transition">
+              <Plus size={13} /> New project
+            </button>
+            {["Who are my top candidates?", "Any gaps I should address?", "Best fintech fits?"].map(q => (
+              <button key={q} onClick={() => { setChatInput(q); inputRef.current?.focus() }}
+                className="text-xs text-[#64748b] border border-[#2a2a2a] hover:border-[#3a3a3a] hover:text-[#94a3b8] px-3 py-2 rounded-full transition">
+                {q}
+              </button>
+            ))}
+          </div>
+
+          {/* New project form */}
+          {showNew && (
+            <form onSubmit={handleCreate} className="mb-8 bg-[#161616] border border-[#2a2a2a] rounded-xl p-5 space-y-4">
+              <h3 className="text-[#e2e8f0] font-semibold text-sm">New project</h3>
+              <input
+                placeholder="Role title (e.g. Senior Product Manager)"
+                value={newTitle} onChange={e => setNewTitle(e.target.value)}
+                className="w-full bg-[#2a2a2a] border border-[#3a3a3a] rounded-lg px-4 py-2.5 text-sm text-[#e2e8f0] placeholder:text-[#475569] focus:outline-none focus:border-[#81e4c4]"
+                required
+              />
+              <div className="relative">
+                <textarea
+                  placeholder="Paste the job description here…"
+                  value={newJD} onChange={e => setNewJD(e.target.value)}
+                  rows={5}
+                  className="w-full bg-[#2a2a2a] border border-[#3a3a3a] rounded-lg px-4 py-2.5 text-sm text-[#e2e8f0] placeholder:text-[#475569] focus:outline-none focus:border-[#81e4c4] resize-none"
+                  required
+                />
+                {suggesting && (
+                  <span className="absolute bottom-2.5 right-3 text-[10px] text-[#81e4c4] animate-pulse">✦ El Jefe is reading…</span>
+                )}
+              </div>
+
+              {/* Auto-suggested metadata fields */}
+              <div className="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label className="block text-[10px] font-semibold uppercase tracking-widest text-[#475569] mb-1">Category</label>
+                  <select
+                    value={newCategory} onChange={e => setNewCategory(e.target.value)}
+                    className="w-full bg-[#2a2a2a] border border-[#3a3a3a] rounded-lg px-3 py-2 text-sm text-[#e2e8f0] focus:outline-none focus:border-[#81e4c4] appearance-none">
+                    <option value="">—</option>
+                    {["Product","Engineering","Sales","Marketing","Finance","Operations","HR","Legal","Executive","Other"].map(c => (
+                      <option key={c} value={c}>{c}</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-[10px] font-semibold uppercase tracking-widest text-[#475569] mb-1">Location</label>
+                  <input
+                    placeholder="e.g. Sydney"
+                    value={newLocation} onChange={e => setNewLocation(e.target.value)}
+                    className="w-full bg-[#2a2a2a] border border-[#3a3a3a] rounded-lg px-3 py-2 text-sm text-[#e2e8f0] placeholder:text-[#475569] focus:outline-none focus:border-[#81e4c4]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] font-semibold uppercase tracking-widest text-[#475569] mb-1">Industry</label>
+                  <input
+                    placeholder="e.g. Fintech"
+                    value={newIndustry} onChange={e => setNewIndustry(e.target.value)}
+                    className="w-full bg-[#2a2a2a] border border-[#3a3a3a] rounded-lg px-3 py-2 text-sm text-[#e2e8f0] placeholder:text-[#475569] focus:outline-none focus:border-[#81e4c4]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] font-semibold uppercase tracking-widest text-[#475569] mb-1">Salary Band</label>
+                  <select
+                    value={newSalary} onChange={e => setNewSalary(e.target.value)}
+                    className="w-full bg-[#2a2a2a] border border-[#3a3a3a] rounded-lg px-3 py-2 text-sm text-[#e2e8f0] focus:outline-none focus:border-[#81e4c4] appearance-none">
+                    <option value="">—</option>
+                    {["Under $80k","$80k–$120k","$120k–$160k","$160k–$200k","$200k+","Executive / negotiable"].map(b => (
+                      <option key={b} value={b}>{b}</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+              {(newCategory || newLocation || newIndustry || newSalary) && !suggesting && (
+                <p className="text-[10px] text-[#81e4c4]">✦ Suggested by El Jefe · edit freely</p>
+              )}
+
+              <div className="flex gap-3">
+                <button type="submit" disabled={creating}
+                  className="bg-[#81e4c4] hover:bg-[#6dd4b4] text-black text-sm font-semibold px-5 py-2 rounded-lg transition disabled:opacity-50">
+                  {creating ? "Creating…" : "Create project"}
+                </button>
+                <button type="button" onClick={() => { setShowNew(false); setNewCategory(""); setNewLocation(""); setNewIndustry(""); setNewSalary("") }}
+                  className="text-[#94a3b8] hover:text-[#e2e8f0] text-sm px-3 py-2 transition">Cancel</button>
+              </div>
+            </form>
+          )}
+
+          {/* Subscription plans */}
+          {(() => {
+            const activePlan = subscription?.subscription_plan
+            const isActive = subscription?.subscription_status === "active"
+            const plans = [
+              { id: "solo",   label: "Solo",   price: 49,  credits: 500,  features: ["Chrome extension", "Unlimited projects", "AI candidate chat"] },
+              { id: "team",   label: "Team",   price: 99,  credits: 1500, features: ["Everything in Solo", "Priority screening", "Team sharing"], badge: "Most popular" },
+              { id: "agency", label: "Agency", price: 249, credits: 5000, features: ["Everything in Team", "Bulk screening", "Dedicated support"] },
+            ]
+            return (
+              <div className="mb-8 bg-[#111111] border border-[#2a2a2a] rounded-2xl p-6">
+                <div className="flex items-center justify-between mb-1">
+                  <div className="flex items-center gap-2">
+                    <span className="text-lg">💎</span>
+                    <span className="text-[#f1f5f9] text-sm font-bold">Monthly plans</span>
+                  </div>
+                  {isActive && activePlan && (
+                    <span className="text-[10px] font-bold uppercase tracking-wide text-[#81e4c4] bg-[#81e4c4]/10 border border-[#81e4c4]/20 px-2.5 py-1 rounded-full">
+                      {activePlan} active
+                    </span>
+                  )}
+                </div>
+                <p className="text-[#94a3b8] text-xs mb-5">Credits refresh every month. Cancel anytime.</p>
+                <div className="grid grid-cols-3 gap-3">
+                  {plans.map(({ id, label, price, credits: cr, features, badge }) => {
+                    const isCurrent = isActive && activePlan === id
+                    return (
+                      <button key={id}
+                        disabled={isCurrent || subscribing !== null}
+                        onClick={async () => {
+                          setSubscribing(id)
+                          try { const { url } = await createSubscription(id as "solo" | "team" | "agency"); window.location.href = url }
+                          finally { setSubscribing(null) }
+                        }}
+                        className={`relative flex flex-col text-left rounded-xl p-4 border transition group ${
+                          isCurrent
+                            ? "bg-[#81e4c4]/5 border-[#81e4c4]/40 cursor-default"
+                            : "bg-[#161616] border-[#2a2a2a] hover:border-[#81e4c4]/60 hover:bg-[#1a1a1a]"
+                        }`}>
+                        {badge && !isCurrent && (
+                          <span className="absolute -top-2.5 left-3 bg-[#81e4c4] text-black text-[9px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full">
+                            {badge}
+                          </span>
+                        )}
+                        {isCurrent && (
+                          <span className="absolute -top-2.5 left-3 bg-[#81e4c4] text-black text-[9px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full">
+                            Current plan
+                          </span>
+                        )}
+                        <div className="text-[#f1f5f9] text-sm font-bold mb-0.5">{label}</div>
+                        <div className="text-[#81e4c4] text-base font-bold">${price}<span className="text-[#475569] text-xs font-normal">/mo</span></div>
+                        <div className="text-[#475569] text-[10px] mt-1 mb-3">{cr.toLocaleString()} credits/mo</div>
+                        <ul className="space-y-1 mb-1">
+                          {features.map(f => (
+                            <li key={f} className="flex items-center gap-1.5 text-[10px] text-[#64748b]">
+                              <span className="text-[#81e4c4] leading-none">✓</span>
+                              {f}
+                            </li>
+                          ))}
+                        </ul>
+                        {!isCurrent && (
+                          <div className={`mt-3 text-[10px] font-bold text-center py-1.5 rounded-lg transition ${
+                            subscribing === id ? "bg-[#2a2a2a] text-[#475569]" : "bg-[#81e4c4]/10 text-[#81e4c4] group-hover:bg-[#81e4c4]/20"
+                          }`}>
+                            {subscribing === id ? "Redirecting…" : "Subscribe"}
+                          </div>
+                        )}
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+            )
+          })()}
+
+          {/* Credit packs */}
+          {credits && credits.credits < 20 && (
+            <div className="mb-8 bg-[#111111] border border-[#2a2a2a] rounded-2xl p-6">
+              <div className="flex items-center gap-2 mb-1">
+                <span className="text-lg">🪙</span>
+                <span className="text-[#f1f5f9] text-sm font-bold">Top up credits</span>
+              </div>
+              <p className="text-[#475569] text-xs mb-5">Screen more candidates — credits never expire.</p>
+
+              <div className="grid grid-cols-3 gap-3 mb-5">
+                {([
+                  { pack: "starter" as const, credits: 100, price: 29, rate: "29¢/credit" },
+                  { pack: "pro"     as const, credits: 300, price: 69, rate: "23¢/credit", badge: "Best value" },
+                  { pack: "power"   as const, credits: 600, price: 119, rate: "20¢/credit" },
+                ]).map(({ pack, credits: cr, price, rate, badge }) => (
+                  <button key={pack}
+                    onClick={async () => { const { url } = await buyCredits(pack); window.location.href = url }}
+                    className="relative bg-[#161616] border border-[#2a2a2a] hover:border-[#81e4c4]/60 hover:bg-[#1a1a1a] rounded-xl p-4 text-left transition group">
+                    {badge && (
+                      <span className="absolute -top-2.5 left-3 bg-[#81e4c4] text-black text-[9px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full">
+                        {badge}
+                      </span>
+                    )}
+                    <div className="text-[#f1f5f9] text-base font-bold mb-0.5">{cr} <span className="text-xs font-normal text-[#475569]">credits</span></div>
+                    <div className="text-[#81e4c4] text-sm font-semibold">${price}</div>
+                    <div className="text-[#475569] text-[10px] mt-1">{rate}</div>
+                  </button>
+                ))}
+              </div>
+
+              {/* Custom amount */}
+              <div className="border-t border-[#1e1e1e] pt-4">
+                <p className="text-[#94a3b8] text-[11px] mb-2">Or enter a custom amount <span className="text-[#64748b]">(min 30 credits · 30¢/credit)</span></p>
+                <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-1.5 flex-1 bg-[#161616] border border-[#2a2a2a] focus-within:border-[#81e4c4]/50 rounded-lg px-3 py-2 transition">
+                    <span className="text-[#475569] text-xs">🪙</span>
+                    <input
+                      type="number" min={30} step={10}
+                      placeholder="e.g. 150"
+                      value={customCredits}
+                      onChange={e => setCustomCredits(e.target.value)}
+                      className="flex-1 bg-transparent text-[#e2e8f0] text-sm placeholder:text-[#475569] focus:outline-none w-0 min-w-0"
+                    />
+                    {customCredits && Number(customCredits) >= 30 && (
+                      <span className="text-[#475569] text-xs whitespace-nowrap">
+                        = ${(Number(customCredits) * 0.30).toFixed(2)}
+                      </span>
+                    )}
+                  </div>
+                  <button
+                    disabled={!customCredits || Number(customCredits) < 30 || customBuying}
+                    onClick={async () => {
+                      setCustomBuying(true)
+                      try { const { url } = await buyCredits({ custom: Number(customCredits) }); window.location.href = url }
+                      finally { setCustomBuying(false) }
+                    }}
+                    className="bg-[#81e4c4] hover:bg-[#6dd4b4] disabled:opacity-30 disabled:cursor-default text-black text-xs font-bold px-4 py-2 rounded-lg transition whitespace-nowrap">
+                    {customBuying ? "…" : "Buy"}
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Top candidate this week */}
+          {topCandidate && (
+            <div className="mb-4 flex items-center gap-3 bg-[#111111] border border-[#1e1e1e] rounded-xl px-4 py-3">
+              <div className="flex items-center justify-center w-8 h-8 rounded-lg bg-[#81e4c4]/10 border border-[#81e4c4]/20 flex-shrink-0">
+                <span className="text-sm font-bold text-[#81e4c4]">{topCandidate.score}</span>
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-xs font-semibold text-[#e2e8f0] truncate">{topCandidate.name}</p>
+                <p className="text-[10px] text-[#475569] truncate">{topCandidate.project}</p>
+              </div>
+              <span className="text-[10px] font-bold uppercase tracking-wide text-[#81e4c4] bg-[#81e4c4]/10 px-2 py-0.5 rounded-full flex-shrink-0">
+                Top this week
+              </span>
+            </div>
+          )}
+
+          {/* Projects grid */}
+          <div>
+            <div className="flex items-center justify-between mb-3">
+              <h2 className="text-xs font-bold uppercase tracking-widest text-[#475569]">Recent projects</h2>
+              <button onClick={() => setShowNew(true)}
+                className="text-xs text-[#81e4c4] hover:opacity-80 transition flex items-center gap-1">
+                <Plus size={11} /> New
+              </button>
+            </div>
+
+            {projects.length === 0 ? (
+              <div className="text-center py-16 text-[#475569]">
+                <FolderOpen size={32} className="mx-auto mb-3 opacity-30" />
+                <p className="text-sm text-[#475569]">No projects yet — create one to start screening</p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-2 gap-3">
+                {projects.map(p => {
+                  const gc = p.grade_counts
+                  const hasGrades = gc && (gc.A + gc.B + gc.C) > 0
+                  return (
+                    <div key={p.id}
+                      onClick={() => router.push(`/project/${p.id}`)}
+                      className="cursor-pointer bg-[#111111] border border-[#1e1e1e] hover:border-[#81e4c4]/30 rounded-xl p-4 transition group">
+                      <div className="flex items-start justify-between mb-2">
+                        <span className="text-sm font-semibold text-[#e2e8f0] group-hover:text-[#81e4c4] transition leading-snug pr-2 line-clamp-2">{p.title}</span>
+                        <ArrowRight size={13} className="text-[#475569] group-hover:text-[#81e4c4] transition flex-shrink-0 mt-0.5" />
+                      </div>
+                      <p className="text-xs text-[#94a3b8] mb-3">
+                        {(() => {
+                          const real = p.grade_counts ? (p.grade_counts.A + p.grade_counts.B + p.grade_counts.C) : p.candidate_count
+                          return `${real} ${real === 1 ? "candidate" : "candidates"}`
+                        })()} · {new Date(p.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}
+                      </p>
+                      {hasGrades ? (
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          {gc!.A > 0 && (
+                            <span className="text-xs font-semibold text-[#22c55e] bg-[#22c55e]/10 px-2 py-0.5 rounded-full">
+                              ● {gc!.A} A
+                            </span>
+                          )}
+                          {gc!.B > 0 && (
+                            <span className="text-xs font-semibold text-[#f59e0b] bg-[#f59e0b]/10 px-2 py-0.5 rounded-full">
+                              ● {gc!.B} B
+                            </span>
+                          )}
+                          {gc!.C > 0 && (
+                            <span className="text-xs font-semibold text-[#ef4444] bg-[#ef4444]/10 px-2 py-0.5 rounded-full">
+                              ● {gc!.C} C
+                            </span>
+                          )}
+                        </div>
+                      ) : (
+                        <span className="text-xs text-[#475569]">No candidates yet</span>
+                      )}
+                    </div>
+                  )
+                })}
+              </div>
+            )}
+          </div>
+
+
+        </div>
+      </main>
+
+      {/* ── Referral modal ── */}
+      {showReferral && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center">
+          <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setShowReferral(false)} />
+          <div className="relative bg-[#111111] border border-[#2a2a2a] rounded-2xl p-6 w-80 shadow-2xl">
+            <div className="flex items-start justify-between mb-4">
+              <div>
+                <p className="text-xs font-bold uppercase tracking-widest text-[#81e4c4] mb-1">Refer a Friend</p>
+                <h3 className="text-[#f1f5f9] font-semibold text-base leading-snug">Earn up to 220 credits free</h3>
+              </div>
+              <button onClick={() => setShowReferral(false)}
+                className="text-[#475569] hover:text-[#94a3b8] text-lg leading-none ml-4 mt-0.5 flex-shrink-0">✕</button>
+            </div>
+            <div className="space-y-2 mb-5">
+              <div className="flex items-center gap-3 bg-[#1a1a1a] rounded-lg px-3 py-2.5">
+                <span className="text-[#81e4c4] text-base">🎉</span>
+                <div>
+                  <p className="text-[#e2e8f0] text-xs font-semibold">+20 credits on signup</p>
+                  <p className="text-[#475569] text-[10px]">When your friend creates an account</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-3 bg-[#1a1a1a] rounded-lg px-3 py-2.5">
+                <span className="text-[#81e4c4] text-base">💳</span>
+                <div>
+                  <p className="text-[#e2e8f0] text-xs font-semibold">+50 credits on first purchase</p>
+                  <p className="text-[#475569] text-[10px]">When they top up credits</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-3 bg-[#1a1a1a] rounded-lg px-3 py-2.5">
+                <span className="text-[#81e4c4] text-base">⭐</span>
+                <div>
+                  <p className="text-[#e2e8f0] text-xs font-semibold">+150 credits on subscription</p>
+                  <p className="text-[#475569] text-[10px]">When they start a monthly plan</p>
+                </div>
+              </div>
+            </div>
+            <p className="text-[#64748b] text-[11px] mb-2">Your referral link</p>
+            <div className="flex items-center gap-2 bg-[#1a1a1a] border border-[#2a2a2a] rounded-lg px-3 py-2 mb-4">
+              <code className="flex-1 text-[11px] text-[#94a3b8] truncate">
+                {typeof window !== "undefined" ? `${window.location.origin}/signup?ref=${credits?.referral_code}` : `eljefe.ai/signup?ref=${credits?.referral_code}`}
+              </code>
+            </div>
+            <button onClick={copyReferral}
+              className={`w-full py-2.5 rounded-xl text-sm font-semibold transition ${
+                referralCopied
+                  ? "bg-[#81e4c4]/20 text-[#81e4c4] border border-[#81e4c4]/30"
+                  : "bg-[#81e4c4] text-black hover:bg-[#6dd4b4]"
+              }`}>
+              {referralCopied ? "✓ Copied!" : "Copy link"}
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}

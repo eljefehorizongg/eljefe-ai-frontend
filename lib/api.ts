@@ -1,0 +1,227 @@
+import { supabase } from "./supabase"
+
+const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000"
+
+async function authHeaders() {
+  const { data } = await supabase.auth.getSession()
+  const token = data.session?.access_token
+  return token ? { Authorization: `Bearer ${token}` } : {}
+}
+
+export async function getProjects() {
+  const headers = await authHeaders()
+  const res = await fetch(`${API}/api/projects`, { headers })
+  if (!res.ok) throw new Error("Failed to fetch projects")
+  return res.json()
+}
+
+export async function suggestProjectMeta(jd_text: string): Promise<{ role_category?: string; location?: string; industry?: string; salary_band?: string }> {
+  const headers = await authHeaders()
+  const res = await fetch(`${API}/api/projects/suggest-meta`, {
+    method: "POST", headers: { ...headers, "Content-Type": "application/json" },
+    body: JSON.stringify({ jd_text }),
+  })
+  if (!res.ok) return {}
+  return res.json()
+}
+
+export async function createProject(data: { title: string; jd_text: string; hiring_manager_notes?: string; role_category?: string; location?: string; industry?: string; salary_band?: string }) {
+  const headers = await authHeaders()
+  const res = await fetch(`${API}/api/projects`, {
+    method: "POST", headers: { ...headers, "Content-Type": "application/json" },
+    body: JSON.stringify(data),
+  })
+  if (!res.ok) throw new Error("Failed to create project")
+  return res.json()
+}
+
+export async function getProject(id: string) {
+  const headers = await authHeaders()
+  const res = await fetch(`${API}/api/projects/${id}`, { headers })
+  if (!res.ok) throw new Error("Failed to fetch project")
+  return res.json()
+}
+
+export async function screenCV(projectId: string, file: File) {
+  const headers = await authHeaders()
+  const form = new FormData()
+  form.append("project_id", projectId)
+  form.append("cv_file", file)
+  const res = await fetch(`${API}/api/screen`, { method: "POST", headers, body: form })
+  if (res.status === 402) throw new Error("INSUFFICIENT_CREDITS")
+  if (!res.ok) throw new Error("Screening failed")
+  return res.json()
+}
+
+export async function getCredits() {
+  const headers = await authHeaders()
+  const res = await fetch(`${API}/api/credits`, { headers })
+  if (!res.ok) throw new Error("Failed to fetch credits")
+  return res.json()
+}
+
+export async function chatWithAI(message: string) {
+  const headers = await authHeaders()
+  const res = await fetch(`${API}/api/chat`, {
+    method: "POST",
+    headers: { ...headers, "Content-Type": "application/json" },
+    body: JSON.stringify({ message }),
+  })
+  if (!res.ok) throw new Error("Chat failed")
+  return res.json() as Promise<{ answer: string; count: number }>
+}
+
+export interface Suggestion {
+  id: string; name: string; score: number; grade: string; assessment: string; from_project: string
+}
+
+export async function getSuggestions(projectId: string): Promise<Suggestion[]> {
+  const headers = await authHeaders()
+  const res = await fetch(`${API}/api/projects/${projectId}/suggestions`, { headers })
+  if (!res.ok) return []
+  return res.json()
+}
+
+export async function rescreenSuggestion(projectId: string, candidateId: string) {
+  const headers = await authHeaders()
+  const res = await fetch(`${API}/api/projects/${projectId}/rescreen/${candidateId}`, {
+    method: "POST", headers,
+  })
+  if (res.status === 402) throw new Error("INSUFFICIENT_CREDITS")
+  if (!res.ok) throw new Error("Re-screen failed")
+  return res.json()
+}
+
+export async function getStats() {
+  const headers = await authHeaders()
+  const res = await fetch(`${API}/api/stats`, { headers })
+  if (!res.ok) return { top_candidate: null }
+  return res.json() as Promise<{ top_candidate: { name: string; score: number; project: string } | null }>
+}
+
+export async function updateProject(id: string, data: { title?: string; jd_text?: string; hiring_manager_notes?: string }) {
+  const headers = await authHeaders()
+  const res = await fetch(`${API}/api/projects/${id}`, {
+    method: "PATCH", headers: { ...headers, "Content-Type": "application/json" },
+    body: JSON.stringify(data),
+  })
+  if (!res.ok) throw new Error("Failed to update project")
+  return res.json()
+}
+
+export async function updateCandidateFeedback(candidateId: string, feedback: object) {
+  const headers = await authHeaders()
+  const res = await fetch(`${API}/api/candidates/${candidateId}/feedback`, {
+    method: "PATCH", headers: { ...headers, "Content-Type": "application/json" },
+    body: JSON.stringify({ feedback }),
+  })
+  if (!res.ok) throw new Error("Failed to save feedback")
+  return res.json()
+}
+
+export async function updateCandidateNotes(candidateId: string, notes: string) {
+  const headers = await authHeaders()
+  const res = await fetch(`${API}/api/candidates/${candidateId}/notes`, {
+    method: "PATCH", headers: { ...headers, "Content-Type": "application/json" },
+    body: JSON.stringify({ notes }),
+  })
+  if (!res.ok) throw new Error("Failed to save notes")
+  return res.json()
+}
+
+export async function moveCandidateStage(candidateId: string, stage: "screening" | "contacted" | "interview" | "offer" | "placed") {
+  const headers = await authHeaders()
+  const res = await fetch(`${API}/api/candidates/${candidateId}/stage`, {
+    method: "PATCH", headers: { ...headers, "Content-Type": "application/json" },
+    body: JSON.stringify({ stage }),
+  })
+  if (!res.ok) throw new Error("Failed to move stage")
+  return res.json()
+}
+
+export async function markCandidateStatus(candidateId: string, type: "inmail" | "placed") {
+  const headers = await authHeaders()
+  const res = await fetch(`${API}/api/candidates/${candidateId}/mark-sent`, {
+    method: "POST", headers: { ...headers, "Content-Type": "application/json" },
+    body: JSON.stringify({ type }),
+  })
+  if (!res.ok) throw new Error("Failed to update status")
+  return res.json()
+}
+
+export async function getSubscription() {
+  const headers = await authHeaders()
+  const res = await fetch(`${API}/api/subscription`, { headers })
+  if (!res.ok) throw new Error("Failed to fetch subscription")
+  return res.json() as Promise<{ subscription_plan: string | null; subscription_status: string | null }>
+}
+
+export async function createSubscription(plan: "solo" | "team" | "agency") {
+  const headers = await authHeaders()
+  const res = await fetch(`${API}/api/subscriptions/checkout`, {
+    method: "POST", headers: { ...headers, "Content-Type": "application/json" },
+    body: JSON.stringify({ plan }),
+  })
+  if (!res.ok) throw new Error("Checkout failed")
+  return res.json() as Promise<{ url: string }>
+}
+
+export async function buyCredits(pack: "starter" | "pro" | "power" | { custom: number }) {
+  const headers = await authHeaders()
+  const body = typeof pack === "string"
+    ? { pack }
+    : { custom_credits: pack.custom }
+  const res = await fetch(`${API}/api/credits/checkout`, {
+    method: "POST", headers: { ...headers, "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  })
+  if (!res.ok) throw new Error("Checkout failed")
+  return res.json()
+}
+
+export async function getTemplates(): Promise<Record<string, string>> {
+  const headers = await authHeaders()
+  const res = await fetch(`${API}/api/templates`, { headers })
+  if (!res.ok) return {}
+  return res.json()
+}
+
+export async function saveTemplate(template_type: string, content: string) {
+  const headers = await authHeaders()
+  const res = await fetch(`${API}/api/templates`, {
+    method: "POST", headers: { ...headers, "Content-Type": "application/json" },
+    body: JSON.stringify({ template_type, content }),
+  })
+  if (!res.ok) throw new Error("Failed to save template")
+  return res.json()
+}
+
+export async function getPreferences(): Promise<{ language?: string | null; currency?: string | null }> {
+  const headers = await authHeaders()
+  const res = await fetch(`${API}/api/preferences`, { headers })
+  if (!res.ok) return {}
+  return res.json()
+}
+
+export async function savePreferences(data: { language?: string; currency?: string }) {
+  const headers = await authHeaders()
+  const res = await fetch(`${API}/api/preferences`, {
+    method: "PATCH", headers: { ...headers, "Content-Type": "application/json" },
+    body: JSON.stringify(data),
+  })
+  if (!res.ok) throw new Error("Failed to save preferences")
+  return res.json()
+}
+
+export async function uploadCVTemplate(template_type: string, file: File): Promise<{ ok: boolean; chars: number }> {
+  const headers = await authHeaders()
+  const form = new FormData()
+  form.append("template_type", template_type)
+  form.append("file", file)
+  const res = await fetch(`${API}/api/templates/upload`, { method: "POST", headers, body: form })
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}))
+    throw new Error((err as { error?: string }).error || "Upload failed")
+  }
+  return res.json()
+}
