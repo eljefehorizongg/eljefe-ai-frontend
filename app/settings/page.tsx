@@ -172,7 +172,7 @@ export default function SettingsPage() {
         getCredits().catch(() => null),
         getSubscription().catch(() => ({ subscription_plan: null, subscription_status: null })),
         getTemplates().catch(() => ({})),
-        getPreferences().catch(() => ({})),
+        getPreferences().catch(() => ({} as { language?: string | null; currency?: string | null })),
       ]).then(([p, c, s, t, prefs]) => {
         setProjects(p)
         setCredits(c)

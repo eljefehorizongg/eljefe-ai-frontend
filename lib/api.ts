@@ -2,7 +2,7 @@ import { supabase } from "./supabase"
 
 const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000"
 
-async function authHeaders() {
+async function authHeaders(): Promise<Record<string, string>> {
   const { data } = await supabase.auth.getSession()
   const token = data.session?.access_token
   return token ? { Authorization: `Bearer ${token}` } : {}
