@@ -744,12 +744,16 @@ export default function ProjectContent() {
                         <div className="rounded-xl overflow-hidden" style={{ border: "1px solid rgba(129,228,196,0.2)", background: "rgba(129,228,196,0.04)" }}>
                           <div className="flex items-center justify-between px-3 py-2" style={{ borderBottom: "1px solid rgba(129,228,196,0.12)" }}>
                             <span className="text-[9px] font-bold uppercase tracking-widest text-[#81e4c4]">InMail Draft</span>
-                            {inmailDraft && (
-                              <button onClick={() => { navigator.clipboard.writeText(inmailDraft); setInmailCopied(true); setTimeout(() => setInmailCopied(false), 2000) }}
-                                className="text-[10px] font-semibold transition-all" style={{ color: inmailCopied ? "#4ade80" : "#81e4c4" }}>
-                                {inmailCopied ? "✓ Copied!" : "Copy"}
-                              </button>
-                            )}
+                            <div className="flex items-center gap-2">
+                              {inmailDraft && (
+                                <button onClick={() => { navigator.clipboard.writeText(inmailDraft); setInmailCopied(true); setTimeout(() => setInmailCopied(false), 2000) }}
+                                  className="text-[10px] font-semibold transition-all" style={{ color: inmailCopied ? "#4ade80" : "#81e4c4" }}>
+                                  {inmailCopied ? "✓ Copied!" : "Copy"}
+                                </button>
+                              )}
+                              <button onClick={() => { setInmailCandidateId(null); setInmailDraft("") }}
+                                className="text-[10px] text-[#475569] hover:text-[#94a3b8] transition-all leading-none">✕</button>
+                            </div>
                           </div>
                           {inmailLoading ? (
                             <div className="px-3 py-4 flex items-center gap-2">
