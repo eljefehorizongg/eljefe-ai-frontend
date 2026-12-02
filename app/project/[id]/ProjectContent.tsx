@@ -758,12 +758,16 @@ export default function ProjectContent() {
                         <div className="rounded-xl overflow-hidden" style={{ border: "1px solid rgba(129,228,196,0.2)", background: "rgba(129,228,196,0.04)" }}>
                           <div className="flex items-center justify-between px-3 py-2" style={{ borderBottom: "1px solid rgba(129,228,196,0.12)" }}>
                             <span className="text-[9px] font-bold uppercase tracking-widest text-[#81e4c4]">WhatsApp Draft</span>
-                            {whatsappDraft && (
-                              <button onClick={() => { navigator.clipboard.writeText(whatsappDraft); setWhatsappCopied(true); setTimeout(() => setWhatsappCopied(false), 2000) }}
-                                className="text-[10px] font-semibold transition-all" style={{ color: whatsappCopied ? "#4ade80" : "#81e4c4" }}>
-                                {whatsappCopied ? "✓ Copied!" : "Copy"}
-                              </button>
-                            )}
+                            <div className="flex items-center gap-2">
+                              {whatsappDraft && (
+                                <button onClick={() => { navigator.clipboard.writeText(whatsappDraft); setWhatsappCopied(true); setTimeout(() => setWhatsappCopied(false), 2000) }}
+                                  className="text-[10px] font-semibold transition-all" style={{ color: whatsappCopied ? "#4ade80" : "#81e4c4" }}>
+                                  {whatsappCopied ? "✓ Copied!" : "Copy"}
+                                </button>
+                              )}
+                              <button onClick={() => { setWhatsappCandidateId(null); setWhatsappDraft(""); setWhatsappPhone("") }}
+                                className="text-[10px] text-[#475569] hover:text-[#94a3b8] transition-all leading-none">✕</button>
+                            </div>
                           </div>
                           {whatsappLoading ? (
                             <div className="px-3 py-4 flex items-center gap-2">
