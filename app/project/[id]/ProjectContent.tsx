@@ -104,6 +104,13 @@ export default function ProjectContent() {
   const [inmailLoading,     setInmailLoading]     = useState(false)
   const [inmailCopied,      setInmailCopied]      = useState(false)
 
+  // WhatsApp draft
+  const [whatsappCandidateId, setWhatsappCandidateId] = useState<string | null>(null)
+  const [whatsappDraft,       setWhatsappDraft]       = useState("")
+  const [whatsappLoading,     setWhatsappLoading]     = useState(false)
+  const [whatsappCopied,      setWhatsappCopied]      = useState(false)
+  const [whatsappPhone,       setWhatsappPhone]       = useState("")
+
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
       if (!data.session) { router.replace("/login"); return }
@@ -177,6 +184,29 @@ export default function ProjectContent() {
       setInmailDraft("Sorry, couldn't generate the InMail. Please try again.")
     } finally {
       setInmailLoading(false)
+    }
+  }
+
+  async function handleDraftWhatsapp(candidateId: string) {
+    setWhatsappLoading(true)
+    setWhatsappCandidateId(candidateId)
+    setWhatsappDraft("")
+    setWhatsappCopied(false)
+    try {
+      const { data } = await supabase.auth.getSession()
+      const token = data.session?.access_token
+      const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000"
+      const res = await fetch(`${API}/api/candidates/${candidateId}/whatsapp`, {
+        method: "POST",
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      })
+      if (!res.ok) throw new Error("Failed to generate WhatsApp message")
+      const json = await res.json()
+      setWhatsappDraft(json.message || "")
+    } catch {
+      setWhatsappDraft("Sorry, couldn't generate the message. Please try again.")
+    } finally {
+      setWhatsappLoading(false)
     }
   }
 
@@ -638,6 +668,15 @@ export default function ProjectContent() {
                               onMouseLeave={e => { const el = e.currentTarget; el.style.color="#475569"; el.style.borderColor="rgba(255,255,255,0.07)"; el.style.background="rgba(255,255,255,0.03)" }}>
                               {inmailLoading && inmailCandidateId === selected.id ? "Drafting…" : "Draft InMail"}
                             </button>
+                            {/* Draft WhatsApp */}
+                            <button onClick={() => handleDraftWhatsapp(selected.id)}
+                              disabled={whatsappLoading && whatsappCandidateId === selected.id}
+                              className="text-xs font-semibold rounded-xl py-2.5 transition-all disabled:opacity-50"
+                              style={{ background: "rgba(255,255,255,0.03)", color: "#475569", border: "1px solid rgba(255,255,255,0.07)" }}
+                              onMouseEnter={e => { const el = e.currentTarget; el.style.color="#81e4c4"; el.style.borderColor="rgba(129,228,196,0.25)"; el.style.background="rgba(129,228,196,0.05)" }}
+                              onMouseLeave={e => { const el = e.currentTarget; el.style.color="#475569"; el.style.borderColor="rgba(255,255,255,0.07)"; el.style.background="rgba(255,255,255,0.03)" }}>
+                              {whatsappLoading && whatsappCandidateId === selected.id ? "Drafting…" : "Draft WhatsApp"}
+                            </button>
                             {/* Notes button (all pools) */}
                             <button onClick={() => { setShowNotes(v => !v); setShowFeedback(false) }}
                               className="text-xs font-semibold rounded-xl py-2.5 transition-all"
@@ -710,6 +749,52 @@ export default function ProjectContent() {
                           ) : (
                             <textarea value={inmailDraft} onChange={e => setInmailDraft(e.target.value)}
                               className="w-full text-xs text-[#94a3b8] p-3 leading-relaxed resize-none focus:outline-none bg-transparent" rows={8} />
+                          )}
+                        </div>
+                      )}
+
+                      {/* WhatsApp draft (non-interview) */}
+                      {!isInterview && whatsappCandidateId === selected.id && (whatsappLoading || whatsappDraft) && (
+                        <div className="rounded-xl overflow-hidden" style={{ border: "1px solid rgba(129,228,196,0.2)", background: "rgba(129,228,196,0.04)" }}>
+                          <div className="flex items-center justify-between px-3 py-2" style={{ borderBottom: "1px solid rgba(129,228,196,0.12)" }}>
+                            <span className="text-[9px] font-bold uppercase tracking-widest text-[#81e4c4]">WhatsApp Draft</span>
+                            {whatsappDraft && (
+                              <button onClick={() => { navigator.clipboard.writeText(whatsappDraft); setWhatsappCopied(true); setTimeout(() => setWhatsappCopied(false), 2000) }}
+                                className="text-[10px] font-semibold transition-all" style={{ color: whatsappCopied ? "#4ade80" : "#81e4c4" }}>
+                                {whatsappCopied ? "✓ Copied!" : "Copy"}
+                              </button>
+                            )}
+                          </div>
+                          {whatsappLoading ? (
+                            <div className="px-3 py-4 flex items-center gap-2">
+                              <span className="w-1.5 h-1.5 rounded-full bg-[#81e4c4] animate-pulse" />
+                              <span className="text-xs text-[#81e4c4]">Drafting…</span>
+                            </div>
+                          ) : (
+                            <>
+                              <textarea value={whatsappDraft} onChange={e => setWhatsappDraft(e.target.value)}
+                                className="w-full text-xs text-[#94a3b8] p-3 leading-relaxed resize-none focus:outline-none bg-transparent" rows={5} />
+                              <div className="px-3 pb-3 flex gap-2 items-center" style={{ borderTop: "1px solid rgba(129,228,196,0.08)" }}>
+                                <input
+                                  type="tel"
+                                  value={whatsappPhone}
+                                  onChange={e => setWhatsappPhone(e.target.value)}
+                                  placeholder="+44 7700 900000"
+                                  className="flex-1 text-xs rounded-lg px-2.5 py-2 focus:outline-none bg-transparent"
+                                  style={{ border: "1px solid rgba(129,228,196,0.2)", color: "#94a3b8" }}
+                                />
+                                <a
+                                  href={whatsappPhone ? `https://wa.me/${whatsappPhone.replace(/\D/g, "")}?text=${encodeURIComponent(whatsappDraft)}` : undefined}
+                                  target="_blank" rel="noopener noreferrer"
+                                  onClick={e => { if (!whatsappPhone) e.preventDefault() }}
+                                  className="text-[10px] font-semibold rounded-lg px-2.5 py-2 transition-all whitespace-nowrap flex-shrink-0"
+                                  style={whatsappPhone
+                                    ? { background: "#81e4c4", color: "#000" }
+                                    : { background: "rgba(129,228,196,0.1)", color: "#475569", cursor: "not-allowed" }}>
+                                  Open in WhatsApp ↗
+                                </a>
+                              </div>
+                            </>
                           )}
                         </div>
                       )}
