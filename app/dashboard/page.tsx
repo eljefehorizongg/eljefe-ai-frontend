@@ -59,7 +59,7 @@ export default function Dashboard() {
     `${sym}160k–${sym}200k`, `${sym}200k+`, "Executive / negotiable",
   ]
   const CATEGORIES = [
-    "Product","Engineering","IT","Data & Analytics","AI","Design","Project Management",
+    "Product","Engineering","IT","Data & Analytics","Design","Project Management",
     "Sales","Marketing","Finance","Operations","HR","Legal","Consulting",
     "Healthcare","Customer Success","Transformation","Executive","Other",
   ]
