@@ -129,6 +129,16 @@ export async function updateCandidateNotes(candidateId: string, notes: string) {
   return res.json()
 }
 
+export async function updateCandidateContactInfo(candidateId: string, email: string | null, phone: string | null) {
+  const headers = await authHeaders()
+  const res = await fetch(`${API}/api/candidates/${candidateId}/contact-info`, {
+    method: "PATCH", headers: { ...headers, "Content-Type": "application/json" },
+    body: JSON.stringify({ email, phone }),
+  })
+  if (!res.ok) throw new Error("Failed to update contact info")
+  return res.json()
+}
+
 export async function moveCandidateStage(candidateId: string, stage: "screening" | "contacted" | "interview" | "offer" | "placed") {
   const headers = await authHeaders()
   const res = await fetch(`${API}/api/candidates/${candidateId}/stage`, {
