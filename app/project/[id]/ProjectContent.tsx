@@ -22,6 +22,7 @@ interface Candidate {
   interview_feedback?: InterviewFeedback | null
   candidate_notes?: string | null
   last_activity_at?: string | null
+  last_activity_label?: string | null
 }
 interface Project {
   id: string; title: string; jd_text: string; hiring_manager_notes: string
@@ -513,6 +514,12 @@ export default function ProjectContent() {
                             ))}
                           </div>
                         )}
+                        {/* Last activity */}
+                        {c.last_activity_at && timeAgo(c.last_activity_at) && (
+                          <div className="text-[9px] mt-1 font-medium" style={{ color: "#81e4c4", opacity: 0.6 }}>
+                            {c.last_activity_label ? `${c.last_activity_label} · ${timeAgo(c.last_activity_at)}` : timeAgo(c.last_activity_at)}
+                          </div>
+                        )}
                       </div>
                       <svg className="flex-shrink-0 text-[#64748b] group-hover:text-[#94a3b8] transition-all"
                         style={{ transform: isSelected ? "rotate(90deg)" : "none" }}
@@ -575,7 +582,9 @@ export default function ProjectContent() {
                     </div>
                     {/* Last activity */}
                     {timeAgo(selected.last_activity_at) && (
-                      <span className="text-[9px] text-[#475569] mt-1 block">Active {timeAgo(selected.last_activity_at)}</span>
+                      <span className="text-[10px] font-medium mt-1.5 block" style={{ color: "#81e4c4", opacity: 0.75 }}>
+                        {selected.last_activity_label ? `${selected.last_activity_label} · ${timeAgo(selected.last_activity_at)}` : timeAgo(selected.last_activity_at)}
+                      </span>
                     )}
                     {/* Editable contact details */}
                     <div className="flex flex-col gap-1 mt-2">
