@@ -25,7 +25,14 @@ export async function suggestProjectMeta(jd_text: string): Promise<{ role_catego
   return res.json()
 }
 
-export async function createProject(data: { title: string; jd_text: string; hiring_manager_notes?: string; role_category?: string; location?: string; industry?: string; salary_band?: string }) {
+export async function getSimilarCandidates(projectId: string) {
+  const headers = await authHeaders()
+  const res = await fetch(`${API}/api/projects/${projectId}/similar-candidates`, { headers })
+  if (!res.ok) return { candidates: [], count: 0 }
+  return res.json() as Promise<{ candidates: { id: string; name: string; score: number; grade: string; assessment: string; project_id: string }[]; count: number }>
+}
+
+export async function createProject(data: { title: string; jd_text: string; hiring_manager_notes?: string; role_category?: string; location?: string; industry?: string; salary_band?: string; company_name?: string; disclose_company?: boolean }) {
   const headers = await authHeaders()
   const res = await fetch(`${API}/api/projects`, {
     method: "POST", headers: { ...headers, "Content-Type": "application/json" },

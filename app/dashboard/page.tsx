@@ -3,7 +3,7 @@ import { useEffect, useState, useRef } from "react"
 import { useRouter } from "next/navigation"
 import Link from "next/link"
 import { supabase } from "@/lib/supabase"
-import { getProjects, createProject, getCredits, buyCredits, chatWithAI, getSubscription, createSubscription, getStats, suggestProjectMeta } from "@/lib/api"
+import { getProjects, createProject, getCredits, buyCredits, chatWithAI, getSubscription, createSubscription, getStats, suggestProjectMeta, getSimilarCandidates } from "@/lib/api"
 import { Plus, LogOut, FolderOpen, ArrowRight, Send, Home, Settings, ChevronUp, Zap, Users, BarChart2, HelpCircle, FileText, Shield } from "lucide-react"
 
 interface Project { id: string; title: string; candidate_count: number; created_at: string; grade_counts?: { A: number; B: number; C: number } }
@@ -28,8 +28,41 @@ export default function Dashboard() {
   const [newLocation, setNewLocation]   = useState("")
   const [newIndustry, setNewIndustry]   = useState("")
   const [newSalary, setNewSalary]       = useState("")
+  const [newCompany, setNewCompany]     = useState("")
+  const [discloseCo, setDiscloseCo]     = useState(false)
+  const [newCurrency, setNewCurrency]   = useState("USD")
+  const [locationSuggestions, setLocationSuggestions] = useState<string[]>([])
+  const [showLocSugg, setShowLocSugg]   = useState(false)
+  const [similarNotif, setSimilarNotif] = useState<{ count: number } | null>(null)
   const [suggesting, setSuggesting]     = useState(false)
   const suggestTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  const CITIES = [
+    "Sydney","Melbourne","Brisbane","Perth","Adelaide","Canberra",
+    "Singapore","Hong Kong","Tokyo","Shanghai","Beijing","Kuala Lumpur","Bangkok","Manila","Jakarta",
+    "London","Dublin","Amsterdam","Berlin","Frankfurt","Paris","Zurich","Stockholm","Copenhagen","Oslo",
+    "New York","San Francisco","Los Angeles","Chicago","Boston","Seattle","Austin","Miami","Toronto","Vancouver",
+    "Dubai","Abu Dhabi","Doha","Riyadh","Tel Aviv",
+    "Auckland","Wellington",
+    "Johannesburg","Cape Town",
+    "São Paulo","Mexico City","Buenos Aires",
+    "Mumbai","Bangalore","Delhi",
+    "Remote","Hybrid","Global",
+  ]
+  const CURRENCY_SYMBOLS: Record<string, string> = {
+    USD: "$", AUD: "$", SGD: "$", NZD: "$", CAD: "$", HKD: "$",
+    GBP: "£", EUR: "€", INR: "₹", JPY: "¥",
+  }
+  const sym = CURRENCY_SYMBOLS[newCurrency] ?? "$"
+  const SALARY_BANDS = [
+    `Under ${sym}80k`, `${sym}80k–${sym}120k`, `${sym}120k–${sym}160k`,
+    `${sym}160k–${sym}200k`, `${sym}200k+`, "Executive / negotiable",
+  ]
+  const CATEGORIES = [
+    "Product","Engineering","IT","Data & Analytics","AI","Design","Project Management",
+    "Sales","Marketing","Finance","Operations","HR","Legal","Consulting",
+    "Healthcare","Customer Success","Transformation","Executive","Other",
+  ]
 
   // AI chat
   const [chatInput, setChatInput] = useState("")
@@ -101,6 +134,14 @@ export default function Dashboard() {
     return () => { if (suggestTimer.current) clearTimeout(suggestTimer.current) }
   }, [newJD])
 
+  function handleLocationInput(val: string) {
+    setNewLocation(val)
+    if (val.length < 1) { setLocationSuggestions([]); setShowLocSugg(false); return }
+    const filtered = CITIES.filter(c => c.toLowerCase().startsWith(val.toLowerCase())).slice(0, 6)
+    setLocationSuggestions(filtered)
+    setShowLocSugg(filtered.length > 0)
+  }
+
   async function handleCreate(e: React.FormEvent) {
     e.preventDefault()
     setCreating(true)
@@ -110,11 +151,20 @@ export default function Dashboard() {
       location: newLocation || undefined,
       industry: newIndustry || undefined,
       salary_band: newSalary || undefined,
+      company_name: newCompany || undefined,
+      disclose_company: discloseCo,
     })
     setProjects(prev => [p, ...prev])
     setShowNew(false); setNewTitle(""); setNewJD("")
     setNewCategory(""); setNewLocation(""); setNewIndustry(""); setNewSalary("")
+    setNewCompany(""); setDiscloseCo(false)
     setCreating(false)
+    // Check for similar candidates from other projects
+    if (newCategory) {
+      getSimilarCandidates(p.id).then(({ count }) => {
+        if (count > 0) setSimilarNotif({ count })
+      }).catch(() => {})
+    }
     router.push(`/project/${p.id}`)
   }
 
@@ -301,12 +351,36 @@ export default function Dashboard() {
           {showNew && (
             <form onSubmit={handleCreate} className="mb-8 bg-[#161616] border border-[#2a2a2a] rounded-xl p-5 space-y-4">
               <h3 className="text-[#e2e8f0] font-semibold text-sm">New project</h3>
-              <input
-                placeholder="Role title (e.g. Senior Product Manager)"
-                value={newTitle} onChange={e => setNewTitle(e.target.value)}
-                className="w-full bg-[#2a2a2a] border border-[#3a3a3a] rounded-lg px-4 py-2.5 text-sm text-[#e2e8f0] placeholder:text-[#475569] focus:outline-none focus:border-[#81e4c4]"
-                required
-              />
+
+              {/* Row 1: Role title + Company name */}
+              <div className="grid grid-cols-2 gap-2.5">
+                <input
+                  placeholder="Role title (e.g. Senior Product Manager)"
+                  value={newTitle} onChange={e => setNewTitle(e.target.value)}
+                  className="w-full bg-[#2a2a2a] border border-[#3a3a3a] rounded-lg px-4 py-2.5 text-sm text-[#e2e8f0] placeholder:text-[#475569] focus:outline-none focus:border-[#81e4c4]"
+                  required
+                />
+                <div>
+                  <input
+                    placeholder="Hiring company (optional)"
+                    value={newCompany} onChange={e => setNewCompany(e.target.value)}
+                    className="w-full bg-[#2a2a2a] border border-[#3a3a3a] rounded-lg px-4 py-2.5 text-sm text-[#e2e8f0] placeholder:text-[#475569] focus:outline-none focus:border-[#81e4c4]"
+                  />
+                  {newCompany && (
+                    <label className="flex items-center gap-1.5 mt-1.5 cursor-pointer select-none">
+                      <div onClick={() => setDiscloseCo(v => !v)}
+                        className={`w-7 h-4 rounded-full transition-colors flex-shrink-0 ${discloseCo ? "bg-[#81e4c4]" : "bg-[#2a2a2a] border border-[#3a3a3a]"}`}>
+                        <div className={`w-3 h-3 rounded-full bg-white m-0.5 transition-transform ${discloseCo ? "translate-x-3" : "translate-x-0"}`} />
+                      </div>
+                      <span className="text-[10px] text-[#64748b]">
+                        {discloseCo ? "Disclosing company in outreach" : "Agency mode — company name hidden in drafts"}
+                      </span>
+                    </label>
+                  )}
+                </div>
+              </div>
+
+              {/* JD */}
               <div className="relative">
                 <textarea
                   placeholder="Paste the job description here…"
@@ -320,7 +394,7 @@ export default function Dashboard() {
                 )}
               </div>
 
-              {/* Auto-suggested metadata fields */}
+              {/* Row 2: Category + Location autocomplete */}
               <div className="grid grid-cols-2 gap-2.5">
                 <div>
                   <label className="block text-[10px] font-semibold uppercase tracking-widest text-[#475569] mb-1">Category</label>
@@ -328,19 +402,35 @@ export default function Dashboard() {
                     value={newCategory} onChange={e => setNewCategory(e.target.value)}
                     className="w-full bg-[#2a2a2a] border border-[#3a3a3a] rounded-lg px-3 py-2 text-sm text-[#e2e8f0] focus:outline-none focus:border-[#81e4c4] appearance-none">
                     <option value="">—</option>
-                    {["Product","Engineering","Sales","Marketing","Finance","Operations","HR","Legal","Executive","Other"].map(c => (
-                      <option key={c} value={c}>{c}</option>
-                    ))}
+                    {CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
                   </select>
                 </div>
-                <div>
+                <div className="relative">
                   <label className="block text-[10px] font-semibold uppercase tracking-widest text-[#475569] mb-1">Location</label>
                   <input
                     placeholder="e.g. Sydney"
-                    value={newLocation} onChange={e => setNewLocation(e.target.value)}
+                    value={newLocation}
+                    onChange={e => handleLocationInput(e.target.value)}
+                    onBlur={() => setTimeout(() => setShowLocSugg(false), 150)}
+                    onFocus={() => newLocation && setShowLocSugg(locationSuggestions.length > 0)}
                     className="w-full bg-[#2a2a2a] border border-[#3a3a3a] rounded-lg px-3 py-2 text-sm text-[#e2e8f0] placeholder:text-[#475569] focus:outline-none focus:border-[#81e4c4]"
                   />
+                  {showLocSugg && (
+                    <div className="absolute top-full left-0 right-0 mt-1 bg-[#1a1a1a] border border-[#3a3a3a] rounded-lg overflow-hidden z-50 shadow-xl">
+                      {locationSuggestions.map(city => (
+                        <button key={city} type="button"
+                          onMouseDown={() => { setNewLocation(city); setShowLocSugg(false) }}
+                          className="w-full text-left px-3 py-2 text-sm text-[#94a3b8] hover:bg-[#2a2a2a] hover:text-[#e2e8f0] transition">
+                          {city}
+                        </button>
+                      ))}
+                    </div>
+                  )}
                 </div>
+              </div>
+
+              {/* Row 3: Industry + Salary (with currency) */}
+              <div className="grid grid-cols-2 gap-2.5">
                 <div>
                   <label className="block text-[10px] font-semibold uppercase tracking-widest text-[#475569] mb-1">Industry</label>
                   <input
@@ -351,16 +441,20 @@ export default function Dashboard() {
                 </div>
                 <div>
                   <label className="block text-[10px] font-semibold uppercase tracking-widest text-[#475569] mb-1">Salary Band</label>
-                  <select
-                    value={newSalary} onChange={e => setNewSalary(e.target.value)}
-                    className="w-full bg-[#2a2a2a] border border-[#3a3a3a] rounded-lg px-3 py-2 text-sm text-[#e2e8f0] focus:outline-none focus:border-[#81e4c4] appearance-none">
-                    <option value="">—</option>
-                    {["Under $80k","$80k–$120k","$120k–$160k","$160k–$200k","$200k+","Executive / negotiable"].map(b => (
-                      <option key={b} value={b}>{b}</option>
-                    ))}
-                  </select>
+                  <div className="flex gap-1.5">
+                    <select value={newCurrency} onChange={e => { setNewCurrency(e.target.value); setNewSalary("") }}
+                      className="bg-[#2a2a2a] border border-[#3a3a3a] rounded-lg px-2 py-2 text-sm text-[#94a3b8] focus:outline-none focus:border-[#81e4c4] appearance-none w-20 flex-shrink-0">
+                      {Object.keys(CURRENCY_SYMBOLS).map(c => <option key={c} value={c}>{c}</option>)}
+                    </select>
+                    <select value={newSalary} onChange={e => setNewSalary(e.target.value)}
+                      className="flex-1 bg-[#2a2a2a] border border-[#3a3a3a] rounded-lg px-3 py-2 text-sm text-[#e2e8f0] focus:outline-none focus:border-[#81e4c4] appearance-none">
+                      <option value="">—</option>
+                      {SALARY_BANDS.map(b => <option key={b} value={b}>{b}</option>)}
+                    </select>
+                  </div>
                 </div>
               </div>
+
               {(newCategory || newLocation || newIndustry || newSalary) && !suggesting && (
                 <p className="text-[10px] text-[#81e4c4]">✦ Suggested by El Jefe · edit freely</p>
               )}
@@ -370,7 +464,7 @@ export default function Dashboard() {
                   className="bg-[#81e4c4] hover:bg-[#6dd4b4] text-black text-sm font-semibold px-5 py-2 rounded-lg transition disabled:opacity-50">
                   {creating ? "Creating…" : "Create project"}
                 </button>
-                <button type="button" onClick={() => { setShowNew(false); setNewCategory(""); setNewLocation(""); setNewIndustry(""); setNewSalary("") }}
+                <button type="button" onClick={() => { setShowNew(false); setNewCategory(""); setNewLocation(""); setNewIndustry(""); setNewSalary(""); setNewCompany(""); setDiscloseCo(false) }}
                   className="text-[#94a3b8] hover:text-[#e2e8f0] text-sm px-3 py-2 transition">Cancel</button>
               </div>
             </form>
@@ -647,6 +741,31 @@ export default function Dashboard() {
               }`}>
               {referralCopied ? "✓ Copied!" : "Copy link"}
             </button>
+          </div>
+        </div>
+      )}
+
+      {/* Similar candidates floating notification */}
+      {similarNotif && (
+        <div className="fixed bottom-6 right-6 z-50 max-w-sm w-full">
+          <div className="bg-[#161616] border border-[#81e4c4]/30 rounded-2xl p-4 shadow-2xl flex items-start gap-3"
+            style={{ boxShadow: "0 0 30px rgba(129,228,196,0.08)" }}>
+            <img src="/logo.png" alt="El Jefe" className="h-7 w-7 object-contain flex-shrink-0 mt-0.5" />
+            <div className="flex-1 min-w-0">
+              <p className="text-[#e2e8f0] text-sm font-semibold leading-snug">
+                {similarNotif.count} candidate{similarNotif.count > 1 ? "s" : ""} from your other projects could fit this role
+              </p>
+              <p className="text-[#64748b] text-[11px] mt-0.5">Same category — screened before. Worth a look.</p>
+              <div className="flex items-center gap-2 mt-2.5">
+                <button onClick={() => setSimilarNotif(null)}
+                  className="text-[11px] font-semibold text-[#81e4c4] bg-[#81e4c4]/10 border border-[#81e4c4]/25 px-3 py-1 rounded-lg hover:bg-[#81e4c4]/20 transition">
+                  View candidates
+                </button>
+                <button onClick={() => setSimilarNotif(null)}
+                  className="text-[11px] text-[#475569] hover:text-[#94a3b8] transition">Dismiss</button>
+              </div>
+            </div>
+            <button onClick={() => setSimilarNotif(null)} className="text-[#475569] hover:text-[#94a3b8] text-xs mt-0.5 flex-shrink-0">✕</button>
           </div>
         </div>
       )}
