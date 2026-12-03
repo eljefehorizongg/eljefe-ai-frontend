@@ -55,7 +55,8 @@ export default function Dashboard() {
   }
   const sym = CURRENCY_SYMBOLS[newCurrency] ?? "$"
   const SALARY_BANDS = [
-    `Under ${sym}80k`, `${sym}80k–${sym}120k`, `${sym}120k–${sym}160k`,
+    `Under ${sym}40k`, `${sym}40k–${sym}60k`, `${sym}60k–${sym}80k`,
+    `${sym}80k–${sym}120k`, `${sym}120k–${sym}160k`,
     `${sym}160k–${sym}200k`, `${sym}200k+`, "Executive / negotiable",
   ]
   const CATEGORIES = [
