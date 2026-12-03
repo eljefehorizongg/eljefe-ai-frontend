@@ -589,7 +589,7 @@ export default function ProjectContent() {
                     {/* Editable contact details */}
                     <div className="flex flex-col gap-1 mt-2">
                       <div className="flex items-center gap-1.5">
-                        <svg className="flex-shrink-0 text-[#475569]" width="10" height="10" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+                        <svg className="flex-shrink-0 text-[#64748b]" width="10" height="10" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
                         <input
                           type="text"
                           value={editEmail}
@@ -602,12 +602,12 @@ export default function ProjectContent() {
                               setSelected(prev => prev ? { ...prev, email: val } : prev)
                             }
                           }}
-                          placeholder="email"
-                          className="flex-1 min-w-0 text-[10px] bg-transparent text-[#64748b] focus:text-[#94a3b8] placeholder-[#334155] focus:outline-none border-b border-transparent focus:border-[rgba(129,228,196,0.2)] transition-colors"
+                          placeholder="add email"
+                          className="flex-1 min-w-0 text-[10px] bg-transparent text-[#94a3b8] focus:text-[#cbd5e1] placeholder-[#64748b] focus:outline-none border-b border-transparent focus:border-[rgba(129,228,196,0.3)] transition-colors"
                         />
                       </div>
                       <div className="flex items-center gap-1.5">
-                        <svg className="flex-shrink-0 text-[#475569]" width="10" height="10" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07A19.5 19.5 0 013.07 9.8 19.79 19.79 0 01.08 1.18 2 2 0 012.07 0h3a2 2 0 012 1.72 12.84 12.84 0 00.7 2.81 2 2 0 01-.45 2.11L6.21 7.54a16 16 0 006.29 6.29l1.42-1.42a2 2 0 012.11-.45 12.84 12.84 0 002.81.7A2 2 0 0122 14.92z" strokeLinecap="round" strokeLinejoin="round"/></svg>
+                        <svg className="flex-shrink-0 text-[#64748b]" width="10" height="10" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07A19.5 19.5 0 013.07 9.8 19.79 19.79 0 01.08 1.18 2 2 0 012.07 0h3a2 2 0 012 1.72 12.84 12.84 0 00.7 2.81 2 2 0 01-.45 2.11L6.21 7.54a16 16 0 006.29 6.29l1.42-1.42a2 2 0 012.11-.45 12.84 12.84 0 002.81.7A2 2 0 0122 14.92z" strokeLinecap="round" strokeLinejoin="round"/></svg>
                         <input
                           type="text"
                           value={editPhone}
@@ -620,8 +620,8 @@ export default function ProjectContent() {
                               setSelected(prev => prev ? { ...prev, phone: val } : prev)
                             }
                           }}
-                          placeholder="phone"
-                          className="flex-1 min-w-0 text-[10px] bg-transparent text-[#64748b] focus:text-[#94a3b8] placeholder-[#334155] focus:outline-none border-b border-transparent focus:border-[rgba(129,228,196,0.2)] transition-colors"
+                          placeholder="add phone"
+                          className="flex-1 min-w-0 text-[10px] bg-transparent text-[#94a3b8] focus:text-[#cbd5e1] placeholder-[#64748b] focus:outline-none border-b border-transparent focus:border-[rgba(129,228,196,0.3)] transition-colors"
                         />
                       </div>
                     </div>
