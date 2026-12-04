@@ -132,6 +132,7 @@ export default function ProjectContent() {
   const [formatCVCandidateId, setFormatCVCandidateId] = useState<string | null>(null)
   const [formatCVCopied,      setFormatCVCopied]      = useState(false)
   const [formatCVNoTemplate,  setFormatCVNoTemplate]  = useState(false)
+  const [formatCVBullets,     setFormatCVBullets]     = useState<string[]>(["", "", ""])
 
   // Editable contact info
   const [editEmail, setEditEmail] = useState("")
@@ -772,6 +773,7 @@ export default function ProjectContent() {
                               setFormatCVCandidateId(selected.id)
                               setFormatCVResult("")
                               setFormatCVCopied(false)
+                              setFormatCVBullets(selected.pitch_bullets?.slice(0, 3) ?? ["", "", ""])
                               try {
                                 const res = await formatCV(selected.id, "sellin")
                                 setFormatCVResult(res.formatted_cv)
@@ -818,6 +820,7 @@ export default function ProjectContent() {
                                 setFormatCVCandidateId(selected.id)
                                 setFormatCVResult("")
                                 setFormatCVCopied(false)
+                                setFormatCVBullets(selected.pitch_bullets?.slice(0, 3) ?? ["", "", ""])
                                 try {
                                   // Re-screen to store cv_text, then format
                                   if (project) await screenCV(project.id, cvUploadFile).catch(() => {})
@@ -845,10 +848,34 @@ export default function ProjectContent() {
                             <span className="text-[9px] font-bold uppercase tracking-widest text-[#81e4c4]">Formatted CV · Sell-in</span>
                             <div className="flex items-center gap-2">
                               {formatCVResult && (
-                                <button onClick={() => { navigator.clipboard.writeText(formatCVResult); setFormatCVCopied(true); setTimeout(() => setFormatCVCopied(false), 2000) }}
-                                  className="text-[10px] font-semibold transition-all" style={{ color: formatCVCopied ? "#4ade80" : "#81e4c4" }}>
-                                  {formatCVCopied ? "✓ Copied!" : "Copy"}
-                                </button>
+                                <>
+                                  <button onClick={() => {
+                                    const mdToHtml = (md: string) => md.split('\n').map(line => {
+                                      if (line.startsWith('# ')) return `<h1>${line.slice(2)}</h1>`
+                                      if (line.startsWith('## ')) return `<h2>${line.slice(3)}</h2>`
+                                      if (line.startsWith('### ')) return `<h3>${line.slice(4)}</h3>`
+                                      if (/^---+$/.test(line)) return '<hr>'
+                                      line = line.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+                                      return line ? `<p>${line}</p>` : '<br>'
+                                    }).join('\n')
+                                    const activeBullets = formatCVBullets.filter(b => b.trim())
+                                    const bulletsHtml = activeBullets.length > 0
+                                      ? `<div class="bullets"><h3>Key Highlights</h3><ul>${activeBullets.map(b => `<li>${b}</li>`).join('')}</ul></div>`
+                                      : ''
+                                    const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${selected.name} — CV</title><style>*{box-sizing:border-box;margin:0;padding:0}body{font-family:Arial,sans-serif;font-size:11pt;line-height:1.6;color:#222;padding:20mm 18mm}h1{font-size:18pt;margin-bottom:6px}h2{font-size:13pt;margin-top:16px;margin-bottom:4px;border-bottom:1px solid #ddd;padding-bottom:2px}h3{font-size:11pt;margin-top:10px;margin-bottom:4px}p{margin-bottom:5px}hr{border:none;border-top:1px solid #eee;margin:12px 0}.bullets{background:#f0f9ff;border-left:3px solid #0ea5e9;padding:10px 14px;margin-bottom:16px;page-break-inside:avoid}.bullets h3{color:#0369a1;margin-bottom:6px}ul{padding-left:18px}li{margin-bottom:4px}</style></head><body>${bulletsHtml}${mdToHtml(formatCVResult)}</body></html>`
+                                    const w = window.open('', '_blank', 'width=820,height=960')
+                                    if (!w) return
+                                    w.document.write(html)
+                                    w.document.close()
+                                    w.focus()
+                                    setTimeout(() => w.print(), 400)
+                                  }}
+                                    className="text-[10px] font-semibold transition-all" style={{ color: "#81e4c4" }}>↓ PDF</button>
+                                  <button onClick={() => { navigator.clipboard.writeText(formatCVResult); setFormatCVCopied(true); setTimeout(() => setFormatCVCopied(false), 2000) }}
+                                    className="text-[10px] font-semibold transition-all" style={{ color: formatCVCopied ? "#4ade80" : "#81e4c4" }}>
+                                    {formatCVCopied ? "✓ Copied!" : "Copy"}
+                                  </button>
+                                </>
                               )}
                               <button onClick={() => { setFormatCVCandidateId(null); setFormatCVResult("") }}
                                 className="text-[10px] text-[#475569] hover:text-[#94a3b8] transition-all leading-none">✕</button>
@@ -861,6 +888,23 @@ export default function ProjectContent() {
                             </div>
                           ) : (
                             <>
+                              {/* Editable pitch bullets */}
+                              <div className="px-3 pt-3 pb-2 space-y-1.5" style={{ borderBottom: "1px solid rgba(129,228,196,0.08)" }}>
+                                <p className="text-[9px] font-bold uppercase tracking-widest text-[#475569] mb-1.5">Pitch Bullets</p>
+                                {formatCVBullets.map((bullet, i) => (
+                                  <div key={i} className="flex gap-1.5 items-start">
+                                    <span className="text-[#81e4c4] opacity-40 text-xs mt-1.5 flex-shrink-0">—</span>
+                                    <textarea
+                                      value={bullet}
+                                      onChange={e => setFormatCVBullets(prev => prev.map((b, j) => j === i ? e.target.value : b))}
+                                      placeholder={`Bullet ${i + 1}…`}
+                                      rows={2}
+                                      className="w-full text-xs text-[#94a3b8] leading-relaxed resize-none focus:outline-none bg-transparent placeholder-[#334155]"
+                                    />
+                                  </div>
+                                ))}
+                              </div>
+                              {/* Formatted CV body */}
                               <textarea value={formatCVResult} onChange={e => setFormatCVResult(e.target.value)}
                                 className="w-full text-xs text-[#94a3b8] p-3 leading-relaxed resize-none focus:outline-none bg-transparent font-mono" rows={14} />
                               {formatCVNoTemplate && (
