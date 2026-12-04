@@ -211,6 +211,7 @@ export default function ProjectContent() {
     setWhatsappCandidateId(candidateId)
     setWhatsappDraft("")
     setWhatsappCopied(false)
+    setWhatsappPhone(editPhone)
     try {
       const { data } = await supabase.auth.getSession()
       const token = data.session?.access_token

@@ -28,6 +28,7 @@ export default function Dashboard() {
   const [newLocation, setNewLocation]   = useState("")
   const [newIndustry, setNewIndustry]   = useState("")
   const [newSalary, setNewSalary]       = useState("")
+  const [newCalib, setNewCalib]         = useState("")
   const [newCompany, setNewCompany]     = useState("")
   const [discloseCo, setDiscloseCo]     = useState(false)
   const [newCurrency, setNewCurrency]   = useState("USD")
@@ -148,6 +149,7 @@ export default function Dashboard() {
     setCreating(true)
     const p = await createProject({
       title: newTitle, jd_text: newJD,
+      hiring_manager_notes: newCalib || undefined,
       role_category: newCategory || undefined,
       location: newLocation || undefined,
       industry: newIndustry || undefined,
@@ -156,7 +158,7 @@ export default function Dashboard() {
       disclose_company: discloseCo,
     })
     setProjects(prev => [p, ...prev])
-    setShowNew(false); setNewTitle(""); setNewJD("")
+    setShowNew(false); setNewTitle(""); setNewJD(""); setNewCalib("")
     setNewCategory(""); setNewLocation(""); setNewIndustry(""); setNewSalary("")
     setNewCompany(""); setDiscloseCo(false)
     setCreating(false)
@@ -395,6 +397,29 @@ export default function Dashboard() {
                 )}
               </div>
 
+              {/* Screening Criteria */}
+              <div className="relative rounded-xl overflow-hidden" style={{ border: "1px solid rgba(129,228,196,0.18)", background: "rgba(129,228,196,0.03)" }}>
+                <div className="flex items-center gap-2 px-3 pt-2.5 pb-1">
+                  <div className="w-5 h-5 rounded-full flex-shrink-0 flex items-center justify-center" style={{ background: "rgba(129,228,196,0.1)", border: "1px solid rgba(129,228,196,0.22)" }}>
+                    <svg viewBox="0 8 100 80" width="11" height="11" xmlns="http://www.w3.org/2000/svg">
+                      <path fill="#81e4c4" d="M87.5,46.25H77.085L69.38,23.149c-1.37-4.122-5.226-6.899-9.569-6.899h-9.393h-9.397c-4.34,0-8.2,2.778-9.569,6.899L23.75,46.25H12.5c-4.142,0-7.5,3.358-7.5,7.5c0,4.142,3.358,7.5,7.5,7.5h75c4.142,0,7.5-3.358,7.5-7.5C95,49.608,91.642,46.25,87.5,46.25z"/>
+                      <path fill="#81e4c4" d="M80,68.75h-3.768C73.831,66.349,70.58,65,67.186,65H57.5c-2.073,0-3.75,1.679-3.75,3.75h-7.5c0-2.071-1.677-3.75-3.75-3.75h-9.697c-3.395,0-6.651,1.35-9.053,3.75H20c-1.037,0-1.875,0.839-1.875,1.875S18.963,72.5,20,72.5h5.572l2.565,5.277c0.264,0.674,0.601,1.315,1.011,1.91c1.692,2.455,4.522,4.063,7.727,4.063c2.472,0,4.724-0.956,6.401-2.525c1.831-1.708,2.974-4.144,2.974-6.85c0-0.929,0-1.508,0-1.875h7.5c0,0.367,0,0.946,0,1.875c0,2.706,1.143,5.142,2.974,6.85c1.677,1.569,3.929,2.525,6.401,2.525c3.211,0,6.046-1.615,7.738-4.08c0.406-0.589,0.74-1.223,1-1.89l2.57-5.281H80c1.036,0,1.875-0.839,1.875-1.875S81.036,68.75,80,68.75z"/>
+                    </svg>
+                  </div>
+                  <div className="flex-1 flex items-center justify-between">
+                    <span className="text-[10px] font-bold uppercase tracking-widest text-[#81e4c4]">Screening Criteria</span>
+                    <span className="text-[9px] text-[#4a7a66]">Improves scoring accuracy</span>
+                  </div>
+                </div>
+                <textarea
+                  placeholder="What should El Jefe know that the JD doesn't say? Must-haves, deal-breakers, culture fit, salary expectations — the more specific, the sharper the scoring."
+                  value={newCalib} onChange={e => setNewCalib(e.target.value)}
+                  rows={3}
+                  className="w-full bg-transparent px-3 pb-3 pt-1 text-xs text-[#cbd5e1] placeholder:text-[#2d5245] focus:outline-none resize-none"
+                  style={{ caretColor: "#81e4c4" }}
+                />
+              </div>
+
               {/* Row 2: Category + Location autocomplete */}
               <div className="grid grid-cols-2 gap-2.5">
                 <div>
@@ -465,7 +490,7 @@ export default function Dashboard() {
                   className="bg-[#81e4c4] hover:bg-[#6dd4b4] text-black text-sm font-semibold px-5 py-2 rounded-lg transition disabled:opacity-50">
                   {creating ? "Creating…" : "Create project"}
                 </button>
-                <button type="button" onClick={() => { setShowNew(false); setNewCategory(""); setNewLocation(""); setNewIndustry(""); setNewSalary(""); setNewCompany(""); setDiscloseCo(false) }}
+                <button type="button" onClick={() => { setShowNew(false); setNewCalib(""); setNewCategory(""); setNewLocation(""); setNewIndustry(""); setNewSalary(""); setNewCompany(""); setDiscloseCo(false) }}
                   className="text-[#94a3b8] hover:text-[#e2e8f0] text-sm px-3 py-2 transition">Cancel</button>
               </div>
             </form>
