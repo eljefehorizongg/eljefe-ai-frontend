@@ -3,7 +3,7 @@ import { useEffect, useState, useCallback } from "react"
 import { useParams, useRouter } from "next/navigation"
 import { useDropzone } from "react-dropzone"
 import { supabase } from "@/lib/supabase"
-import { getProject, screenCV, getSuggestions, rescreenSuggestion, Suggestion, updateProject, markCandidateStatus, moveCandidateStage, updateCandidateFeedback, updateCandidateNotes, updateCandidateContactInfo, formatCV } from "@/lib/api"
+import { getProject, screenCV, getSuggestions, rescreenSuggestion, Suggestion, updateProject, markCandidateStatus, moveCandidateStage, updateCandidateFeedback, updateCandidateNotes, updateCandidateContactInfo, formatCV, CVData } from "@/lib/api"
 import { ArrowLeft, FileText } from "lucide-react"
 import Link from "next/link"
 
@@ -128,11 +128,12 @@ export default function ProjectContent() {
 
   // Format CV
   const [formatCVLoading,     setFormatCVLoading]     = useState(false)
-  const [formatCVResult,      setFormatCVResult]      = useState("")
+  const [formatCVData,        setFormatCVData]        = useState<CVData | null>(null)
   const [formatCVCandidateId, setFormatCVCandidateId] = useState<string | null>(null)
   const [formatCVCopied,      setFormatCVCopied]      = useState(false)
   const [formatCVNoTemplate,  setFormatCVNoTemplate]  = useState(false)
   const [formatCVBullets,     setFormatCVBullets]     = useState<string[]>(["", "", ""])
+  const [formatCVMode,        setFormatCVMode]        = useState<"sellin" | "full">("sellin")
 
   // Editable contact info
   const [editEmail, setEditEmail] = useState("")
@@ -761,37 +762,43 @@ export default function ProjectContent() {
                         )}
                       </div>
 
-                      {/* Format CV row (non-interview pools) */}
-                      {!isInterview && (selIsCV || selIsLI) && (
-                        <button
-                          onClick={async () => {
-                            if (selIsLI) {
-                              setShowCVUpload(v => !v); setCVUploadFile(null)
-                            } else {
-                              // CV candidate — format directly
-                              setFormatCVLoading(true)
-                              setFormatCVCandidateId(selected.id)
-                              setFormatCVResult("")
-                              setFormatCVCopied(false)
-                              setFormatCVBullets(selected.pitch_bullets?.slice(0, 3) ?? ["", "", ""])
-                              try {
-                                const res = await formatCV(selected.id, "sellin")
-                                setFormatCVResult(res.formatted_cv)
-                                setFormatCVNoTemplate(!res.used_template)
-                              } catch (e: unknown) {
-                                setFormatCVResult(e instanceof Error ? e.message : "Format CV failed — try again.")
-                              } finally {
-                                setFormatCVLoading(false)
-                              }
-                            }
-                          }}
-                          disabled={formatCVLoading && formatCVCandidateId === selected.id}
-                          className="w-full text-xs font-semibold rounded-xl py-2.5 transition-all disabled:opacity-50"
-                          style={{ background: "rgba(255,255,255,0.03)", color: "#475569", border: "1px solid rgba(255,255,255,0.07)" }}
-                          onMouseEnter={e => { const el = e.currentTarget; el.style.color="#81e4c4"; el.style.borderColor="rgba(129,228,196,0.25)"; el.style.background="rgba(129,228,196,0.05)" }}
-                          onMouseLeave={e => { const el = e.currentTarget; el.style.color="#475569"; el.style.borderColor="rgba(255,255,255,0.07)"; el.style.background="rgba(255,255,255,0.03)" }}>
-                          {formatCVLoading && formatCVCandidateId === selected.id ? "Formatting…" : "Format CV"}
-                        </button>
+                      {/* Format CV row — Sell-in CV / Full CV buttons */}
+                      {!isInterview && (selIsCV || selIsLI) && !(formatCVLoading && formatCVCandidateId === selected.id) && !formatCVData && (
+                        <div className="flex gap-2">
+                          {(["sellin", "full"] as const).map(m => (
+                            <button key={m}
+                              onClick={async () => {
+                                if (selIsLI) { setShowCVUpload(v => !v); setCVUploadFile(null); setFormatCVMode(m); return }
+                                setFormatCVLoading(true)
+                                setFormatCVCandidateId(selected.id)
+                                setFormatCVData(null)
+                                setFormatCVCopied(false)
+                                setFormatCVMode(m)
+                                try {
+                                  const res = await formatCV(selected.id, m)
+                                  setFormatCVData(res.cv_data)
+                                  setFormatCVBullets(res.pitch_bullets?.length ? [...res.pitch_bullets, "", ""].slice(0, 3) : ["", "", ""])
+                                  setFormatCVNoTemplate(!res.used_template)
+                                } catch (e: unknown) {
+                                  setFormatCVData(null)
+                                  setFormatCVCandidateId(null)
+                                } finally { setFormatCVLoading(false) }
+                              }}
+                              className="flex-1 text-xs font-semibold rounded-xl py-2.5 transition-all"
+                              style={{ background: "rgba(255,255,255,0.03)", color: "#475569", border: "1px solid rgba(255,255,255,0.07)" }}
+                              onMouseEnter={e => { const el = e.currentTarget; el.style.color="#81e4c4"; el.style.borderColor="rgba(129,228,196,0.25)"; el.style.background="rgba(129,228,196,0.05)" }}
+                              onMouseLeave={e => { const el = e.currentTarget; el.style.color="#475569"; el.style.borderColor="rgba(255,255,255,0.07)"; el.style.background="rgba(255,255,255,0.03)" }}>
+                              {m === "sellin" ? "Sell-in CV" : "Full CV"}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                      {/* Loading spinner */}
+                      {!isInterview && formatCVLoading && formatCVCandidateId === selected.id && (
+                        <div className="rounded-xl px-3 py-3 flex items-center gap-2" style={{ border: "1px solid rgba(129,228,196,0.2)", background: "rgba(129,228,196,0.04)" }}>
+                          <span className="w-1.5 h-1.5 rounded-full bg-[#81e4c4] animate-pulse" />
+                          <span className="text-xs text-[#81e4c4]">Formatting CV…</span>
+                        </div>
                       )}
 
                       {/* CV upload for LinkedIn candidates */}
@@ -815,20 +822,19 @@ export default function ProjectContent() {
                               <button onClick={async e => {
                                 e.preventDefault()
                                 setShowCVUpload(false)
-                                // Screen the uploaded CV first (which stores cv_text), then format
                                 setFormatCVLoading(true)
                                 setFormatCVCandidateId(selected.id)
-                                setFormatCVResult("")
+                                setFormatCVData(null)
                                 setFormatCVCopied(false)
-                                setFormatCVBullets(selected.pitch_bullets?.slice(0, 3) ?? ["", "", ""])
                                 try {
-                                  // Re-screen to store cv_text, then format
                                   if (project) await screenCV(project.id, cvUploadFile).catch(() => {})
-                                  const res = await formatCV(selected.id, "sellin")
-                                  setFormatCVResult(res.formatted_cv)
+                                  const res = await formatCV(selected.id, formatCVMode)
+                                  setFormatCVData(res.cv_data)
+                                  setFormatCVBullets(res.pitch_bullets?.length ? [...res.pitch_bullets, "", ""].slice(0, 3) : ["", "", ""])
                                   setFormatCVNoTemplate(!res.used_template)
                                 } catch (e: unknown) {
-                                  setFormatCVResult(e instanceof Error ? e.message : "Format CV failed — try again.")
+                                  setFormatCVData(null)
+                                  setFormatCVCandidateId(null)
                                 } finally {
                                   setFormatCVLoading(false)
                                   setCVUploadFile(null)
@@ -841,81 +847,141 @@ export default function ProjectContent() {
                         </div>
                       )}
 
-                      {/* Format CV result */}
-                      {!isInterview && formatCVCandidateId === selected.id && (formatCVLoading || formatCVResult) && (
-                        <div className="rounded-xl overflow-hidden" style={{ border: "1px solid rgba(129,228,196,0.2)", background: "rgba(129,228,196,0.04)" }}>
-                          <div className="flex items-center justify-between px-3 py-2" style={{ borderBottom: "1px solid rgba(129,228,196,0.12)" }}>
-                            <span className="text-[9px] font-bold uppercase tracking-widest text-[#81e4c4]">Formatted CV · Sell-in</span>
-                            <div className="flex items-center gap-2">
-                              {formatCVResult && (
-                                <>
-                                  <button onClick={() => {
-                                    const mdToHtml = (md: string) => md.split('\n').map(line => {
-                                      if (line.startsWith('# ')) return `<h1>${line.slice(2)}</h1>`
-                                      if (line.startsWith('## ')) return `<h2>${line.slice(3)}</h2>`
-                                      if (line.startsWith('### ')) return `<h3>${line.slice(4)}</h3>`
-                                      if (/^---+$/.test(line)) return '<hr>'
-                                      line = line.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
-                                      return line ? `<p>${line}</p>` : '<br>'
-                                    }).join('\n')
-                                    const activeBullets = formatCVBullets.filter(b => b.trim())
-                                    const bulletsHtml = activeBullets.length > 0
-                                      ? `<div class="bullets"><h3>Key Highlights</h3><ul>${activeBullets.map(b => `<li>${b}</li>`).join('')}</ul></div>`
-                                      : ''
-                                    const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${selected.name} — CV</title><style>*{box-sizing:border-box;margin:0;padding:0}body{font-family:Arial,sans-serif;font-size:11pt;line-height:1.6;color:#222;padding:20mm 18mm}h1{font-size:18pt;margin-bottom:6px}h2{font-size:13pt;margin-top:16px;margin-bottom:4px;border-bottom:1px solid #ddd;padding-bottom:2px}h3{font-size:11pt;margin-top:10px;margin-bottom:4px}p{margin-bottom:5px}hr{border:none;border-top:1px solid #eee;margin:12px 0}.bullets{background:#f0f9ff;border-left:3px solid #0ea5e9;padding:10px 14px;margin-bottom:16px;page-break-inside:avoid}.bullets h3{color:#0369a1;margin-bottom:6px}ul{padding-left:18px}li{margin-bottom:4px}</style></head><body>${bulletsHtml}${mdToHtml(formatCVResult)}</body></html>`
-                                    const w = window.open('', '_blank', 'width=820,height=960')
-                                    if (!w) return
-                                    w.document.write(html)
-                                    w.document.close()
-                                    w.focus()
-                                    setTimeout(() => w.print(), 400)
-                                  }}
-                                    className="text-[10px] font-semibold transition-all" style={{ color: "#81e4c4" }}>↓ PDF</button>
-                                  <button onClick={() => { navigator.clipboard.writeText(formatCVResult); setFormatCVCopied(true); setTimeout(() => setFormatCVCopied(false), 2000) }}
-                                    className="text-[10px] font-semibold transition-all" style={{ color: formatCVCopied ? "#4ade80" : "#81e4c4" }}>
-                                    {formatCVCopied ? "✓ Copied!" : "Copy"}
-                                  </button>
-                                </>
-                              )}
-                              <button onClick={() => { setFormatCVCandidateId(null); setFormatCVResult("") }}
-                                className="text-[10px] text-[#475569] hover:text-[#94a3b8] transition-all leading-none">✕</button>
+                      {/* Format CV result panel */}
+                      {!isInterview && formatCVCandidateId === selected.id && formatCVData && (() => {
+                        const d = formatCVData
+                        const esc = (s: string) => s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")
+                        const openPDF = () => {
+                          const activeBullets = formatCVBullets.filter(b => b.trim())
+                          const bulletsRows = activeBullets.map(b => `<tr><td style="padding:4px 8px;vertical-align:top;color:#888;font-size:10pt;">•</td><td style="padding:4px 0;font-weight:600;font-size:10pt;">${esc(b)}</td></tr>`).join("")
+                          const expRows = (d.experience || []).map(job => {
+                            const roleRows = (job.roles || []).map(r => `
+                              <tr><td style="color:#888;font-size:9pt;padding-top:6px;white-space:nowrap;">${esc(r.dates||"")}</td><td style="font-weight:600;font-size:9.5pt;padding-top:6px;">${esc(r.title)}</td></tr>
+                              ${(r.bullets||[]).map(b=>`<tr><td></td><td style="font-size:9pt;padding:1px 0 1px 10px;color:#333;">• ${esc(b)}</td></tr>`).join("")}
+                            `).join("")
+                            return `<tr><td style="color:#888;font-size:9pt;padding-top:10px;white-space:nowrap;">${esc(job.dates||"")}</td><td style="font-weight:700;font-size:10pt;padding-top:10px;">${esc(job.company)}</td></tr>${roleRows}`
+                          }).join("")
+                          const eduRows = (d.education||[]).filter(e=>e.qualification).map(e=>`<tr><td style="color:#888;font-size:9pt;padding-top:6px;white-space:nowrap;">${esc(e.dates||"")}</td><td><div style="font-weight:600;font-size:9.5pt;padding-top:6px;">${esc(e.qualification)}</div>${e.institution?`<div style="font-size:9pt;color:#555;">${esc(e.institution)}</div>`:""}</td></tr>`).join("")
+                          const skills = [...(d.languages||[]), ...(d.certifications||[]), ...(d.competencies||[])]
+                          const html=`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(d.name||selected.name)} — CV</title><style>*{box-sizing:border-box;margin:0;padding:0}body{font-family:Arial,Helvetica,sans-serif;font-size:10pt;line-height:1.5;color:#111;padding:16mm 18mm}table{width:100%;border-collapse:collapse}td{vertical-align:top}td:first-child{width:110px}.section-title{font-size:10pt;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;border-bottom:1.5px solid #111;padding-bottom:3px;margin:14px 0 6px}@media print{body{padding:0}}</style></head><body>
+<div style="margin-bottom:14px"><div style="font-size:18pt;font-weight:700;margin-bottom:2px;">${esc(d.name||"Candidate")}</div><div style="font-size:11pt;color:#555;">${esc(d.position||"")}</div></div>
+<table style="margin-bottom:12px;font-size:9.5pt"><tr><td style="width:auto;padding-right:20px;"><strong>Location</strong><br/>${esc(d.location||"")}</td><td style="width:auto;padding-right:20px;"><strong>Availability</strong><br/>${esc(d.availability||"")}</td></tr></table>
+${activeBullets.length?`<div class="section-title">Professional Summary</div><table>${bulletsRows}</table>`:""}
+${expRows?`<div class="section-title">Professional Experience</div><table>${expRows}</table>`:""}
+${eduRows?`<div class="section-title">Education</div><table>${eduRows}</table>`:""}
+${skills.length?`<div class="section-title">Skills</div><div style="font-size:9pt;line-height:1.8;">${skills.map(s=>`• ${esc(s)}`).join("  ")}</div>`:""}
+</body></html>`
+                          const w = window.open("","_blank","width=820,height=960")
+                          if (!w) return
+                          w.document.write(html); w.document.close(); w.focus()
+                          setTimeout(()=>w.print(), 400)
+                        }
+                        const copyText = () => {
+                          const lines: string[] = []
+                          lines.push(`${d.name} | ${d.position} | ${d.location}${d.availability ? " | " + d.availability : ""}`, "")
+                          if (formatCVBullets.some(b=>b.trim())) { lines.push("PROFESSIONAL SUMMARY"); formatCVBullets.filter(b=>b.trim()).forEach(b=>lines.push("• " + b)); lines.push("") }
+                          if (d.experience?.length) { lines.push("PROFESSIONAL EXPERIENCE"); d.experience.forEach(j=>{ lines.push(j.company + "  " + j.dates); j.roles.forEach(r=>{ lines.push("  " + r.title + "  " + r.dates); r.bullets.forEach(b=>lines.push("    • " + b)) }) }); lines.push("") }
+                          if (d.education?.length) { lines.push("EDUCATION"); d.education.filter(e=>e.qualification).forEach(e=>{ lines.push(e.qualification + (e.institution?" — "+e.institution:"") + "  " + e.dates) }); lines.push("") }
+                          const skills = [...(d.languages||[]),...(d.certifications||[]),...(d.competencies||[])]
+                          if (skills.length) { lines.push("SKILLS"); skills.forEach(s=>lines.push("• " + s)) }
+                          navigator.clipboard.writeText(lines.join("\n"))
+                          setFormatCVCopied(true); setTimeout(()=>setFormatCVCopied(false), 2000)
+                        }
+                        return (
+                          <div className="rounded-xl overflow-hidden" style={{ border: "1px solid rgba(129,228,196,0.2)", background: "rgba(129,228,196,0.04)" }}>
+                            {/* Header */}
+                            <div className="flex items-center justify-between px-3 py-2" style={{ borderBottom: "1px solid rgba(129,228,196,0.12)" }}>
+                              <span className="text-[9px] font-bold uppercase tracking-widest text-[#81e4c4]">
+                                Formatted CV · {formatCVMode === "sellin" ? "Sell-in" : "Full"}
+                              </span>
+                              <div className="flex items-center gap-2.5">
+                                <button onClick={openPDF} className="text-[10px] font-semibold transition-all" style={{ color: "#81e4c4" }}>↓ PDF</button>
+                                <button onClick={copyText} className="text-[10px] font-semibold transition-all" style={{ color: formatCVCopied ? "#4ade80" : "#81e4c4" }}>{formatCVCopied ? "✓ Copied!" : "Copy"}</button>
+                                <button onClick={() => { setFormatCVCandidateId(null); setFormatCVData(null) }} className="text-[10px] text-[#475569] hover:text-[#94a3b8] transition-all leading-none">✕</button>
+                              </div>
                             </div>
-                          </div>
-                          {formatCVLoading ? (
-                            <div className="px-3 py-4 flex items-center gap-2">
-                              <span className="w-1.5 h-1.5 rounded-full bg-[#81e4c4] animate-pulse" />
-                              <span className="text-xs text-[#81e4c4]">Formatting…</span>
+                            {/* Details row */}
+                            <div className="px-3 pt-3 pb-2 flex gap-4 flex-wrap" style={{ borderBottom: "1px solid rgba(255,255,255,0.05)" }}>
+                              {[["Name", d.name], ["Position", d.position], ["Location", d.location], ["Availability", d.availability]].filter(([,v])=>v).map(([k,v])=>(
+                                <div key={k as string}>
+                                  <p className="text-[8px] font-bold uppercase tracking-widest text-[#334155] mb-0.5">{k}</p>
+                                  <p className="text-xs text-[#cbd5e1]">{v}</p>
+                                </div>
+                              ))}
                             </div>
-                          ) : (
-                            <>
-                              {/* Editable pitch bullets */}
-                              <div className="px-3 pt-3 pb-2 space-y-1.5" style={{ borderBottom: "1px solid rgba(129,228,196,0.08)" }}>
-                                <p className="text-[9px] font-bold uppercase tracking-widest text-[#475569] mb-1.5">Pitch Bullets</p>
-                                {formatCVBullets.map((bullet, i) => (
-                                  <div key={i} className="flex gap-1.5 items-start">
-                                    <span className="text-[#81e4c4] opacity-40 text-xs mt-1.5 flex-shrink-0">—</span>
-                                    <textarea
-                                      value={bullet}
-                                      onChange={e => setFormatCVBullets(prev => prev.map((b, j) => j === i ? e.target.value : b))}
-                                      placeholder={`Bullet ${i + 1}…`}
-                                      rows={2}
-                                      className="w-full text-xs text-[#94a3b8] leading-relaxed resize-none focus:outline-none bg-transparent placeholder-[#334155]"
-                                    />
+                            {/* Editable pitch bullets */}
+                            <div className="px-3 pt-2.5 pb-2 space-y-1" style={{ borderBottom: "1px solid rgba(255,255,255,0.05)" }}>
+                              <p className="text-[9px] font-bold uppercase tracking-widest text-[#475569] mb-1">Professional Summary</p>
+                              {formatCVBullets.map((bullet, i) => (
+                                <div key={i} className="flex gap-1.5 items-start">
+                                  <span className="text-[#81e4c4] opacity-50 text-[10px] mt-1.5 flex-shrink-0">•</span>
+                                  <textarea value={bullet} onChange={e => setFormatCVBullets(prev => prev.map((b, j) => j === i ? e.target.value : b))}
+                                    placeholder="Edit bullet…" rows={2}
+                                    className="w-full text-xs text-[#94a3b8] leading-relaxed resize-none focus:outline-none bg-transparent placeholder-[#334155] font-medium" />
+                                </div>
+                              ))}
+                            </div>
+                            {/* Experience */}
+                            {d.experience?.length > 0 && (
+                              <div className="px-3 pt-2.5 pb-2" style={{ borderBottom: "1px solid rgba(255,255,255,0.05)" }}>
+                                <p className="text-[9px] font-bold uppercase tracking-widest text-[#475569] mb-2">Professional Experience</p>
+                                <div className="space-y-3">
+                                  {d.experience.map((job, ji) => (
+                                    <div key={ji}>
+                                      <div className="flex items-baseline justify-between gap-2">
+                                        <p className="text-xs font-bold text-[#cbd5e1]">{job.company}</p>
+                                        <p className="text-[9px] text-[#475569] flex-shrink-0">{job.dates}</p>
+                                      </div>
+                                      {job.roles.map((r, ri) => (
+                                        <div key={ri} className="mt-1">
+                                          <div className="flex items-baseline justify-between gap-2">
+                                            <p className="text-xs font-semibold text-[#81e4c4]">{r.title}</p>
+                                            <p className="text-[9px] text-[#475569] flex-shrink-0">{r.dates}</p>
+                                          </div>
+                                          {r.bullets.map((b, bi) => (
+                                            <p key={bi} className="text-xs text-[#64748b] mt-0.5 pl-2">• {b}</p>
+                                          ))}
+                                        </div>
+                                      ))}
+                                    </div>
+                                  ))}
+                                </div>
+                              </div>
+                            )}
+                            {/* Education */}
+                            {d.education?.some(e=>e.qualification) && (
+                              <div className="px-3 pt-2.5 pb-2" style={{ borderBottom: "1px solid rgba(255,255,255,0.05)" }}>
+                                <p className="text-[9px] font-bold uppercase tracking-widest text-[#475569] mb-1.5">Education</p>
+                                {d.education.filter(e=>e.qualification).map((e, ei) => (
+                                  <div key={ei} className="flex justify-between items-baseline gap-2">
+                                    <div>
+                                      <p className="text-xs font-semibold text-[#94a3b8]">{e.qualification}</p>
+                                      {e.institution && <p className="text-[10px] text-[#475569]">{e.institution}</p>}
+                                    </div>
+                                    <p className="text-[9px] text-[#475569] flex-shrink-0">{e.dates}</p>
                                   </div>
                                 ))}
                               </div>
-                              {/* Formatted CV body */}
-                              <textarea value={formatCVResult} onChange={e => setFormatCVResult(e.target.value)}
-                                className="w-full text-xs text-[#94a3b8] p-3 leading-relaxed resize-none focus:outline-none bg-transparent font-mono" rows={14} />
-                              {formatCVNoTemplate && (
-                                <div className="px-3 pb-2.5 text-[9px] text-[#475569]">
-                                  No template uploaded — using standard layout. <span className="text-[#81e4c4] cursor-pointer hover:underline" onClick={() => window.open("/settings", "_blank")}>Upload your CV template in Settings →</span>
+                            )}
+                            {/* Skills */}
+                            {[...(d.languages||[]), ...(d.certifications||[]), ...(d.competencies||[])].length > 0 && (
+                              <div className="px-3 pt-2.5 pb-3">
+                                <p className="text-[9px] font-bold uppercase tracking-widest text-[#475569] mb-1.5">Skills</p>
+                                <div className="flex flex-wrap gap-1">
+                                  {[...(d.languages||[]), ...(d.certifications||[]), ...(d.competencies||[])].map((s, si) => (
+                                    <span key={si} className="text-[9px] rounded-md px-1.5 py-0.5" style={{ background: "rgba(255,255,255,0.05)", color: "#64748b" }}>{s}</span>
+                                  ))}
                                 </div>
-                              )}
-                            </>
-                          )}
-                        </div>
-                      )}
+                              </div>
+                            )}
+                            {formatCVNoTemplate && (
+                              <div className="px-3 pb-2.5 text-[9px] text-[#475569]">
+                                No template uploaded — using standard layout. <span className="text-[#81e4c4] cursor-pointer hover:underline" onClick={() => window.open("/settings", "_blank")}>Upload your CV template in Settings →</span>
+                              </div>
+                            )}
+                          </div>
+                        )
+                      })()}
 
                       {/* InMail draft (non-interview) */}
                       {!isInterview && inmailCandidateId === selected.id && (inmailLoading || inmailDraft) && (

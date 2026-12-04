@@ -156,7 +156,20 @@ export async function moveCandidateStage(candidateId: string, stage: "screening"
   return res.json()
 }
 
-export async function formatCV(candidateId: string, mode: "sellin" | "formatted" = "sellin") {
+export interface CVData {
+  name: string
+  position: string
+  location: string
+  availability: string
+  pitch_bullets: string[]
+  experience: Array<{ company: string; dates: string; roles: Array<{ title: string; dates: string; bullets: string[] }> }>
+  education: Array<{ qualification: string; institution: string; dates: string }>
+  languages: string[]
+  certifications: string[]
+  competencies: string[]
+}
+
+export async function formatCV(candidateId: string, mode: "sellin" | "full" = "sellin") {
   const headers = await authHeaders()
   const res = await fetch(`${API}/api/candidates/${candidateId}/format-cv`, {
     method: "POST", headers: { ...headers, "Content-Type": "application/json" },
@@ -166,7 +179,7 @@ export async function formatCV(candidateId: string, mode: "sellin" | "formatted"
     const err = await res.json().catch(() => ({}))
     throw new Error((err as { error?: string }).error || "Format CV failed")
   }
-  return res.json() as Promise<{ formatted_cv: string; used_template: boolean }>
+  return res.json() as Promise<{ cv_data: CVData; pitch_bullets: string[]; used_template: boolean }>
 }
 
 export async function markCandidateStatus(candidateId: string, type: "inmail" | "placed") {
