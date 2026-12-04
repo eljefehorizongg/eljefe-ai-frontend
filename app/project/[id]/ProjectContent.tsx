@@ -873,6 +873,7 @@ export default function ProjectContent() {
                           const ftr = formatCVFooterImage
                           const topPad   = hdr ? "90px" : "16mm"
                           const botPad   = ftr ? "80px" : "16mm"
+                          const detailRows = [["Candidate Name", d.name||""], ["Position", d.position||""], ["Location", d.location||""], ...(d.availability?[["Availability", d.availability]]:[])].map(([lbl,val])=>`<tr><td style="background:#D4FF85;font-weight:700;font-size:9pt;padding:5px 10px;width:140px;border:1px solid #aad050;">${esc(lbl)}</td><td style="padding:5px 10px;font-size:9.5pt;border:1px solid #aad050;">${esc(val)}</td></tr>`).join("")
                           const html=`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(d.name||selected.name)} — CV</title><style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:Arial,Helvetica,sans-serif;font-size:10pt;line-height:1.5;color:#111;padding:${topPad} 18mm ${botPad}}
@@ -886,8 +887,7 @@ ${ftr?`.cv-footer{position:fixed;bottom:0;left:0;right:0;width:100%;z-index:100}
 </style></head><body>
 ${hdr?`<img class="cv-header" src="${hdr}" style="width:100%;display:block;" />`:""}
 ${ftr?`<img class="cv-footer" src="${ftr}" style="width:100%;display:block;" />`:""}
-<div style="margin-bottom:14px"><div style="font-size:18pt;font-weight:700;margin-bottom:2px;">${esc(d.name||"Candidate")}</div><div style="font-size:11pt;color:#555;">${esc(d.position||"")}</div></div>
-<table style="margin-bottom:12px;font-size:9.5pt"><tr><td style="width:auto;padding-right:20px;"><strong>Location</strong><br/>${esc(d.location||"")}</td><td style="width:auto;padding-right:20px;"><strong>Availability</strong><br/>${esc(d.availability||"")}</td></tr></table>
+<table style="margin-bottom:16px;border:1px solid #aad050;">${detailRows}</table>
 ${activeBullets.length?`<div class="section-title">Professional Summary</div><table>${bulletsRows}</table>`:""}
 ${expRows?`<div class="section-title">Professional Experience</div><table>${expRows}</table>`:""}
 ${eduRows?`<div class="section-title">Education</div><table>${eduRows}</table>`:""}
