@@ -156,6 +156,19 @@ export async function moveCandidateStage(candidateId: string, stage: "screening"
   return res.json()
 }
 
+export async function formatCV(candidateId: string, mode: "sellin" | "formatted" = "sellin") {
+  const headers = await authHeaders()
+  const res = await fetch(`${API}/api/candidates/${candidateId}/format-cv`, {
+    method: "POST", headers: { ...headers, "Content-Type": "application/json" },
+    body: JSON.stringify({ mode }),
+  })
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}))
+    throw new Error((err as { error?: string }).error || "Format CV failed")
+  }
+  return res.json() as Promise<{ formatted_cv: string; used_template: boolean }>
+}
+
 export async function markCandidateStatus(candidateId: string, type: "inmail" | "placed") {
   const headers = await authHeaders()
   const res = await fetch(`${API}/api/candidates/${candidateId}/mark-sent`, {

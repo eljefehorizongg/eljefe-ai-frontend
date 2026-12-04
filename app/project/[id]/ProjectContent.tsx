@@ -3,7 +3,7 @@ import { useEffect, useState, useCallback } from "react"
 import { useParams, useRouter } from "next/navigation"
 import { useDropzone } from "react-dropzone"
 import { supabase } from "@/lib/supabase"
-import { getProject, screenCV, getSuggestions, rescreenSuggestion, Suggestion, updateProject, markCandidateStatus, moveCandidateStage, updateCandidateFeedback, updateCandidateNotes, updateCandidateContactInfo } from "@/lib/api"
+import { getProject, screenCV, getSuggestions, rescreenSuggestion, Suggestion, updateProject, markCandidateStatus, moveCandidateStage, updateCandidateFeedback, updateCandidateNotes, updateCandidateContactInfo, formatCV } from "@/lib/api"
 import { ArrowLeft, FileText } from "lucide-react"
 import Link from "next/link"
 
@@ -125,6 +125,13 @@ export default function ProjectContent() {
   const [whatsappLoading,     setWhatsappLoading]     = useState(false)
   const [whatsappCopied,      setWhatsappCopied]      = useState(false)
   const [whatsappPhone,       setWhatsappPhone]       = useState("")
+
+  // Format CV
+  const [formatCVLoading,     setFormatCVLoading]     = useState(false)
+  const [formatCVResult,      setFormatCVResult]      = useState("")
+  const [formatCVCandidateId, setFormatCVCandidateId] = useState<string | null>(null)
+  const [formatCVCopied,      setFormatCVCopied]      = useState(false)
+  const [formatCVNoTemplate,  setFormatCVNoTemplate]  = useState(false)
 
   // Editable contact info
   const [editEmail, setEditEmail] = useState("")
@@ -756,12 +763,32 @@ export default function ProjectContent() {
                       {/* Format CV row (non-interview pools) */}
                       {!isInterview && (selIsCV || selIsLI) && (
                         <button
-                          onClick={() => selIsLI ? (setShowCVUpload(v => !v), setCVUploadFile(null)) : undefined}
-                          className="w-full text-xs font-semibold rounded-xl py-2.5 transition-all"
+                          onClick={async () => {
+                            if (selIsLI) {
+                              setShowCVUpload(v => !v); setCVUploadFile(null)
+                            } else {
+                              // CV candidate — format directly
+                              setFormatCVLoading(true)
+                              setFormatCVCandidateId(selected.id)
+                              setFormatCVResult("")
+                              setFormatCVCopied(false)
+                              try {
+                                const res = await formatCV(selected.id, "sellin")
+                                setFormatCVResult(res.formatted_cv)
+                                setFormatCVNoTemplate(!res.used_template)
+                              } catch (e: unknown) {
+                                setFormatCVResult(e instanceof Error ? e.message : "Format CV failed — try again.")
+                              } finally {
+                                setFormatCVLoading(false)
+                              }
+                            }
+                          }}
+                          disabled={formatCVLoading && formatCVCandidateId === selected.id}
+                          className="w-full text-xs font-semibold rounded-xl py-2.5 transition-all disabled:opacity-50"
                           style={{ background: "rgba(255,255,255,0.03)", color: "#475569", border: "1px solid rgba(255,255,255,0.07)" }}
                           onMouseEnter={e => { const el = e.currentTarget; el.style.color="#81e4c4"; el.style.borderColor="rgba(129,228,196,0.25)"; el.style.background="rgba(129,228,196,0.05)" }}
                           onMouseLeave={e => { const el = e.currentTarget; el.style.color="#475569"; el.style.borderColor="rgba(255,255,255,0.07)"; el.style.background="rgba(255,255,255,0.03)" }}>
-                          Format CV
+                          {formatCVLoading && formatCVCandidateId === selected.id ? "Formatting…" : "Format CV"}
                         </button>
                       )}
 
@@ -783,11 +810,66 @@ export default function ProjectContent() {
                                 : <p className="text-xs text-[#64748b] group-hover:text-[#94a3b8] transition">PDF, DOCX or TXT</p>}
                             </div>
                             {cvUploadFile && (
-                              <button onClick={e => { e.preventDefault(); setShowCVUpload(false); setCVUploadFile(null) }}
+                              <button onClick={async e => {
+                                e.preventDefault()
+                                setShowCVUpload(false)
+                                // Screen the uploaded CV first (which stores cv_text), then format
+                                setFormatCVLoading(true)
+                                setFormatCVCandidateId(selected.id)
+                                setFormatCVResult("")
+                                setFormatCVCopied(false)
+                                try {
+                                  // Re-screen to store cv_text, then format
+                                  if (project) await screenCV(project.id, cvUploadFile).catch(() => {})
+                                  const res = await formatCV(selected.id, "sellin")
+                                  setFormatCVResult(res.formatted_cv)
+                                  setFormatCVNoTemplate(!res.used_template)
+                                } catch (e: unknown) {
+                                  setFormatCVResult(e instanceof Error ? e.message : "Format CV failed — try again.")
+                                } finally {
+                                  setFormatCVLoading(false)
+                                  setCVUploadFile(null)
+                                }
+                              }}
                                 className="text-[10px] font-semibold rounded-lg px-2.5 py-1 flex-shrink-0 transition-all"
                                 style={{ background: "#81e4c4", color: "#000" }}>Format →</button>
                             )}
                           </label>
+                        </div>
+                      )}
+
+                      {/* Format CV result */}
+                      {!isInterview && formatCVCandidateId === selected.id && (formatCVLoading || formatCVResult) && (
+                        <div className="rounded-xl overflow-hidden" style={{ border: "1px solid rgba(129,228,196,0.2)", background: "rgba(129,228,196,0.04)" }}>
+                          <div className="flex items-center justify-between px-3 py-2" style={{ borderBottom: "1px solid rgba(129,228,196,0.12)" }}>
+                            <span className="text-[9px] font-bold uppercase tracking-widest text-[#81e4c4]">Formatted CV · Sell-in</span>
+                            <div className="flex items-center gap-2">
+                              {formatCVResult && (
+                                <button onClick={() => { navigator.clipboard.writeText(formatCVResult); setFormatCVCopied(true); setTimeout(() => setFormatCVCopied(false), 2000) }}
+                                  className="text-[10px] font-semibold transition-all" style={{ color: formatCVCopied ? "#4ade80" : "#81e4c4" }}>
+                                  {formatCVCopied ? "✓ Copied!" : "Copy"}
+                                </button>
+                              )}
+                              <button onClick={() => { setFormatCVCandidateId(null); setFormatCVResult("") }}
+                                className="text-[10px] text-[#475569] hover:text-[#94a3b8] transition-all leading-none">✕</button>
+                            </div>
+                          </div>
+                          {formatCVLoading ? (
+                            <div className="px-3 py-4 flex items-center gap-2">
+                              <span className="w-1.5 h-1.5 rounded-full bg-[#81e4c4] animate-pulse" />
+                              <span className="text-xs text-[#81e4c4]">Formatting…</span>
+                            </div>
+                          ) : (
+                            <>
+                              <textarea value={formatCVResult} onChange={e => setFormatCVResult(e.target.value)}
+                                className="w-full text-xs text-[#94a3b8] p-3 leading-relaxed resize-none focus:outline-none bg-transparent font-mono" rows={14} />
+                              {formatCVNoTemplate && (
+                                <div className="px-3 pb-2.5 text-[9px] text-[#475569]">
+                                  No template uploaded — using standard layout. <span className="text-[#81e4c4] cursor-pointer hover:underline" onClick={() => window.open("/settings", "_blank")}>Upload your CV template in Settings →</span>
+                                </div>
+                              )}
+                            </>
+                          )}
                         </div>
                       )}
 
