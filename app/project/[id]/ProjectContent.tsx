@@ -878,7 +878,7 @@ export default function ProjectContent() {
 body{font-family:Arial,Helvetica,sans-serif;font-size:10pt;line-height:1.5;color:#111;padding:${topPad} 18mm ${botPad}}
 table{width:100%;border-collapse:collapse}
 td{vertical-align:top}
-td:first-child{width:110px}
+td:first-child{width:145px;min-width:145px;padding-right:14px}
 .section-title{font-size:10pt;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;border-bottom:1.5px solid #111;padding-bottom:3px;margin:14px 0 6px}
 ${hdr?`.cv-header{position:fixed;top:0;left:0;right:0;width:100%;z-index:100}`:""}
 ${ftr?`.cv-footer{position:fixed;bottom:0;left:0;right:0;width:100%;z-index:100}`:""}
