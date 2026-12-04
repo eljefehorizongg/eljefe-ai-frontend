@@ -179,7 +179,7 @@ export async function formatCV(candidateId: string, mode: "sellin" | "full" = "s
     const err = await res.json().catch(() => ({}))
     throw new Error((err as { error?: string }).error || "Format CV failed")
   }
-  return res.json() as Promise<{ cv_data: CVData; pitch_bullets: string[]; used_template: boolean }>
+  return res.json() as Promise<{ cv_data: CVData; pitch_bullets: string[]; used_template: boolean; header_image: string | null; footer_image: string | null }>
 }
 
 export async function markCandidateStatus(candidateId: string, type: "inmail" | "placed") {
@@ -262,6 +262,19 @@ export async function uploadCVTemplate(template_type: string, file: File): Promi
   form.append("template_type", template_type)
   form.append("file", file)
   const res = await fetch(`${API}/api/templates/upload`, { method: "POST", headers, body: form })
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}))
+    throw new Error((err as { error?: string }).error || "Upload failed")
+  }
+  return res.json()
+}
+
+export async function uploadBrandingImage(template_type: "cv_header_image" | "cv_footer_image", file: File): Promise<{ ok: boolean; size: number }> {
+  const headers = await authHeaders()
+  const form = new FormData()
+  form.append("template_type", template_type)
+  form.append("file", file)
+  const res = await fetch(`${API}/api/templates/upload-image`, { method: "POST", headers, body: form })
   if (!res.ok) {
     const err = await res.json().catch(() => ({}))
     throw new Error((err as { error?: string }).error || "Upload failed")

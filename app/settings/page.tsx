@@ -3,10 +3,10 @@ import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import Link from "next/link"
 import { supabase } from "@/lib/supabase"
-import { getProjects, getCredits, getSubscription, getTemplates, saveTemplate, uploadCVTemplate, getPreferences, savePreferences } from "@/lib/api"
+import { getProjects, getCredits, getSubscription, getTemplates, saveTemplate, uploadCVTemplate, uploadBrandingImage, getPreferences, savePreferences } from "@/lib/api"
 import {
   Home, FolderOpen, LogOut, Settings, ChevronUp,
-  User, CreditCard, FileText, Mail, MessageSquare, FileCheck, Briefcase, Check, Save, Upload, X, Globe
+  User, CreditCard, FileText, Mail, MessageSquare, FileCheck, Briefcase, Check, Save, Upload, X, Globe, Image
 } from "lucide-react"
 
 const LANGUAGES = ["English","Spanish","French","German","Portuguese","Dutch","Italian","Mandarin","Japanese","Korean","Arabic"]
@@ -153,6 +153,11 @@ export default function SettingsPage() {
   const [cvError, setCvError] = useState<Record<string, string>>({})
   const [cvDragging, setCvDragging] = useState<Record<string, boolean>>({})
 
+  // Branding image upload state
+  const [brandingUploading, setBrandingUploading] = useState<Record<string, boolean>>({})
+  const [brandingError, setBrandingError] = useState<Record<string, string>>({})
+  const [brandingDragging, setBrandingDragging] = useState<Record<string, boolean>>({})
+
   // Subscription
   const [subscription, setSubscription] = useState<{ subscription_plan: string | null; subscription_status: string | null } | null>(null)
 
@@ -238,6 +243,33 @@ export default function SettingsPage() {
     setCvDragging(prev => ({ ...prev, [type]: false }))
     const file = e.dataTransfer.files[0]
     if (file) handleCVUpload(type, file)
+  }
+
+  async function handleBrandingUpload(type: "cv_header_image" | "cv_footer_image", file: File) {
+    if (!file.type.startsWith("image/")) {
+      setBrandingError(prev => ({ ...prev, [type]: "Only PNG or JPG images are supported." }))
+      return
+    }
+    setBrandingUploading(prev => ({ ...prev, [type]: true }))
+    setBrandingError(prev => ({ ...prev, [type]: "" }))
+    try {
+      await uploadBrandingImage(type, file)
+      const reader = new FileReader()
+      reader.onload = (ev) => {
+        setTemplates(prev => ({ ...prev, [type]: ev.target?.result as string, [`${type}_filename`]: file.name }))
+      }
+      reader.readAsDataURL(file)
+    } catch (e: unknown) {
+      setBrandingError(prev => ({ ...prev, [type]: e instanceof Error ? e.message : "Upload failed" }))
+    }
+    setBrandingUploading(prev => ({ ...prev, [type]: false }))
+  }
+
+  function handleBrandingDrop(type: "cv_header_image" | "cv_footer_image", e: React.DragEvent) {
+    e.preventDefault()
+    setBrandingDragging(prev => ({ ...prev, [type]: false }))
+    const file = e.dataTransfer.files[0]
+    if (file) handleBrandingUpload(type, file)
   }
 
   async function handleSavePrefs() {
@@ -621,6 +653,80 @@ export default function SettingsPage() {
                     </div>
                   )
                 })}
+
+                {/* CV Branding images */}
+                <div className="bg-[#111111] border border-[#1a1a1a] rounded-2xl p-6 space-y-5">
+                  <div className="flex items-start gap-3">
+                    <div className="w-8 h-8 rounded-lg bg-[#81e4c4]/10 border border-[#81e4c4]/20 flex items-center justify-center flex-shrink-0 text-[#81e4c4] mt-0.5">
+                      <Image size={16} />
+                    </div>
+                    <div>
+                      <h4 className="text-sm font-semibold text-[#e2e8f0]">CV Branding</h4>
+                      <p className="text-xs text-[#64748b] mt-0.5 leading-relaxed">
+                        Upload your agency header and footer banners (PNG or JPG). These will be stamped on every page of the formatted CV PDF — just like El Jefe Pro.
+                      </p>
+                    </div>
+                  </div>
+
+                  {(["cv_header_image", "cv_footer_image"] as const).map(imgType => {
+                    const label = imgType === "cv_header_image" ? "Header Banner" : "Footer Banner"
+                    const hint  = imgType === "cv_header_image" ? "top of every page" : "bottom of every page"
+                    const dataUrl = templates[imgType]
+                    const filename = templates[`${imgType}_filename`]
+                    const uploading = brandingUploading[imgType]
+                    const dragging  = brandingDragging[imgType]
+                    const error     = brandingError[imgType]
+
+                    return (
+                      <div key={imgType} className="space-y-2">
+                        <p className="text-xs font-semibold text-[#94a3b8]">{label} <span className="font-normal text-[#475569]">— {hint}</span></p>
+
+                        {dataUrl && !uploading ? (
+                          <div className="bg-[#0d0d0d] border border-[#81e4c4]/20 rounded-xl p-3 flex items-center gap-3">
+                            <img src={dataUrl} alt={label} className="h-12 object-contain rounded bg-white/5 border border-[#2a2a2a]" style={{ maxWidth: 220 }} />
+                            <div className="flex-1 min-w-0">
+                              <p className="text-xs font-medium text-[#e2e8f0] truncate">{filename || label}</p>
+                              <p className="text-[10px] text-[#81e4c4] mt-0.5">Active</p>
+                            </div>
+                            <label className="flex-shrink-0 text-xs text-[#64748b] hover:text-[#94a3b8] cursor-pointer transition underline underline-offset-2">
+                              Replace
+                              <input type="file" accept="image/png,image/jpeg,image/jpg" className="hidden"
+                                onChange={e => { const f = e.target.files?.[0]; if (f) handleBrandingUpload(imgType, f); e.target.value = "" }} />
+                            </label>
+                          </div>
+                        ) : (
+                          <label
+                            onDragOver={e => { e.preventDefault(); setBrandingDragging(p => ({ ...p, [imgType]: true })) }}
+                            onDragLeave={() => setBrandingDragging(p => ({ ...p, [imgType]: false }))}
+                            onDrop={e => handleBrandingDrop(imgType, e)}
+                            className={`flex flex-col items-center justify-center gap-2 border-2 border-dashed rounded-xl py-7 cursor-pointer transition ${
+                              dragging ? "border-[#81e4c4]/60 bg-[#81e4c4]/5" : "border-[#2a2a2a] hover:border-[#3a3a3a] bg-[#0d0d0d]"
+                            } ${uploading ? "pointer-events-none opacity-60" : ""}`}>
+                            <input type="file" accept="image/png,image/jpeg,image/jpg" className="hidden"
+                              onChange={e => { const f = e.target.files?.[0]; if (f) handleBrandingUpload(imgType, f); e.target.value = "" }} />
+                            <div className={`w-9 h-9 rounded-xl flex items-center justify-center ${dragging ? "bg-[#81e4c4]/20" : "bg-[#1a1a1a]"}`}>
+                              {uploading
+                                ? <div className="w-4 h-4 border-2 border-[#81e4c4] border-t-transparent rounded-full animate-spin" />
+                                : <Image size={16} className={dragging ? "text-[#81e4c4]" : "text-[#475569]"} />}
+                            </div>
+                            <div className="text-center">
+                              <p className="text-sm font-medium text-[#94a3b8]">
+                                {uploading ? "Uploading…" : dragging ? "Drop to upload" : `Drop ${label.toLowerCase()}`}
+                              </p>
+                              <p className="text-xs text-[#475569] mt-0.5">or <span className="text-[#81e4c4] underline underline-offset-2">browse</span> · PNG or JPG</p>
+                            </div>
+                          </label>
+                        )}
+
+                        {error && (
+                          <p className="text-xs text-[#f87171] flex items-center gap-1.5">
+                            <X size={12} /> {error}
+                          </p>
+                        )}
+                      </div>
+                    )
+                  })}
+                </div>
               </div>
             )}
 

@@ -134,6 +134,8 @@ export default function ProjectContent() {
   const [formatCVNoTemplate,  setFormatCVNoTemplate]  = useState(false)
   const [formatCVBullets,     setFormatCVBullets]     = useState<string[]>(["", "", ""])
   const [formatCVMode,        setFormatCVMode]        = useState<"sellin" | "full">("sellin")
+  const [formatCVHeaderImage, setFormatCVHeaderImage] = useState<string | null>(null)
+  const [formatCVFooterImage, setFormatCVFooterImage] = useState<string | null>(null)
 
   // Editable contact info
   const [editEmail, setEditEmail] = useState("")
@@ -779,6 +781,8 @@ export default function ProjectContent() {
                                   setFormatCVData(res.cv_data)
                                   setFormatCVBullets(res.pitch_bullets?.length ? [...res.pitch_bullets, "", ""].slice(0, 3) : ["", "", ""])
                                   setFormatCVNoTemplate(!res.used_template)
+                                  setFormatCVHeaderImage(res.header_image ?? null)
+                                  setFormatCVFooterImage(res.footer_image ?? null)
                                 } catch (e: unknown) {
                                   setFormatCVData(null)
                                   setFormatCVCandidateId(null)
@@ -832,6 +836,8 @@ export default function ProjectContent() {
                                   setFormatCVData(res.cv_data)
                                   setFormatCVBullets(res.pitch_bullets?.length ? [...res.pitch_bullets, "", ""].slice(0, 3) : ["", "", ""])
                                   setFormatCVNoTemplate(!res.used_template)
+                                  setFormatCVHeaderImage(res.header_image ?? null)
+                                  setFormatCVFooterImage(res.footer_image ?? null)
                                 } catch (e: unknown) {
                                   setFormatCVData(null)
                                   setFormatCVCandidateId(null)
@@ -863,7 +869,23 @@ export default function ProjectContent() {
                           }).join("")
                           const eduRows = (d.education||[]).filter(e=>e.qualification).map(e=>`<tr><td style="color:#888;font-size:9pt;padding-top:6px;white-space:nowrap;">${esc(e.dates||"")}</td><td><div style="font-weight:600;font-size:9.5pt;padding-top:6px;">${esc(e.qualification)}</div>${e.institution?`<div style="font-size:9pt;color:#555;">${esc(e.institution)}</div>`:""}</td></tr>`).join("")
                           const skills = [...(d.languages||[]), ...(d.certifications||[]), ...(d.competencies||[])]
-                          const html=`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(d.name||selected.name)} — CV</title><style>*{box-sizing:border-box;margin:0;padding:0}body{font-family:Arial,Helvetica,sans-serif;font-size:10pt;line-height:1.5;color:#111;padding:16mm 18mm}table{width:100%;border-collapse:collapse}td{vertical-align:top}td:first-child{width:110px}.section-title{font-size:10pt;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;border-bottom:1.5px solid #111;padding-bottom:3px;margin:14px 0 6px}@media print{body{padding:0}}</style></head><body>
+                          const hdr = formatCVHeaderImage
+                          const ftr = formatCVFooterImage
+                          const topPad   = hdr ? "90px" : "16mm"
+                          const botPad   = ftr ? "80px" : "16mm"
+                          const html=`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(d.name||selected.name)} — CV</title><style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Arial,Helvetica,sans-serif;font-size:10pt;line-height:1.5;color:#111;padding:${topPad} 18mm ${botPad}}
+table{width:100%;border-collapse:collapse}
+td{vertical-align:top}
+td:first-child{width:110px}
+.section-title{font-size:10pt;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;border-bottom:1.5px solid #111;padding-bottom:3px;margin:14px 0 6px}
+${hdr?`.cv-header{position:fixed;top:0;left:0;right:0;width:100%;z-index:100}`:""}
+${ftr?`.cv-footer{position:fixed;bottom:0;left:0;right:0;width:100%;z-index:100}`:""}
+@media print{@page{margin:0}body{padding:${topPad} 18mm ${botPad}}}
+</style></head><body>
+${hdr?`<img class="cv-header" src="${hdr}" style="width:100%;display:block;" />`:""}
+${ftr?`<img class="cv-footer" src="${ftr}" style="width:100%;display:block;" />`:""}
 <div style="margin-bottom:14px"><div style="font-size:18pt;font-weight:700;margin-bottom:2px;">${esc(d.name||"Candidate")}</div><div style="font-size:11pt;color:#555;">${esc(d.position||"")}</div></div>
 <table style="margin-bottom:12px;font-size:9.5pt"><tr><td style="width:auto;padding-right:20px;"><strong>Location</strong><br/>${esc(d.location||"")}</td><td style="width:auto;padding-right:20px;"><strong>Availability</strong><br/>${esc(d.availability||"")}</td></tr></table>
 ${activeBullets.length?`<div class="section-title">Professional Summary</div><table>${bulletsRows}</table>`:""}
