@@ -347,7 +347,7 @@ export default function ProjectContent() {
             disabled={shareLoading}
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-[#1a1a1a] border border-[#2a2a2a] text-[#94a3b8] hover:text-[#81e4c4] hover:border-[#81e4c4]/40 transition disabled:opacity-50">
             <Share2 size={12} />
-            {shareLoading ? "Generating…" : "Share with client"}
+            {shareLoading ? "Generating…" : "Share with hiring manager"}
           </button>
         </div>
       </header>
@@ -359,7 +359,7 @@ export default function ProjectContent() {
             <div className="flex items-start justify-between mb-4">
               <div>
                 <h3 className="text-[#e2e8f0] font-semibold text-sm">Share with hiring manager</h3>
-                <p className="text-xs text-[#64748b] mt-0.5">Shows A & B candidates with fit labels — no scores</p>
+                <p className="text-xs text-[#64748b] mt-0.5">A & B candidates only · fit labels, no scores</p>
               </div>
               <button onClick={() => setShowShareModal(false)} className="text-[#475569] hover:text-[#e2e8f0] transition">
                 <XIcon size={16} />
