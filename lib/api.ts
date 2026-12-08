@@ -359,6 +359,68 @@ export async function screenCVFromInbox(projectId: string, cvText: string) {
   return res.json()
 }
 
+export interface ShareLink {
+  token: string
+  url: string
+  expires_at: string
+}
+
+export interface ShareCandidate {
+  id: string
+  name: string
+  fit: string
+  assessment: string
+  pitch_bullets: string[]
+  skills: string[]
+}
+
+export interface ShareData {
+  title: string
+  company: string | null
+  expires_at: string
+  candidates: ShareCandidate[]
+}
+
+export interface ShareComment {
+  id: string
+  token: string
+  candidate_id: string
+  commenter_name: string
+  body: string
+  created_at: string
+}
+
+export async function createShareLink(projectId: string): Promise<ShareLink> {
+  const headers = await authHeaders()
+  const res = await fetch(`${API}/api/projects/${projectId}/share`, { method: "POST", headers })
+  if (res.status === 402) throw new Error("INSUFFICIENT_CREDITS")
+  if (!res.ok) throw new Error("Failed to create share link")
+  return res.json()
+}
+
+export async function getShareData(token: string): Promise<ShareData> {
+  const res = await fetch(`${API}/api/share/${token}`)
+  if (res.status === 410) throw new Error("EXPIRED")
+  if (!res.ok) throw new Error("Not found")
+  return res.json()
+}
+
+export async function postShareComment(token: string, candidateId: string, commenterName: string, body: string): Promise<ShareComment> {
+  const res = await fetch(`${API}/api/share/${token}/comment`, {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ candidate_id: candidateId, commenter_name: commenterName, body }),
+  })
+  if (!res.ok) throw new Error("Failed to post comment")
+  return res.json()
+}
+
+export async function getShareComments(projectId: string): Promise<ShareComment[]> {
+  const headers = await authHeaders()
+  const res = await fetch(`${API}/api/projects/${projectId}/share-comments`, { headers })
+  if (!res.ok) return []
+  return res.json()
+}
+
 export async function uploadBrandingImage(template_type: "cv_header_image" | "cv_footer_image", file: File): Promise<{ ok: boolean; size: number }> {
   const headers = await authHeaders()
   const form = new FormData()

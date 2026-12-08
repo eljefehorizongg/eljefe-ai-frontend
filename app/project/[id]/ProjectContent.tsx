@@ -3,8 +3,8 @@ import { useEffect, useState, useCallback } from "react"
 import { useParams, useRouter } from "next/navigation"
 import { useDropzone } from "react-dropzone"
 import { supabase } from "@/lib/supabase"
-import { getProject, screenCV, getSuggestions, rescreenSuggestion, Suggestion, updateProject, markCandidateStatus, moveCandidateStage, updateCandidateFeedback, updateCandidateNotes, updateCandidateContactInfo, formatCV, CVData, previewSimilarCandidates, PreviewCandidate, screenTalentPoolEntry } from "@/lib/api"
-import { ArrowLeft, FileText } from "lucide-react"
+import { getProject, screenCV, getSuggestions, rescreenSuggestion, Suggestion, updateProject, markCandidateStatus, moveCandidateStage, updateCandidateFeedback, updateCandidateNotes, updateCandidateContactInfo, formatCV, CVData, previewSimilarCandidates, PreviewCandidate, screenTalentPoolEntry, createShareLink, getShareComments, ShareComment, ShareLink } from "@/lib/api"
+import { ArrowLeft, FileText, Share2, Copy, Check, MessageSquare, X as XIcon } from "lucide-react"
 import Link from "next/link"
 
 interface InterviewFeedback {
@@ -143,6 +143,13 @@ export default function ProjectContent() {
   const [editEmail, setEditEmail] = useState("")
   const [editPhone, setEditPhone] = useState("")
 
+  // Share link
+  const [shareLink, setShareLink] = useState<ShareLink | null>(null)
+  const [shareLoading, setShareLoading] = useState(false)
+  const [shareCopied, setShareCopied] = useState(false)
+  const [showShareModal, setShowShareModal] = useState(false)
+  const [shareComments, setShareComments] = useState<ShareComment[]>([])
+
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
       if (!data.session) { router.replace("/login"); return }
@@ -153,6 +160,7 @@ export default function ProjectContent() {
         setCalibDraft(project.hiring_manager_notes || "")
         getSuggestions(id).then(setSuggestions).catch(() => {})
         previewSimilarCandidates(id).then(cs => { if (cs.length > 0) setPreviewNotif(cs) }).catch(() => {})
+        getShareComments(id).then(setShareComments).catch(() => {})
       })
     })
   }, [id, router])
@@ -324,8 +332,66 @@ export default function ProjectContent() {
               <span className="text-xs text-[#94a3b8]">placed</span>
             </div>
           </div>
+          <button
+            onClick={async () => {
+              if (shareLink) { setShowShareModal(true); return }
+              setShareLoading(true)
+              try {
+                const link = await createShareLink(id)
+                setShareLink(link)
+                setShowShareModal(true)
+              } catch (e: unknown) {
+                if (e instanceof Error && e.message === "INSUFFICIENT_CREDITS") setError("Not enough credits to share (5 credits).")
+              } finally { setShareLoading(false) }
+            }}
+            disabled={shareLoading}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-[#1a1a1a] border border-[#2a2a2a] text-[#94a3b8] hover:text-[#81e4c4] hover:border-[#81e4c4]/40 transition disabled:opacity-50">
+            <Share2 size={12} />
+            {shareLoading ? "Generating…" : "Share with client"}
+          </button>
         </div>
       </header>
+
+      {/* Share modal */}
+      {showShareModal && shareLink && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+          <div className="bg-[#161616] border border-[#2a2a2a] rounded-2xl p-6 w-full max-w-md shadow-2xl">
+            <div className="flex items-start justify-between mb-4">
+              <div>
+                <h3 className="text-[#e2e8f0] font-semibold text-sm">Share with hiring manager</h3>
+                <p className="text-xs text-[#64748b] mt-0.5">Shows A & B candidates with fit labels — no scores</p>
+              </div>
+              <button onClick={() => setShowShareModal(false)} className="text-[#475569] hover:text-[#e2e8f0] transition">
+                <XIcon size={16} />
+              </button>
+            </div>
+            <div className="bg-[#0d0d0d] border border-[#2a2a2a] rounded-xl px-4 py-3 flex items-center gap-3">
+              <span className="text-xs text-[#64748b] flex-1 truncate font-mono">{shareLink.url}</span>
+              <button
+                onClick={() => { navigator.clipboard.writeText(shareLink.url); setShareCopied(true); setTimeout(() => setShareCopied(false), 2000) }}
+                className="flex items-center gap-1.5 text-xs text-[#81e4c4] hover:text-[#6dd4b2] transition flex-shrink-0">
+                {shareCopied ? <><Check size={12} /> Copied</> : <><Copy size={12} /> Copy</>}
+              </button>
+            </div>
+            <p className="text-[10px] text-[#475569] mt-3">
+              Expires {new Date(shareLink.expires_at).toLocaleDateString()} · hiring manager can comment without logging in
+            </p>
+            {shareComments.length > 0 && (
+              <div className="mt-4 border-t border-[#2a2a2a] pt-4">
+                <p className="text-xs font-medium text-[#64748b] mb-2 flex items-center gap-1.5"><MessageSquare size={11} /> {shareComments.length} comment{shareComments.length !== 1 ? "s" : ""} received</p>
+                <div className="space-y-2 max-h-40 overflow-y-auto">
+                  {shareComments.map(c => (
+                    <div key={c.id} className="bg-[#1a1a1a] rounded-lg px-3 py-2">
+                      <span className="text-[10px] font-semibold text-[#81e4c4]">{c.commenter_name}</span>
+                      <p className="text-xs text-[#94a3b8] mt-0.5">{c.body}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
 
       <div className="max-w-6xl mx-auto px-6 py-6 grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-6">
 
@@ -686,6 +752,27 @@ export default function ProjectContent() {
                     </div>
                   </div>
                 )}
+              {/* HM Comments */}
+              {(() => {
+                const candidateComments = shareComments.filter(c => c.candidate_id === selected.id)
+                if (!candidateComments.length) return null
+                return (
+                  <div className="px-5 py-4" style={{ borderTop: "1px solid rgba(255,255,255,0.07)" }}>
+                    <p className="text-[9px] font-bold uppercase tracking-widest text-[#475569] mb-2.5 flex items-center gap-1.5">
+                      <MessageSquare size={9} /> Client Feedback
+                    </p>
+                    <div className="space-y-2">
+                      {candidateComments.map(c => (
+                        <div key={c.id} className="bg-[#1a1a1a] rounded-lg px-3 py-2">
+                          <span className="text-[10px] font-semibold text-[#81e4c4]">{c.commenter_name}</span>
+                          <p className="text-xs text-[#94a3b8] mt-0.5 leading-relaxed">{c.body}</p>
+                          <p className="text-[9px] text-[#475569] mt-1">{new Date(c.created_at).toLocaleDateString()}</p>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )
+              })()}
               </div>
 
               {/* Actions */}
