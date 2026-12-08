@@ -1,5 +1,5 @@
 "use client"
-import React, { useEffect, useState } from "react"
+import React, { use, useEffect, useState } from "react"
 import { getShareData, postShareComment, ShareData, ShareCandidate } from "@/lib/api"
 import { MessageSquare, ChevronDown, ChevronUp, Send, Check } from "lucide-react"
 
@@ -27,8 +27,8 @@ interface CommentState {
   error: string
 }
 
-export default function SharePage({ params }: { params: { token: string } }) {
-  const token = params.token
+export default function SharePage({ params }: { params: Promise<{ token: string }> }) {
+  const { token } = use(params)
   const [data, setData] = useState<ShareData | null>(null)
   const [loading, setLoading] = useState(true)
   const [expired, setExpired] = useState(false)
