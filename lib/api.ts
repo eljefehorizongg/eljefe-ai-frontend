@@ -276,6 +276,28 @@ export interface PreviewCandidate {
   score: number
   reason: string
   from_project: string
+  source?: "screened" | "talent_pool"
+}
+
+export interface TalentPoolEntry {
+  id: string
+  name: string
+  extracted_role: string
+  extracted_skills: string[]
+  created_at: string
+}
+
+export interface CVRoutingResult {
+  filename: string
+  cv_text: string
+  name: string
+  extracted_role: string
+  extracted_skills: string[]
+  best_project_id: string | null
+  best_project_title: string
+  confidence: number
+  reason: string
+  all_projects: Array<{ id: string; title: string }>
 }
 
 export async function previewSimilarCandidates(projectId: string): Promise<PreviewCandidate[]> {
@@ -284,6 +306,57 @@ export async function previewSimilarCandidates(projectId: string): Promise<Previ
   if (!res.ok) return []
   const data = await res.json()
   return data.candidates || []
+}
+
+export async function getTalentPool(): Promise<TalentPoolEntry[]> {
+  const headers = await authHeaders()
+  const res = await fetch(`${API}/api/talent-pool`, { headers })
+  if (!res.ok) return []
+  return res.json()
+}
+
+export async function addToTalentPool(data: { name: string; cv_text: string; extracted_role: string; extracted_skills: string[] }): Promise<TalentPoolEntry> {
+  const headers = await authHeaders()
+  const res = await fetch(`${API}/api/talent-pool`, {
+    method: "POST", headers: { ...headers, "Content-Type": "application/json" },
+    body: JSON.stringify(data),
+  })
+  if (!res.ok) throw new Error("Failed to add to talent pool")
+  return res.json()
+}
+
+export async function deleteTalentPoolEntry(id: string): Promise<void> {
+  const headers = await authHeaders()
+  await fetch(`${API}/api/talent-pool/${id}`, { method: "DELETE", headers })
+}
+
+export async function screenTalentPoolEntry(entryId: string, projectId: string) {
+  const headers = await authHeaders()
+  const res = await fetch(`${API}/api/talent-pool/${entryId}/screen/${projectId}`, { method: "POST", headers })
+  if (res.status === 402) throw new Error("INSUFFICIENT_CREDITS")
+  if (!res.ok) throw new Error("Screening failed")
+  return res.json()
+}
+
+export async function routeCVs(files: File[]): Promise<CVRoutingResult[]> {
+  const headers = await authHeaders()
+  const form = new FormData()
+  files.forEach(f => form.append("cv_files", f))
+  const res = await fetch(`${API}/api/cv-inbox/route`, { method: "POST", headers, body: form })
+  if (!res.ok) return []
+  const data = await res.json()
+  return data.results || []
+}
+
+export async function screenCVFromInbox(projectId: string, cvText: string) {
+  const headers = await authHeaders()
+  const res = await fetch(`${API}/api/cv-inbox/screen`, {
+    method: "POST", headers: { ...headers, "Content-Type": "application/json" },
+    body: JSON.stringify({ project_id: projectId, cv_text: cvText }),
+  })
+  if (res.status === 402) throw new Error("INSUFFICIENT_CREDITS")
+  if (!res.ok) throw new Error("Screening failed")
+  return res.json()
 }
 
 export async function uploadBrandingImage(template_type: "cv_header_image" | "cv_footer_image", file: File): Promise<{ ok: boolean; size: number }> {

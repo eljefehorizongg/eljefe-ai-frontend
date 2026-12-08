@@ -3,7 +3,7 @@ import { useEffect, useState, useCallback } from "react"
 import { useParams, useRouter } from "next/navigation"
 import { useDropzone } from "react-dropzone"
 import { supabase } from "@/lib/supabase"
-import { getProject, screenCV, getSuggestions, rescreenSuggestion, Suggestion, updateProject, markCandidateStatus, moveCandidateStage, updateCandidateFeedback, updateCandidateNotes, updateCandidateContactInfo, formatCV, CVData, previewSimilarCandidates, PreviewCandidate } from "@/lib/api"
+import { getProject, screenCV, getSuggestions, rescreenSuggestion, Suggestion, updateProject, markCandidateStatus, moveCandidateStage, updateCandidateFeedback, updateCandidateNotes, updateCandidateContactInfo, formatCV, CVData, previewSimilarCandidates, PreviewCandidate, screenTalentPoolEntry } from "@/lib/api"
 import { ArrowLeft, FileText } from "lucide-react"
 import Link from "next/link"
 
@@ -1435,7 +1435,9 @@ ${skills.length?`<div class="section-title">Skills</div><div style="font-size:9p
                       try {
                         for (const c of previewNotif) {
                           try {
-                            const nc = await rescreenSuggestion(id, c.id)
+                            const nc = c.source === "talent_pool"
+                              ? await screenTalentPoolEntry(c.id, id)
+                              : await rescreenSuggestion(id, c.id)
                             setCandidates(prev => [...prev, nc].sort((a, b) => (b.score ?? 0) - (a.score ?? 0)))
                           } catch (e: unknown) {
                             if (e instanceof Error && e.message === "INSUFFICIENT_CREDITS") { setError("Not enough credits."); break }

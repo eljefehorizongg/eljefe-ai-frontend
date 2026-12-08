@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation"
 import Link from "next/link"
 import { supabase } from "@/lib/supabase"
 import { getProjects, createProject, getCredits, buyCredits, chatWithAI, getSubscription, createSubscription, getStats, suggestProjectMeta } from "@/lib/api"
-import { Plus, LogOut, FolderOpen, ArrowRight, Send, Home, Settings, ChevronUp, Zap, Users, BarChart2, HelpCircle, FileText, Shield } from "lucide-react"
+import { Plus, LogOut, FolderOpen, ArrowRight, Send, Home, Settings, ChevronUp, Zap, Users, BarChart2, HelpCircle, FileText, Shield, Inbox } from "lucide-react"
 
 interface Project { id: string; title: string; candidate_count: number; created_at: string; grade_counts?: { A: number; B: number; C: number } }
 interface Credits { credits: number; referral_code: string; subscription_plan?: string | null; subscription_status?: string | null }
@@ -201,6 +201,11 @@ export default function Dashboard() {
             className="flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium text-[#e2e8f0] bg-[#1a1a1a]">
             <Home size={15} className="text-[#81e4c4]" />
             Home
+          </Link>
+          <Link href="/cv-inbox"
+            className="flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium text-[#64748b] hover:text-[#e2e8f0] hover:bg-[#1a1a1a] transition">
+            <Inbox size={15} className="text-[#81e4c4]" />
+            CV Inbox
           </Link>
           <div className="pt-3 pb-1 px-3">
             <span className="text-[10px] font-bold uppercase tracking-widest text-[#475569]">Projects</span>
