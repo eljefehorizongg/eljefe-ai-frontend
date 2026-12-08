@@ -1,5 +1,5 @@
 "use client"
-import { useEffect, useState } from "react"
+import React, { useEffect, useState } from "react"
 import { useParams } from "next/navigation"
 import { getShareData, postShareComment, ShareData, ShareCandidate } from "@/lib/api"
 import { MessageSquare, ChevronDown, ChevronUp, Send, Check } from "lucide-react"
