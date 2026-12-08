@@ -537,7 +537,7 @@ export default function ProjectContent() {
                 const gr          = g(c.grade)
                 const isSelected  = selected?.id === c.id
                 const isLI        = !!c.linkedin_url
-                const isCVUpload  = !isLI && !!(c.source && /\.(pdf|docx|txt)$/i.test(c.source))
+                const isCVUpload  = !isLI && !!(c.source && (/\.(pdf|docx|txt)$/i.test(c.source) || ["cv_inbox", "re-screened"].includes(c.source)))
                 const rank        = filtered.indexOf(c) + 1
                 return (
                   <button key={c.id} onClick={() => {
@@ -780,7 +780,7 @@ export default function ProjectContent() {
                 {/* Context-aware action buttons */}
                 {(() => {
                   const selIsLI = !!selected.linkedin_url
-                  const selIsCV = !selIsLI && !!(selected.source && /\.(pdf|docx|txt)$/i.test(selected.source))
+                  const selIsCV = !selIsLI && !!(selected.source && (/\.(pdf|docx|txt)$/i.test(selected.source) || ["cv_inbox", "re-screened"].includes(selected.source)))
                   const isInterview = selectedStage === "interview"
 
                   return (
@@ -1519,12 +1519,14 @@ ${skills.length?`<div class="section-title">Skills</div><div style="font-size:9p
                     onClick={async () => {
                       if (!previewNotif || previewRescreening) return
                       setPreviewRescreening(true)
+                      let firstAdded: typeof candidates[0] | null = null
                       try {
                         for (const c of previewNotif) {
                           try {
                             const nc = c.source === "talent_pool"
                               ? await screenTalentPoolEntry(c.id, id)
                               : await rescreenSuggestion(id, c.id)
+                            if (!firstAdded) firstAdded = nc
                             setCandidates(prev => [...prev, nc].sort((a, b) => (b.score ?? 0) - (a.score ?? 0)))
                           } catch (e: unknown) {
                             if (e instanceof Error && e.message === "INSUFFICIENT_CREDITS") { setError("Not enough credits."); break }
@@ -1533,6 +1535,7 @@ ${skills.length?`<div class="section-title">Skills</div><div style="font-size:9p
                       } finally {
                         setPreviewRescreening(false)
                         setPreviewNotif(null)
+                        if (firstAdded) setSelected(firstAdded)
                       }
                     }}
                     className="flex-1 text-[11px] font-semibold rounded-lg py-2 transition-all disabled:opacity-50"
