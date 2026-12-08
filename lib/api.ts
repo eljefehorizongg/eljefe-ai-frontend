@@ -269,6 +269,23 @@ export async function uploadCVTemplate(template_type: string, file: File): Promi
   return res.json()
 }
 
+export interface PreviewCandidate {
+  id: string
+  name: string
+  fit: string
+  score: number
+  reason: string
+  from_project: string
+}
+
+export async function previewSimilarCandidates(projectId: string): Promise<PreviewCandidate[]> {
+  const headers = await authHeaders()
+  const res = await fetch(`${API}/api/projects/${projectId}/preview-similar`, { method: "POST", headers })
+  if (!res.ok) return []
+  const data = await res.json()
+  return data.candidates || []
+}
+
 export async function uploadBrandingImage(template_type: "cv_header_image" | "cv_footer_image", file: File): Promise<{ ok: boolean; size: number }> {
   const headers = await authHeaders()
   const form = new FormData()

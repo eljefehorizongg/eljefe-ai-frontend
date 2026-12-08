@@ -3,7 +3,7 @@ import { useEffect, useState, useRef } from "react"
 import { useRouter } from "next/navigation"
 import Link from "next/link"
 import { supabase } from "@/lib/supabase"
-import { getProjects, createProject, getCredits, buyCredits, chatWithAI, getSubscription, createSubscription, getStats, suggestProjectMeta, getSimilarCandidates } from "@/lib/api"
+import { getProjects, createProject, getCredits, buyCredits, chatWithAI, getSubscription, createSubscription, getStats, suggestProjectMeta } from "@/lib/api"
 import { Plus, LogOut, FolderOpen, ArrowRight, Send, Home, Settings, ChevronUp, Zap, Users, BarChart2, HelpCircle, FileText, Shield } from "lucide-react"
 
 interface Project { id: string; title: string; candidate_count: number; created_at: string; grade_counts?: { A: number; B: number; C: number } }
@@ -34,7 +34,6 @@ export default function Dashboard() {
   const [newCurrency, setNewCurrency]   = useState("USD")
   const [locationSuggestions, setLocationSuggestions] = useState<string[]>([])
   const [showLocSugg, setShowLocSugg]   = useState(false)
-  const [similarNotif, setSimilarNotif] = useState<{ count: number } | null>(null)
   const [suggesting, setSuggesting]     = useState(false)
   const suggestTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
@@ -162,12 +161,6 @@ export default function Dashboard() {
     setNewCategory(""); setNewLocation(""); setNewIndustry(""); setNewSalary("")
     setNewCompany(""); setDiscloseCo(false)
     setCreating(false)
-    // Check for similar candidates from other projects
-    if (newCategory) {
-      getSimilarCandidates(p.id).then(({ count }) => {
-        if (count > 0) setSimilarNotif({ count })
-      }).catch(() => {})
-    }
     router.push(`/project/${p.id}`)
   }
 
@@ -771,30 +764,6 @@ export default function Dashboard() {
         </div>
       )}
 
-      {/* Similar candidates floating notification */}
-      {similarNotif && (
-        <div className="fixed bottom-6 right-6 z-50 max-w-sm w-full">
-          <div className="bg-[#161616] border border-[#81e4c4]/30 rounded-2xl p-4 shadow-2xl flex items-start gap-3"
-            style={{ boxShadow: "0 0 30px rgba(129,228,196,0.08)" }}>
-            <img src="/logo.png" alt="El Jefe" className="h-7 w-7 object-contain flex-shrink-0 mt-0.5" />
-            <div className="flex-1 min-w-0">
-              <p className="text-[#e2e8f0] text-sm font-semibold leading-snug">
-                {similarNotif.count} candidate{similarNotif.count > 1 ? "s" : ""} from your other projects could fit this role
-              </p>
-              <p className="text-[#64748b] text-[11px] mt-0.5">Same category — screened before. Worth a look.</p>
-              <div className="flex items-center gap-2 mt-2.5">
-                <button onClick={() => setSimilarNotif(null)}
-                  className="text-[11px] font-semibold text-[#81e4c4] bg-[#81e4c4]/10 border border-[#81e4c4]/25 px-3 py-1 rounded-lg hover:bg-[#81e4c4]/20 transition">
-                  View candidates
-                </button>
-                <button onClick={() => setSimilarNotif(null)}
-                  className="text-[11px] text-[#475569] hover:text-[#94a3b8] transition">Dismiss</button>
-              </div>
-            </div>
-            <button onClick={() => setSimilarNotif(null)} className="text-[#475569] hover:text-[#94a3b8] text-xs mt-0.5 flex-shrink-0">✕</button>
-          </div>
-        </div>
-      )}
     </div>
   )
 }

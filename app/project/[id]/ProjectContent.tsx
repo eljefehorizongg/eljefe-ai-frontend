@@ -3,7 +3,7 @@ import { useEffect, useState, useCallback } from "react"
 import { useParams, useRouter } from "next/navigation"
 import { useDropzone } from "react-dropzone"
 import { supabase } from "@/lib/supabase"
-import { getProject, screenCV, getSuggestions, rescreenSuggestion, Suggestion, updateProject, markCandidateStatus, moveCandidateStage, updateCandidateFeedback, updateCandidateNotes, updateCandidateContactInfo, formatCV, CVData } from "@/lib/api"
+import { getProject, screenCV, getSuggestions, rescreenSuggestion, Suggestion, updateProject, markCandidateStatus, moveCandidateStage, updateCandidateFeedback, updateCandidateNotes, updateCandidateContactInfo, formatCV, CVData, previewSimilarCandidates, PreviewCandidate } from "@/lib/api"
 import { ArrowLeft, FileText } from "lucide-react"
 import Link from "next/link"
 
@@ -79,6 +79,8 @@ export default function ProjectContent() {
   const [suggestions,   setSuggestions]   = useState<Suggestion[]>([])
   const [intelDismissed, setIntelDismissed] = useState(false)
   const [rescreeningId,  setRescreeningId]  = useState<string | null>(null)
+  const [previewNotif,   setPreviewNotif]   = useState<PreviewCandidate[] | null>(null)
+  const [previewRescreening, setPreviewRescreening] = useState(false)
 
   // Pool + grade filter
   const [pool,       setPool]       = useState<"screening" | "contacted" | "interview" | "offer">("screening")
@@ -150,6 +152,7 @@ export default function ProjectContent() {
         setJdDraft(project.jd_text || "")
         setCalibDraft(project.hiring_manager_notes || "")
         getSuggestions(id).then(setSuggestions).catch(() => {})
+        previewSimilarCandidates(id).then(cs => { if (cs.length > 0) setPreviewNotif(cs) }).catch(() => {})
       })
     })
   }, [id, router])
@@ -1384,6 +1387,80 @@ ${skills.length?`<div class="section-title">Skills</div><div style="font-size:9p
         </div>
 
       </div>
+
+      {/* Preview similar candidates notification */}
+      {previewNotif && previewNotif.length > 0 && (
+        <div className="fixed bottom-6 right-6 z-50 max-w-sm w-full">
+          <div className="relative rounded-2xl p-4 shadow-2xl"
+            style={{ background: "#0d1a14", border: "1px solid rgba(129,228,196,0.25)", boxShadow: "0 0 40px rgba(129,228,196,0.08)" }}>
+            <div className="absolute inset-x-0 top-0 h-px rounded-t-2xl"
+              style={{ background: "linear-gradient(90deg, transparent, rgba(129,228,196,0.4), transparent)" }} />
+            <div className="flex items-start gap-3">
+              <div className="w-7 h-7 rounded-full flex-shrink-0 flex items-center justify-center mt-0.5"
+                style={{ background: "rgba(129,228,196,0.1)", border: "1px solid rgba(129,228,196,0.22)" }}>
+                <svg viewBox="0 8 100 80" width="16" height="16" xmlns="http://www.w3.org/2000/svg">
+                  <path fill="#81e4c4" d="M87.5,46.25H77.085L69.38,23.149c-1.37-4.122-5.226-6.899-9.569-6.899h-9.393h-9.397c-4.34,0-8.2,2.778-9.569,6.899L23.75,46.25H12.5c-4.142,0-7.5,3.358-7.5,7.5c0,4.142,3.358,7.5,7.5,7.5h75c4.142,0,7.5-3.358,7.5-7.5C95,49.608,91.642,46.25,87.5,46.25z"/>
+                  <path fill="#81e4c4" d="M80,68.75h-3.768C73.831,66.349,70.58,65,67.186,65H57.5c-2.073,0-3.75,1.679-3.75,3.75h-7.5c0-2.071-1.677-3.75-3.75-3.75h-9.697c-3.395,0-6.651,1.35-9.053,3.75H20c-1.037,0-1.875,0.839-1.875,1.875S18.963,72.5,20,72.5h5.572l2.565,5.277c0.264,0.674,0.601,1.315,1.011,1.91c1.692,2.455,4.522,4.063,7.727,4.063c2.472,0,4.724-0.956,6.401-2.525c1.831-1.708,2.974-4.144,2.974-6.85c0-0.929,0-1.508,0-1.875h7.5c0,0.367,0,0.946,0,1.875c0,2.706,1.143,5.142,2.974,6.85c1.677,1.569,3.929,2.525,6.401,2.525c3.211,0,6.046-1.615,7.738-4.08c0.406-0.589,0.74-1.223,1-1.89l2.57-5.281H80c1.036,0,1.875-0.839,1.875-1.875S81.036,68.75,80,68.75z"/>
+                </svg>
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-semibold text-[#e2e8f0] leading-snug">
+                  {previewNotif.length} candidate{previewNotif.length > 1 ? "s" : ""} already match this role
+                </p>
+                <p className="text-[11px] text-[#64748b] mt-0.5">Scored against this JD — ready to add</p>
+                <div className="mt-3 space-y-1.5">
+                  {previewNotif.slice(0, 3).map(c => (
+                    <div key={c.id} className="flex items-center gap-2.5 rounded-xl px-2.5 py-2"
+                      style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.05)" }}>
+                      <div className="w-7 h-7 rounded-lg flex-shrink-0 flex items-center justify-center text-[11px] font-black tabular-nums"
+                        style={{ background: c.score >= 80 ? "rgba(74,222,128,0.1)" : "rgba(251,191,36,0.1)", color: c.score >= 80 ? "#4ade80" : "#fbbf24", border: `1px solid ${c.score >= 80 ? "rgba(74,222,128,0.28)" : "rgba(251,191,36,0.28)"}` }}>
+                        {c.score}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-xs font-semibold text-[#cbd5e1] truncate">{c.name}</p>
+                        <p className="text-[10px] truncate" style={{ color: "#4a9e7a" }}>{c.fit} · from {c.from_project}</p>
+                      </div>
+                    </div>
+                  ))}
+                  {previewNotif.length > 3 && (
+                    <p className="text-[10px] text-[#475569] pl-1">+{previewNotif.length - 3} more</p>
+                  )}
+                </div>
+                <div className="flex items-center gap-2 mt-3">
+                  <button
+                    disabled={previewRescreening}
+                    onClick={async () => {
+                      if (!previewNotif || previewRescreening) return
+                      setPreviewRescreening(true)
+                      try {
+                        for (const c of previewNotif) {
+                          try {
+                            const nc = await rescreenSuggestion(id, c.id)
+                            setCandidates(prev => [...prev, nc].sort((a, b) => (b.score ?? 0) - (a.score ?? 0)))
+                          } catch (e: unknown) {
+                            if (e instanceof Error && e.message === "INSUFFICIENT_CREDITS") { setError("Not enough credits."); break }
+                          }
+                        }
+                      } finally {
+                        setPreviewRescreening(false)
+                        setPreviewNotif(null)
+                      }
+                    }}
+                    className="flex-1 text-[11px] font-semibold rounded-lg py-2 transition-all disabled:opacity-50"
+                    style={{ background: "#81e4c4", color: "#000" }}>
+                    {previewRescreening ? "Adding…" : `Re-screen all — ${previewNotif.length} credit${previewNotif.length > 1 ? "s" : ""}`}
+                  </button>
+                  <button onClick={() => setPreviewNotif(null)}
+                    className="text-[11px] text-[#475569] hover:text-[#94a3b8] transition px-2">
+                    Dismiss
+                  </button>
+                </div>
+              </div>
+              <button onClick={() => setPreviewNotif(null)} className="text-[#475569] hover:text-[#94a3b8] text-xs mt-0.5 flex-shrink-0">✕</button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }
