@@ -547,7 +547,7 @@ export default function ProjectContent() {
                 const rank        = idx + 1
                 const showPoolSep = pool === "screening" && isPoolAuto && (idx === 0 || filtered[idx - 1].source !== "pool_auto")
                 return (
-                  <React.Fragment key={c.id}>
+                  <div key={c.id}>
                   {showPoolSep && (
                     <div className="flex items-center gap-3 pt-3 pb-1">
                       <div className="flex-1 h-px" style={{ background: "rgba(129,228,196,0.08)" }} />
@@ -630,7 +630,7 @@ export default function ProjectContent() {
                       </svg>
                     </div>
                   </button>
-                  </React.Fragment>
+                  </div>
                 )
               })}
             </div>
