@@ -106,6 +106,30 @@ export async function getStats() {
   return res.json() as Promise<{ top_candidate: { name: string; score: number; project: string } | null }>
 }
 
+export interface CallTodayItem {
+  candidate_id: string
+  name: string
+  score: number | null
+  grade: string | null
+  project_id: string
+  project_title: string
+  reason: string
+  days: number
+}
+
+export interface WhoToCallData {
+  re_engage: CallTodayItem[]
+  follow_up: CallTodayItem[]
+  check_in: CallTodayItem[]
+}
+
+export async function getWhoToCall(): Promise<WhoToCallData> {
+  const headers = await authHeaders()
+  const res = await fetch(`${API}/api/who-to-call`, { headers })
+  if (!res.ok) return { re_engage: [], follow_up: [], check_in: [] }
+  return res.json()
+}
+
 export async function updateProject(id: string, data: { title?: string; jd_text?: string; hiring_manager_notes?: string }) {
   const headers = await authHeaders()
   const res = await fetch(`${API}/api/projects/${id}`, {

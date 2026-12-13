@@ -1,10 +1,10 @@
 "use client"
-import { useEffect, useState, useRef } from "react"
+import React, { useEffect, useState, useRef } from "react"
 import { useRouter } from "next/navigation"
 import Link from "next/link"
 import { supabase } from "@/lib/supabase"
-import { getProjects, createProject, getCredits, buyCredits, chatWithAI, getSubscription, createSubscription, getStats, suggestProjectMeta } from "@/lib/api"
-import { Plus, LogOut, FolderOpen, ArrowRight, Send, Home, Settings, ChevronUp, Zap, Users, BarChart2, HelpCircle, FileText, Shield, Inbox } from "lucide-react"
+import { getProjects, createProject, getCredits, buyCredits, chatWithAI, getSubscription, createSubscription, getStats, suggestProjectMeta, getWhoToCall, WhoToCallData, CallTodayItem } from "@/lib/api"
+import { Plus, LogOut, FolderOpen, ArrowRight, Send, Home, Settings, ChevronUp, Zap, Users, BarChart2, HelpCircle, FileText, Shield, Inbox, RefreshCw, MessageCircle, Heart } from "lucide-react"
 
 interface Project { id: string; title: string; candidate_count: number; created_at: string; grade_counts?: { A: number; B: number; C: number } }
 interface Credits { credits: number; referral_code: string; subscription_plan?: string | null; subscription_status?: string | null }
@@ -78,6 +78,8 @@ export default function Dashboard() {
   const [customCredits, setCustomCredits] = useState("")
   const [customBuying, setCustomBuying] = useState(false)
 
+  const [whoToCall, setWhoToCall] = useState<WhoToCallData | null>(null)
+
   const [showReferral, setShowReferral] = useState(false)
   const [referralCopied, setReferralCopied] = useState(false)
 
@@ -108,11 +110,13 @@ export default function Dashboard() {
         getCredits(),
         getSubscription().catch(() => ({ subscription_plan: null, subscription_status: null })),
         getStats().catch(() => ({ top_candidate: null })),
-      ]).then(([p, c, s, st]) => {
+        getWhoToCall().catch(() => ({ re_engage: [], follow_up: [], check_in: [] })),
+      ]).then(([p, c, s, st, wtc]) => {
         setProjects(p)
         setCredits(c)
         setSubscription(s)
         setTopCandidate(st.top_candidate)
+        setWhoToCall(wtc)
         setLoading(false)
       })
     })
@@ -295,6 +299,55 @@ export default function Dashboard() {
           <h1 className="text-3xl font-bold text-[#f1f5f9] mb-8 tracking-tight">
             {greeting}, {userName}
           </h1>
+
+          {/* Who to call today */}
+          {whoToCall && (whoToCall.re_engage.length + whoToCall.follow_up.length + whoToCall.check_in.length > 0) && (() => {
+            const buckets: { key: keyof WhoToCallData; label: string; icon: React.ReactNode; color: string; bg: string; border: string }[] = [
+              { key: "re_engage",  label: "Re-engage",  icon: <RefreshCw size={9} />,        color: "#f59e0b", bg: "rgba(245,158,11,0.08)",  border: "rgba(245,158,11,0.18)" },
+              { key: "follow_up",  label: "Follow up",  icon: <MessageCircle size={9} />,    color: "#81e4c4", bg: "rgba(129,228,196,0.08)", border: "rgba(129,228,196,0.18)" },
+              { key: "check_in",   label: "Check in",   icon: <Heart size={9} />,            color: "#a78bfa", bg: "rgba(167,139,250,0.08)", border: "rgba(167,139,250,0.18)" },
+            ]
+            const allItems: (CallTodayItem & { bucket: keyof WhoToCallData })[] = buckets.flatMap(b =>
+              whoToCall[b.key].map(item => ({ ...item, bucket: b.key }))
+            )
+            return (
+              <div className="mb-6">
+                <div className="flex items-center gap-2 mb-2.5">
+                  <span className="text-[10px] font-bold uppercase tracking-widest text-[#475569]">Today</span>
+                  <span className="text-[10px] text-[#2a2a2a] bg-[#1a1a1a] border border-[#2a2a2a] px-1.5 py-0.5 rounded-full font-semibold tabular-nums">{allItems.length}</span>
+                </div>
+                <div className="flex gap-2.5 overflow-x-auto pb-1" style={{ scrollbarWidth: "none" }}>
+                  {allItems.map(item => {
+                    const bucket = buckets.find(b => b.key === item.bucket)!
+                    return (
+                      <div
+                        key={item.candidate_id}
+                        onClick={() => router.push(`/project/${item.project_id}`)}
+                        className="cursor-pointer flex-shrink-0 w-52 bg-[#111111] rounded-xl px-3.5 py-3 transition hover:bg-[#161616]"
+                        style={{ border: `1px solid ${bucket.border}` }}
+                      >
+                        <div className="flex items-center gap-1.5 mb-1.5">
+                          <span className="flex items-center gap-1 text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-full" style={{ color: bucket.color, background: bucket.bg }}>
+                            {bucket.icon} {bucket.label}
+                          </span>
+                          {item.grade && (
+                            <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded-full ${
+                              item.grade === "A" ? "text-[#22c55e] bg-[#22c55e]/10" :
+                              item.grade === "B" ? "text-[#f59e0b] bg-[#f59e0b]/10" :
+                              "text-[#ef4444] bg-[#ef4444]/10"
+                            }`}>{item.grade}</span>
+                          )}
+                        </div>
+                        <p className="text-sm font-semibold text-[#e2e8f0] leading-tight truncate mb-0.5">{item.name}</p>
+                        <p className="text-[10px] text-[#475569] truncate mb-2">{item.project_title}</p>
+                        <p className="text-[10px] text-[#64748b] leading-snug line-clamp-2">{item.reason}</p>
+                      </div>
+                    )
+                  })}
+                </div>
+              </div>
+            )
+          })()}
 
           {/* AI Chat bar */}
           <form onSubmit={handleChat} className="mb-3">
