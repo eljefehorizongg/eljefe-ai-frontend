@@ -370,8 +370,10 @@ export interface ShareCandidate {
   name: string
   fit: string
   assessment: string
+  gap_note: string
   pitch_bullets: string[]
   skills: string[]
+  source: string
 }
 
 export interface ShareData {
