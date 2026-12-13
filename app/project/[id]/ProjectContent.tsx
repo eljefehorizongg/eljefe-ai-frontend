@@ -970,7 +970,7 @@ body{font-family:Arial,Helvetica,sans-serif;font-size:10pt;line-height:1.5;color
 table{width:100%;border-collapse:collapse}
 td{vertical-align:top}
 td:first-child{width:145px;min-width:145px;padding-right:14px}
-.section-title{font-size:10.5pt;font-weight:700;border-bottom:1.5px solid #222;padding-bottom:4px;margin:18px 0 8px}.sub-title{font-size:9pt;font-weight:700;margin:10px 0 3px;color:#333}
+.section-title{font-size:10.5pt;font-weight:700;text-decoration:underline;margin:18px 0 8px}.sub-title{font-size:9pt;font-weight:700;margin:10px 0 3px;color:#333}
 ${hdr?`.cv-header{position:fixed;top:0;left:0;right:0;width:100%;z-index:100}`:""}
 ${ftr?`.cv-footer{position:fixed;bottom:0;left:0;right:0;width:100%;z-index:100}`:""}
 @media print{@page{margin:0}body{padding:${topPad} 18mm ${botPad}}}
