@@ -175,9 +175,14 @@ export default function ProjectContent() {
   })
 
   const poolCandidates = candidates.filter(c => getStage(c) === pool)
-  const filtered = pool === "screening" && gradeFilter !== "all"
+  const rawFiltered = pool === "screening" && gradeFilter !== "all"
     ? poolCandidates.filter(c => c.grade === gradeFilter)
     : poolCandidates
+  // Pool-auto candidates always appear after manually added ones
+  const filtered = [
+    ...rawFiltered.filter(c => c.source !== "pool_auto"),
+    ...rawFiltered.filter(c => c.source === "pool_auto"),
+  ]
 
   const stats = {
     total:     candidates.length,
@@ -538,9 +543,19 @@ export default function ProjectContent() {
                 const isSelected  = selected?.id === c.id
                 const isLI        = !!c.linkedin_url
                 const isCVUpload  = !isLI && !!(c.source && (/\.(pdf|docx|txt)$/i.test(c.source) || ["cv_inbox", "re-screened"].includes(c.source)))
-                const rank        = filtered.indexOf(c) + 1
+                const isPoolAuto  = c.source === "pool_auto"
+                const rank        = idx + 1
+                const showPoolSep = pool === "screening" && isPoolAuto && (idx === 0 || filtered[idx - 1].source !== "pool_auto")
                 return (
-                  <button key={c.id} onClick={() => {
+                  <React.Fragment key={c.id}>
+                  {showPoolSep && (
+                    <div className="flex items-center gap-3 pt-3 pb-1">
+                      <div className="flex-1 h-px" style={{ background: "rgba(129,228,196,0.08)" }} />
+                      <span className="text-[9px] font-bold uppercase tracking-widest" style={{ color: "#2a4a38" }}>From your talent pool</span>
+                      <div className="flex-1 h-px" style={{ background: "rgba(129,228,196,0.08)" }} />
+                    </div>
+                  )}
+                  <button onClick={() => {
                     const next = isSelected ? null : c
                     setSelected(next)
                     setInmailDraft(""); setInmailCandidateId(null)
@@ -582,6 +597,12 @@ export default function ProjectContent() {
                               <FileText size={13} className="text-[#81e4c4]" strokeWidth={2.5} />
                             </span>
                           )}
+                          {isPoolAuto && (
+                            <span className="flex-shrink-0 text-[8px] font-bold uppercase tracking-wide px-1.5 py-0.5 rounded-full"
+                              style={{ background: "rgba(129,228,196,0.08)", color: "#81e4c4", border: "1px solid rgba(129,228,196,0.15)" }}>
+                              Pool
+                            </span>
+                          )}
                           <span className="text-[#e2e8f0] font-semibold text-sm tracking-tight truncate">{c.name}</span>
                           <span className="text-[8px] font-bold uppercase tracking-wide px-1.5 py-0.5 rounded-full flex-shrink-0"
                             style={{ background: gr.bg, color: gr.color, border: `1px solid ${gr.border}` }}>{gr.label}</span>
@@ -609,6 +630,7 @@ export default function ProjectContent() {
                       </svg>
                     </div>
                   </button>
+                  </React.Fragment>
                 )
               })}
             </div>
