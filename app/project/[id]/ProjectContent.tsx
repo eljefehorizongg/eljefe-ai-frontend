@@ -970,7 +970,7 @@ body{font-family:Arial,Helvetica,sans-serif;font-size:10pt;line-height:1.5;color
 table{width:100%;border-collapse:collapse}
 td{vertical-align:top}
 td:first-child{width:145px;min-width:145px;padding-right:14px}
-.section-title{font-size:10pt;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;border-bottom:1.5px solid #111;padding-bottom:3px;margin:14px 0 6px}
+.section-title{font-size:10.5pt;font-weight:700;border-bottom:1.5px solid #222;padding-bottom:4px;margin:18px 0 8px}.sub-title{font-size:9pt;font-weight:700;margin:10px 0 3px;color:#333}
 ${hdr?`.cv-header{position:fixed;top:0;left:0;right:0;width:100%;z-index:100}`:""}
 ${ftr?`.cv-footer{position:fixed;bottom:0;left:0;right:0;width:100%;z-index:100}`:""}
 @media print{@page{margin:0}body{padding:${topPad} 18mm ${botPad}}}
@@ -981,7 +981,8 @@ ${ftr?`<img class="cv-footer" src="${ftr}" style="width:100%;display:block;" />`
 ${activeBullets.length?`<div class="section-title">Professional Summary</div><table>${bulletsRows}</table>`:""}
 ${expRows?`<div class="section-title">Professional Experience</div><table>${expRows}</table>`:""}
 ${eduRows?`<div class="section-title">Education</div><table>${eduRows}</table>`:""}
-${skills.length?`<div class="section-title">Skills</div><div style="font-size:9pt;line-height:1.8;">${skills.map(s=>`• ${esc(s)}`).join("  ")}</div>`:""}
+${(d.languages?.length||d.certifications?.length||d.competencies?.length)?`<div class="section-title">Skills</div>${d.languages?.length?`<div class="sub-title">Languages</div><div style="font-size:9pt;line-height:1.7;">${d.languages.map(s=>"• "+esc(s)).join("<br>")}</div>`:""} ${d.certifications?.length?`<div class="sub-title">Certifications</div><div style="font-size:9pt;line-height:1.7;">${d.certifications.map(s=>"• "+esc(s)).join("<br>")}</div>`:""} ${d.competencies?.length?`<div class="sub-title">Competencies</div><div style="font-size:9pt;line-height:1.7;">${d.competencies.map(s=>"• "+esc(s)).join("<br>")}</div>`:""}`:""}
+
 </body></html>`
                           const w = window.open("","_blank","width=820,height=960")
                           if (!w) return
