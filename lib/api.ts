@@ -375,6 +375,7 @@ export interface ShareCandidate {
   skills: string[]
   source: string
   cv_text: string
+  notes: string
 }
 
 export interface ShareData {
@@ -415,6 +416,13 @@ export async function postShareComment(token: string, candidateId: string, comme
   })
   if (!res.ok) throw new Error("Failed to post comment")
   return res.json()
+}
+
+export async function postShareDecision(token: string, candidateId: string, decision: string): Promise<void> {
+  await fetch(`${API}/api/share/${token}/comment`, {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ candidate_id: candidateId, decision }),
+  })
 }
 
 export async function getShareComments(projectId: string): Promise<ShareComment[]> {

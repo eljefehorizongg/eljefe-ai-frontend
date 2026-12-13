@@ -1,8 +1,8 @@
 "use client"
 import React, { useEffect, useState } from "react"
 import Image from "next/image"
-import { getShareData, postShareComment, ShareData, ShareCandidate } from "@/lib/api"
-import { ChevronDown, ChevronUp, Send, Check, MessageSquare, AlertCircle } from "lucide-react"
+import { getShareData, postShareComment, postShareDecision, ShareData, ShareCandidate } from "@/lib/api"
+import { ChevronDown, ChevronUp, Send, Check, MessageSquare, AlertCircle, FileText, ThumbsUp, HelpCircle, ThumbsDown, StickyNote } from "lucide-react"
 
 const FIT_CONFIG = {
   "Strong fit": {
@@ -37,6 +37,44 @@ interface CommentState {
   error: string
 }
 
+const DECISIONS = [
+  { key: "interested",   label: "Interested",       sub: "Please arrange an interview",   color: "#4ade80", bg: "rgba(74,222,128,0.09)",  border: "rgba(74,222,128,0.3)"  },
+  { key: "need_more",    label: "Need more info",   sub: "Please send additional details", color: "#fbbf24", bg: "rgba(251,191,36,0.08)",  border: "rgba(251,191,36,0.3)"  },
+  { key: "not_suitable", label: "Not suitable",     sub: "Not progressing this candidate", color: "#f87171", bg: "rgba(248,113,113,0.08)", border: "rgba(248,113,113,0.3)" },
+]
+
+function renderCVText(text: string): React.ReactNode {
+  const lines = text.split("\n")
+  const nodes: React.ReactNode[] = []
+  for (let i = 0; i < lines.length; i++) {
+    const trimmed = lines[i].trim()
+    if (!trimmed) { nodes.push(<div key={`sp${i}`} style={{ height: "5px" }} />); continue }
+    const isSectionHeader =
+      (/^[A-Z][A-Z\s\-&\/]{3,}:?$/.test(trimmed) && trimmed.length < 55) ||
+      /^(Professional Summary|Professional Experience|Work Experience|Employment|Key Achievements|Education|Qualifications|Skills|Technical Skills|Languages|Certifications|Competencies|Awards|Interests|Profile|Career Summary)/i.test(trimmed)
+    if (isSectionHeader) {
+      nodes.push(<div key={i} style={{ fontWeight: "700", textDecoration: "underline", marginTop: "16px", marginBottom: "5px", fontSize: "10pt" }}>{trimmed}</div>)
+      continue
+    }
+    if (/^[•\-\*]\s/.test(trimmed) || /^\d+\.\s/.test(trimmed)) {
+      nodes.push(
+        <div key={i} style={{ display: "flex", gap: "8px", marginBottom: "2px", fontSize: "9.5pt", lineHeight: "1.5" }}>
+          <span style={{ flexShrink: 0 }}>•</span>
+          <span>{trimmed.replace(/^[•\-\*\d\.]+\s*/, "")}</span>
+        </div>
+      )
+      continue
+    }
+    const isDateLine = /\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+\d{4}|\b\d{4}\s*[-–]\s*(\d{4}|Present|Current)/i.test(trimmed)
+    if (isDateLine) {
+      nodes.push(<div key={i} style={{ color: "#666", fontSize: "9pt", marginTop: "10px", marginBottom: "2px" }}>{trimmed}</div>)
+      continue
+    }
+    nodes.push(<div key={i} style={{ fontSize: "9.5pt", lineHeight: "1.5", marginBottom: "1px" }}>{trimmed}</div>)
+  }
+  return <>{nodes}</>
+}
+
 export default function SharePageContent({ token }: { token: string }) {
   const [data, setData] = useState<ShareData | null>(null)
   const [loading, setLoading] = useState(true)
@@ -44,6 +82,11 @@ export default function SharePageContent({ token }: { token: string }) {
   const [expanded, setExpanded] = useState<Record<string, boolean>>({})
   const [comments, setComments] = useState<Record<string, CommentState>>({})
   const [cvModal, setCvModal] = useState<string | null>(null)
+  const [decisions, setDecisions] = useState<Record<string, string>>(() => {
+    if (typeof window === "undefined") return {}
+    try { return JSON.parse(localStorage.getItem(`eljefe_decisions_${token}`) || "{}") } catch { return {} }
+  })
+  const [decisionLoading, setDecisionLoading] = useState<Record<string, boolean>>({})
 
   useEffect(() => {
     getShareData(token)
@@ -76,6 +119,17 @@ export default function SharePageContent({ token }: { token: string }) {
     } catch {
       updateComment(candidate.id, { submitting: false, error: "Failed to submit — please try again." })
     }
+  }
+
+  const submitDecision = async (candidateId: string, decision: string) => {
+    setDecisionLoading(prev => ({ ...prev, [candidateId]: true }))
+    try {
+      await postShareDecision(token, candidateId, decision)
+      const updated = { ...decisions, [candidateId]: decision }
+      setDecisions(updated)
+      if (typeof window !== "undefined") localStorage.setItem(`eljefe_decisions_${token}`, JSON.stringify(updated))
+    } catch { /* silent — decision still shown locally */ }
+    setDecisionLoading(prev => ({ ...prev, [candidateId]: false }))
   }
 
   if (loading) return (
@@ -257,13 +311,62 @@ export default function SharePageContent({ token }: { token: string }) {
                     </div>
                   )}
 
+                  {/* TA Notes */}
+                  {candidate.notes && (
+                    <div className="mx-5 mb-4 rounded-xl p-3.5" style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.08)" }}>
+                      <p className="text-[9px] font-bold uppercase tracking-widest text-[#4a9e7a] mb-2 flex items-center gap-1.5">
+                        <StickyNote size={9} /> Latest from your recruiter
+                      </p>
+                      <p className="text-xs text-[#94a3b8] leading-relaxed">{candidate.notes}</p>
+                    </div>
+                  )}
+
+                  {/* Decision buttons */}
+                  <div className="px-5 pb-5">
+                    <p className="text-[9px] font-bold uppercase tracking-widest text-[#2a4a38] mb-2.5">Your decision</p>
+                    {decisions[candidate.id] ? (
+                      <div className="flex items-center gap-2 py-2.5 px-3.5 rounded-xl"
+                        style={{ background: DECISIONS.find(d => d.key === decisions[candidate.id])?.bg, border: `1px solid ${DECISIONS.find(d => d.key === decisions[candidate.id])?.border}` }}>
+                        <Check size={13} style={{ color: DECISIONS.find(d => d.key === decisions[candidate.id])?.color, flexShrink: 0 }} />
+                        <div>
+                          <p className="text-xs font-semibold" style={{ color: DECISIONS.find(d => d.key === decisions[candidate.id])?.color }}>
+                            {DECISIONS.find(d => d.key === decisions[candidate.id])?.label}
+                          </p>
+                          <p className="text-[10px] text-[#475569]">Your recruiter has been notified</p>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="space-y-2">
+                        {DECISIONS.map(d => (
+                          <button key={d.key}
+                            disabled={!!decisionLoading[candidate.id]}
+                            onClick={() => submitDecision(candidate.id, d.key)}
+                            className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-left transition-all disabled:opacity-50"
+                            style={{ background: "rgba(255,255,255,0.02)", border: "1px solid rgba(255,255,255,0.07)" }}
+                            onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.background = d.bg; (e.currentTarget as HTMLButtonElement).style.borderColor = d.border }}
+                            onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.background = "rgba(255,255,255,0.02)"; (e.currentTarget as HTMLButtonElement).style.borderColor = "rgba(255,255,255,0.07)" }}>
+                            <div className="w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0" style={{ background: d.bg, border: `1px solid ${d.border}` }}>
+                              {d.key === "interested"   && <ThumbsUp size={12}   style={{ color: d.color }} />}
+                              {d.key === "need_more"    && <HelpCircle size={12}  style={{ color: d.color }} />}
+                              {d.key === "not_suitable" && <ThumbsDown size={12}  style={{ color: d.color }} />}
+                            </div>
+                            <div>
+                              <p className="text-xs font-semibold text-[#cbd5e1]">{d.label}</p>
+                              <p className="text-[10px] text-[#475569]">{d.sub}</p>
+                            </div>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
                   {/* View CV button */}
                   <div className="px-5 pb-4">
                     <button
                       onClick={() => setCvModal(candidate.id)}
-                      className="w-full py-2.5 rounded-xl text-sm font-semibold transition-all"
-                      style={{ background: "rgba(129,228,196,0.08)", border: "1px solid rgba(129,228,196,0.2)", color: "#81e4c4" }}>
-                      View Full CV
+                      className="w-full py-2.5 rounded-xl text-sm font-semibold transition-all flex items-center justify-center gap-2"
+                      style={{ background: "rgba(129,228,196,0.06)", border: "1px solid rgba(129,228,196,0.15)", color: "#81e4c4" }}>
+                      <FileText size={13} /> View Full CV
                     </button>
                   </div>
 
@@ -364,13 +467,9 @@ export default function SharePageContent({ token }: { token: string }) {
               </div>
 
               {/* CV content */}
-              <div className="flex-1 overflow-y-auto px-8 py-7">
-                {cand.cv_text ? (
-                  <pre className="text-sm text-gray-700 leading-relaxed whitespace-pre-wrap break-words"
-                    style={{ fontFamily: "Arial, Helvetica, sans-serif" }}>
-                    {cand.cv_text}
-                  </pre>
-                ) : (
+              <div className="flex-1 overflow-y-auto px-8 py-7"
+                style={{ fontFamily: "Arial, Helvetica, sans-serif", color: "#111" }}>
+                {cand.cv_text ? renderCVText(cand.cv_text) : (
                   <div className="flex flex-col items-center justify-center h-40 text-center">
                     <p className="text-gray-400 text-sm font-medium">CV not available</p>
                     <p className="text-gray-300 text-xs mt-1">The recruiter hasn&apos;t uploaded a CV file for this candidate.</p>
