@@ -374,6 +374,7 @@ export interface ShareCandidate {
   pitch_bullets: string[]
   skills: string[]
   source: string
+  cv_text: string
 }
 
 export interface ShareData {

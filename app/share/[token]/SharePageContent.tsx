@@ -43,6 +43,7 @@ export default function SharePageContent({ token }: { token: string }) {
   const [expired, setExpired] = useState(false)
   const [expanded, setExpanded] = useState<Record<string, boolean>>({})
   const [comments, setComments] = useState<Record<string, CommentState>>({})
+  const [cvModal, setCvModal] = useState<string | null>(null)
 
   useEffect(() => {
     getShareData(token)
@@ -213,11 +214,12 @@ export default function SharePageContent({ token }: { token: string }) {
                   {/* Assessment */}
                   <div className="px-5 pt-5 pb-4">
                     <p className="text-[9px] font-bold uppercase tracking-widest text-[#2a4a38] mb-2">Profile Summary</p>
-                    <p className="text-sm text-[#8fa89a] leading-relaxed">{candidate.assessment}</p>
+                    <p className="text-sm text-[#c8d8d0] leading-relaxed">{candidate.assessment}</p>
                     {candidate.gap_note && (
-                      <div className="mt-3 flex gap-2">
-                        <span className="text-[#334155] text-xs mt-0.5">↳</span>
-                        <p className="text-xs text-[#4a6a5a] leading-relaxed italic">{candidate.gap_note}</p>
+                      <div className="mt-3 inline-flex items-start gap-1.5 px-2.5 py-1.5 rounded-lg"
+                        style={{ background: "rgba(251,191,36,0.07)", border: "1px solid rgba(251,191,36,0.2)" }}>
+                        <span className="text-[#fbbf24] text-[11px] mt-0.5 flex-shrink-0">⚠</span>
+                        <p className="text-[11px] leading-relaxed" style={{ color: "#d4a820" }}>{candidate.gap_note}</p>
                       </div>
                     )}
                   </div>
@@ -254,6 +256,16 @@ export default function SharePageContent({ token }: { token: string }) {
                       </div>
                     </div>
                   )}
+
+                  {/* View CV button */}
+                  <div className="px-5 pb-4">
+                    <button
+                      onClick={() => setCvModal(candidate.id)}
+                      className="w-full py-2.5 rounded-xl text-sm font-semibold transition-all"
+                      style={{ background: "rgba(129,228,196,0.08)", border: "1px solid rgba(129,228,196,0.2)", color: "#81e4c4" }}>
+                      View Full CV
+                    </button>
+                  </div>
 
                   {/* Feedback */}
                   <div className="border-t border-white/[0.04] mx-0 px-5 py-5">
@@ -319,6 +331,56 @@ export default function SharePageContent({ token }: { token: string }) {
           <p className="text-[10px] text-[#1a2a20] mt-2">Shortlist prepared by El Jefe AI</p>
         </div>
       </main>
+
+      {/* CV Modal */}
+      {cvModal && (() => {
+        const cand = data.candidates.find(c => c.id === cvModal)
+        if (!cand) return null
+        return (
+          <div className="fixed inset-0 z-50 flex items-stretch justify-center p-4 md:p-8"
+            style={{ background: "rgba(0,0,0,0.75)" }}
+            onClick={() => setCvModal(null)}>
+            <div className="bg-white w-full max-w-3xl rounded-2xl overflow-hidden flex flex-col shadow-2xl"
+              onClick={e => e.stopPropagation()}>
+
+              {/* Modal header */}
+              <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100 flex-shrink-0">
+                <div>
+                  <h2 className="font-semibold text-gray-900 text-sm">{cand.name}</h2>
+                  <p className="text-[11px] text-gray-400 mt-0.5">Curriculum Vitae</p>
+                </div>
+                <div className="flex items-center gap-4">
+                  <button
+                    onClick={() => window.print()}
+                    className="text-xs font-medium text-gray-500 hover:text-gray-900 transition-colors px-3 py-1.5 rounded-lg border border-gray-200 hover:border-gray-400">
+                    Print
+                  </button>
+                  <button
+                    onClick={() => setCvModal(null)}
+                    className="text-gray-400 hover:text-gray-900 transition-colors text-xl leading-none w-7 h-7 flex items-center justify-center rounded-lg hover:bg-gray-100">
+                    ×
+                  </button>
+                </div>
+              </div>
+
+              {/* CV content */}
+              <div className="flex-1 overflow-y-auto px-8 py-7">
+                {cand.cv_text ? (
+                  <pre className="text-sm text-gray-700 leading-relaxed whitespace-pre-wrap break-words"
+                    style={{ fontFamily: "Arial, Helvetica, sans-serif" }}>
+                    {cand.cv_text}
+                  </pre>
+                ) : (
+                  <div className="flex flex-col items-center justify-center h-40 text-center">
+                    <p className="text-gray-400 text-sm font-medium">CV not available</p>
+                    <p className="text-gray-300 text-xs mt-1">The recruiter hasn&apos;t uploaded a CV file for this candidate.</p>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        )
+      })()}
     </div>
   )
 }
