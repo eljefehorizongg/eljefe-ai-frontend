@@ -3,7 +3,7 @@ import React, { useEffect, useState, useCallback } from "react"
 import { useParams, useRouter } from "next/navigation"
 import { useDropzone } from "react-dropzone"
 import { supabase } from "@/lib/supabase"
-import { getProject, screenCV, getSuggestions, rescreenSuggestion, Suggestion, updateProject, markCandidateStatus, moveCandidateStage, updateCandidateFeedback, updateCandidateNotes, updateCandidateContactInfo, formatCV, CVData, previewSimilarCandidates, PreviewCandidate, screenTalentPoolEntry, createShareLink, getShareComments, ShareComment, ShareLink } from "@/lib/api"
+import { getProject, screenCV, getSuggestions, rescreenSuggestion, Suggestion, updateProject, markCandidateStatus, moveCandidateStage, updateCandidateFeedback, updateCandidateNotes, updateCandidateContactInfo, formatCV, CVData, previewSimilarCandidates, PreviewCandidate, screenTalentPoolEntry, createShareLink, getShareComments, ShareComment, ShareLink, startMarketMap, pollMarketMap, draftMarketEmail, MarketJob } from "@/lib/api"
 import { ArrowLeft, FileText, Share2, Copy, Check, MessageSquare, X as XIcon } from "lucide-react"
 import Link from "next/link"
 
@@ -151,6 +151,17 @@ export default function ProjectContent() {
   const [formatCVMode,        setFormatCVMode]        = useState<"sellin" | "full">("sellin")
   const [formatCVHeaderImage, setFormatCVHeaderImage] = useState<string | null>(null)
   const [formatCVFooterImage, setFormatCVFooterImage] = useState<string | null>(null)
+
+  // Market Map
+  const [mmJobId,       setMmJobId]       = useState<string | null>(null)
+  const [mmStatus,      setMmStatus]      = useState<"idle"|"running"|"done"|"error">("idle")
+  const [mmLog,         setMmLog]         = useState<string[]>([])
+  const [mmResults,     setMmResults]     = useState<MarketJob[]>([])
+  const [mmCandId,      setMmCandId]      = useState<string | null>(null)
+  const [mmEmailIdx,    setMmEmailIdx]    = useState<number | null>(null)
+  const [mmEmail,       setMmEmail]       = useState("")
+  const [mmEmailLoading,setMmEmailLoading]= useState(false)
+  const [mmEmailCopied, setMmEmailCopied] = useState(false)
 
   // Editable contact info
   const [editEmail, setEditEmail] = useState("")
@@ -997,6 +1008,136 @@ export default function ProjectContent() {
                           ))}
                         </div>
                       )}
+                      {/* Market Map button */}
+                      {!isInterview && (selIsCV || selIsLI) && mmCandId !== selected.id && mmStatus === "idle" && (
+                        <button
+                          onClick={async () => {
+                            setMmCandId(selected.id)
+                            setMmStatus("running")
+                            setMmLog(["Starting market scan…"])
+                            setMmResults([])
+                            setMmEmailIdx(null)
+                            setMmEmail("")
+                            try {
+                              const { job_id } = await startMarketMap(selected.id)
+                              setMmJobId(job_id)
+                              const poll = setInterval(async () => {
+                                try {
+                                  const s = await pollMarketMap(job_id)
+                                  setMmLog(s.log)
+                                  if (s.status === "done") { clearInterval(poll); setMmStatus("done"); setMmResults(s.results) }
+                                  else if (s.status === "error") { clearInterval(poll); setMmStatus("error"); setMmLog(l => [...l, s.error || "Unknown error"]) }
+                                } catch { clearInterval(poll); setMmStatus("error") }
+                              }, 5000)
+                            } catch (e: unknown) {
+                              setMmStatus("error")
+                              setMmLog([(e instanceof Error ? e.message : "Failed to start")])
+                            }
+                          }}
+                          className="w-full text-xs font-semibold rounded-xl py-2.5 transition-all"
+                          style={{ background: "rgba(255,255,255,0.03)", color: "#475569", border: "1px solid rgba(255,255,255,0.07)" }}
+                          onMouseEnter={e => { const el = e.currentTarget; el.style.color="#81e4c4"; el.style.borderColor="rgba(129,228,196,0.25)"; el.style.background="rgba(129,228,196,0.05)" }}
+                          onMouseLeave={e => { const el = e.currentTarget; el.style.color="#475569"; el.style.borderColor="rgba(255,255,255,0.07)"; el.style.background="rgba(255,255,255,0.03)" }}>
+                          🗺 Market Map
+                        </button>
+                      )}
+
+                      {/* Market Map results panel */}
+                      {mmCandId === selected.id && mmStatus !== "idle" && (
+                        <div className="rounded-xl overflow-hidden" style={{ border: "1px solid rgba(129,228,196,0.18)", background: "rgba(129,228,196,0.03)" }}>
+                          <div className="px-3 py-2.5 flex items-center justify-between" style={{ borderBottom: "1px solid rgba(129,228,196,0.1)" }}>
+                            <span className="text-xs font-semibold text-[#81e4c4]">🗺 Market Map</span>
+                            <button onClick={() => { setMmStatus("idle"); setMmCandId(null); setMmJobId(null); setMmResults([]); setMmLog([]) }}
+                              className="text-[#475569] hover:text-[#81e4c4] text-xs">✕</button>
+                          </div>
+                          {mmStatus === "running" && (
+                            <div className="px-3 py-2.5">
+                              <div className="flex items-center gap-2 mb-2">
+                                <span className="w-1.5 h-1.5 rounded-full bg-[#81e4c4] animate-pulse flex-shrink-0" />
+                                <span className="text-xs text-[#81e4c4]">Scanning live job market…</span>
+                              </div>
+                              {mmLog.slice(-3).map((l, i) => (
+                                <div key={i} className="text-[10px] text-[#475569]">{l}</div>
+                              ))}
+                            </div>
+                          )}
+                          {mmStatus === "error" && (
+                            <div className="px-3 py-2.5 text-xs text-red-400">{mmLog[mmLog.length - 1] || "Error running market scan"}</div>
+                          )}
+                          {mmStatus === "done" && mmResults.length === 0 && (
+                            <div className="px-3 py-2.5 text-xs text-[#475569]">No direct employer postings found. Try again later.</div>
+                          )}
+                          {mmStatus === "done" && mmResults.map((job, idx) => (
+                            <div key={idx} className="px-3 py-2.5" style={{ borderTop: idx > 0 ? "1px solid rgba(255,255,255,0.05)" : undefined }}>
+                              <div className="flex items-start justify-between gap-2">
+                                <div className="min-w-0">
+                                  <div className="text-xs font-semibold text-[#e2e8f0] truncate">{job.role}</div>
+                                  <div className="text-[10px] text-[#475569]">{job.company} · {job.source}</div>
+                                  {job.reason && <div className="text-[10px] text-[#64748b] mt-0.5 leading-tight">{job.reason}</div>}
+                                </div>
+                                <div className="flex-shrink-0 text-right">
+                                  <span className="text-xs font-bold" style={{ color: job.fit_score >= 75 ? "#81e4c4" : job.fit_score >= 55 ? "#f59e0b" : "#f87171" }}>
+                                    {job.fit_score}
+                                  </span>
+                                </div>
+                              </div>
+                              <div className="flex gap-1.5 mt-2 flex-wrap">
+                                <a href={job.url} target="_blank" rel="noopener noreferrer"
+                                  className="text-[10px] px-2 py-1 rounded-lg"
+                                  style={{ background: "rgba(255,255,255,0.04)", color: "#64748b", border: "1px solid rgba(255,255,255,0.07)" }}>
+                                  View job ↗
+                                </a>
+                                <button
+                                  onClick={async () => {
+                                    if (!mmJobId) return
+                                    setMmEmailIdx(idx); setMmEmailLoading(true); setMmEmail(""); setMmEmailCopied(false)
+                                    try { const r = await draftMarketEmail(mmJobId, idx); setMmEmail(r.email) }
+                                    catch { setMmEmail("Could not draft email.") }
+                                    finally { setMmEmailLoading(false) }
+                                  }}
+                                  className="text-[10px] px-2 py-1 rounded-lg"
+                                  style={{ background: "rgba(255,255,255,0.04)", color: "#64748b", border: "1px solid rgba(255,255,255,0.07)" }}>
+                                  Draft Email
+                                </button>
+                                <button
+                                  onClick={async () => {
+                                    setFormatCVLoading(true); setFormatCVCandidateId(selected.id); setFormatCVData(null); setFormatCVCopied(false); setFormatCVMode("sellin")
+                                    try {
+                                      const res = await formatCV(selected.id, "sellin")
+                                      setFormatCVData(res.cv_data)
+                                      setFormatCVBullets(res.pitch_bullets?.length ? [...res.pitch_bullets, "", ""].slice(0, 3) : ["", "", ""])
+                                      setFormatCVNoTemplate(!res.used_template)
+                                      setFormatCVHeaderImage(res.header_image ?? null)
+                                      setFormatCVFooterImage(res.footer_image ?? null)
+                                    } catch { setFormatCVData(null); setFormatCVCandidateId(null) }
+                                    finally { setFormatCVLoading(false) }
+                                  }}
+                                  className="text-[10px] px-2 py-1 rounded-lg"
+                                  style={{ background: "rgba(255,255,255,0.04)", color: "#64748b", border: "1px solid rgba(255,255,255,0.07)" }}>
+                                  Sell-in CV
+                                </button>
+                              </div>
+                              {/* Draft email panel for this job */}
+                              {mmEmailIdx === idx && (
+                                <div className="mt-2 rounded-lg p-2.5" style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)" }}>
+                                  {mmEmailLoading
+                                    ? <div className="flex items-center gap-2"><span className="w-1 h-1 rounded-full bg-[#81e4c4] animate-pulse" /><span className="text-[10px] text-[#475569]">Drafting…</span></div>
+                                    : <>
+                                        <p className="text-[10px] text-[#94a3b8] whitespace-pre-wrap leading-relaxed">{mmEmail}</p>
+                                        <button onClick={() => { navigator.clipboard.writeText(mmEmail); setMmEmailCopied(true); setTimeout(() => setMmEmailCopied(false), 2000) }}
+                                          className="mt-1.5 text-[10px] px-2 py-1 rounded-lg"
+                                          style={{ background: "rgba(129,228,196,0.08)", color: mmEmailCopied ? "#81e4c4" : "#64748b", border: "1px solid rgba(129,228,196,0.15)" }}>
+                                          {mmEmailCopied ? "Copied!" : "Copy"}
+                                        </button>
+                                      </>
+                                  }
+                                </div>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      )}
+
                       {/* Loading spinner */}
                       {!isInterview && formatCVLoading && formatCVCandidateId === selected.id && (
                         <div className="rounded-xl px-3 py-3 flex items-center gap-2" style={{ border: "1px solid rgba(129,228,196,0.2)", background: "rgba(129,228,196,0.04)" }}>

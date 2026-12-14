@@ -483,6 +483,44 @@ export async function markNotificationsRead(ids?: string[]): Promise<void> {
   })
 }
 
+export interface MarketJob {
+  company: string
+  role: string
+  fit_score: number
+  reason: string
+  url: string
+  source: string
+}
+
+export async function startMarketMap(candidateId: string): Promise<{ job_id: string }> {
+  const headers = await authHeaders()
+  const res = await fetch(`${API}/api/candidates/${candidateId}/market-map`, {
+    method: "POST", headers,
+  })
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}))
+    throw new Error((err as { error?: string }).error || "Failed to start market map")
+  }
+  return res.json()
+}
+
+export async function pollMarketMap(jobId: string): Promise<{ status: string; log: string[]; results: MarketJob[]; error?: string }> {
+  const headers = await authHeaders()
+  const res = await fetch(`${API}/api/market-map/${jobId}`, { headers })
+  if (!res.ok) throw new Error("Failed to poll market map")
+  return res.json()
+}
+
+export async function draftMarketEmail(jobId: string, jobIndex: number): Promise<{ email: string }> {
+  const headers = await authHeaders()
+  const res = await fetch(`${API}/api/market-map/${jobId}/draft-email`, {
+    method: "POST", headers: { ...headers, "Content-Type": "application/json" },
+    body: JSON.stringify({ job_index: jobIndex }),
+  })
+  if (!res.ok) throw new Error("Failed to draft email")
+  return res.json()
+}
+
 export async function uploadBrandingImage(template_type: "cv_header_image" | "cv_footer_image", file: File): Promise<{ ok: boolean; size: number }> {
   const headers = await authHeaders()
   const form = new FormData()
