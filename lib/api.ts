@@ -512,6 +512,24 @@ export async function pollMarketMap(jobId: string): Promise<{ status: string; lo
   return res.json()
 }
 
+export async function shareMarketMap(candidateId: string): Promise<{ share_url: string; token: string }> {
+  const headers = await authHeaders()
+  const res = await fetch(`${API}/api/candidates/${candidateId}/market-map/share`, {
+    method: "POST", headers,
+  })
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}))
+    throw new Error((err as { error?: string }).error || "Failed to create share link")
+  }
+  return res.json()
+}
+
+export async function getPublicMarketMap(token: string): Promise<{ candidate_name: string; results: MarketJob[]; updated_at: string }> {
+  const res = await fetch(`${API}/api/public/market-map/${token}`)
+  if (!res.ok) throw new Error("Not found")
+  return res.json()
+}
+
 export async function draftMarketEmail(jobId: string, jobIndex: number): Promise<{ email: string }> {
   const headers = await authHeaders()
   const res = await fetch(`${API}/api/market-map/${jobId}/draft-email`, {
