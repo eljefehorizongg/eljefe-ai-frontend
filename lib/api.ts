@@ -492,10 +492,11 @@ export interface MarketJob {
   source: string
 }
 
-export async function startMarketMap(candidateId: string): Promise<{ job_id: string }> {
+export async function startMarketMap(candidateId: string, linkedinUrl?: string | null): Promise<{ job_id: string }> {
   const headers = await authHeaders()
   const res = await fetch(`${API}/api/candidates/${candidateId}/market-map`, {
-    method: "POST", headers,
+    method: "POST", headers: { ...headers, "Content-Type": "application/json" },
+    body: JSON.stringify({ linkedin_url: linkedinUrl || null }),
   })
   if (!res.ok) {
     const err = await res.json().catch(() => ({}))

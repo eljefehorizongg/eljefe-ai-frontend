@@ -1019,7 +1019,7 @@ export default function ProjectContent() {
                             setMmEmailIdx(null)
                             setMmEmail("")
                             try {
-                              const { job_id } = await startMarketMap(selected.id)
+                              const { job_id } = await startMarketMap(selected.id, selected.linkedin_url)
                               setMmJobId(job_id)
                               const poll = setInterval(async () => {
                                 try {
