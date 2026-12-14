@@ -78,6 +78,9 @@ export default function MarketMapView({ token }: { token: string }) {
                         </div>
                         <p className="font-semibold text-[#f1f5f9] text-sm">{job.company}</p>
                         <p className="text-xs text-[#64748b] mt-0.5">{job.role}</p>
+                        {job.salary && (
+                          <p className="text-xs text-[#81e4c4] mt-0.5 font-medium">{job.salary}</p>
+                        )}
                         {job.reason && (
                           <p className="text-xs text-[#475569] mt-2 leading-relaxed">{job.reason}</p>
                         )}

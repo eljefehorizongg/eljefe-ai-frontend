@@ -489,6 +489,7 @@ export interface MarketJob {
   role: string
   fit_score: number
   reason: string
+  salary?: string | null
   url: string
   source: string
 }

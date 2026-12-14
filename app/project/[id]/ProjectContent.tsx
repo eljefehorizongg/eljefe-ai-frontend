@@ -1121,7 +1121,7 @@ export default function ProjectContent() {
                                   <div className="flex items-start justify-between gap-2">
                                     <div className="min-w-0">
                                       <div className="text-xs font-semibold text-[#e2e8f0] truncate">{job.role}</div>
-                                      <div className="text-[10px] text-[#475569]">{job.company} · {job.source}</div>
+                                      <div className="text-[10px] text-[#475569]">{job.company} · {job.source}{job.salary ? <span className="text-[#81e4c4] ml-1">· {job.salary}</span> : null}</div>
                                       {job.reason && <div className="text-[10px] text-[#64748b] mt-0.5 leading-tight">{job.reason}</div>}
                                     </div>
                                     <span className="flex-shrink-0 text-xs font-bold" style={{ color: job.fit_score >= 75 ? "#81e4c4" : job.fit_score >= 55 ? "#f59e0b" : "#f87171" }}>
