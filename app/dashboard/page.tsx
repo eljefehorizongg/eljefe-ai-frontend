@@ -79,6 +79,8 @@ export default function Dashboard() {
   const [customBuying, setCustomBuying] = useState(false)
 
   const [whoToCall, setWhoToCall] = useState<WhoToCallData | null>(null)
+  const [showPlansModal, setShowPlansModal] = useState(false)
+  const [plansBannerDismissed, setPlansBannerDismissed] = useState(false)
 
   const [showReferral, setShowReferral] = useState(false)
   const [referralCopied, setReferralCopied] = useState(false)
@@ -118,6 +120,11 @@ export default function Dashboard() {
         setTopCandidate(st.top_candidate)
         setWhoToCall(wtc)
         setLoading(false)
+        // Check if plans banner was dismissed recently
+        const dismissed = localStorage.getItem("plansBannerDismissed")
+        if (dismissed && Date.now() - Number(dismissed) < 7 * 24 * 60 * 60 * 1000) {
+          setPlansBannerDismissed(true)
+        }
       })
     })
   }, [router])
@@ -325,51 +332,65 @@ export default function Dashboard() {
             {greeting}, {userName}
           </h1>
 
-          {/* Who to call today */}
-          {whoToCall && (whoToCall.re_engage.length + whoToCall.follow_up.length + whoToCall.check_in.length > 0) && (() => {
+          {/* Who to call today — always visible */}
+          {(() => {
             const buckets: { key: keyof WhoToCallData; label: string; icon: React.ReactNode; color: string; bg: string; border: string }[] = [
               { key: "re_engage",  label: "Re-engage",  icon: <RefreshCw size={9} />,        color: "#f59e0b", bg: "rgba(245,158,11,0.08)",  border: "rgba(245,158,11,0.18)" },
               { key: "follow_up",  label: "Follow up",  icon: <MessageCircle size={9} />,    color: "#81e4c4", bg: "rgba(129,228,196,0.08)", border: "rgba(129,228,196,0.18)" },
               { key: "check_in",   label: "Check in",   icon: <Heart size={9} />,            color: "#a78bfa", bg: "rgba(167,139,250,0.08)", border: "rgba(167,139,250,0.18)" },
             ]
-            const allItems: (CallTodayItem & { bucket: keyof WhoToCallData })[] = buckets.flatMap(b =>
-              whoToCall[b.key].map(item => ({ ...item, bucket: b.key }))
-            )
+            const allItems: (CallTodayItem & { bucket: keyof WhoToCallData })[] = whoToCall
+              ? buckets.flatMap(b => whoToCall[b.key].map(item => ({ ...item, bucket: b.key })))
+              : []
             return (
               <div className="mb-6">
                 <div className="flex items-center gap-2 mb-2.5">
                   <span className="text-[10px] font-bold uppercase tracking-widest text-[#475569]">Today</span>
-                  <span className="text-[10px] text-[#2a2a2a] bg-[#1a1a1a] border border-[#2a2a2a] px-1.5 py-0.5 rounded-full font-semibold tabular-nums">{allItems.length}</span>
+                  {allItems.length > 0 && (
+                    <span className="text-[10px] text-[#81e4c4] bg-[#81e4c4]/10 border border-[#81e4c4]/20 px-1.5 py-0.5 rounded-full font-semibold tabular-nums">{allItems.length}</span>
+                  )}
                 </div>
-                <div className="flex gap-2.5 overflow-x-auto pb-1" style={{ scrollbarWidth: "none" }}>
-                  {allItems.map(item => {
-                    const bucket = buckets.find(b => b.key === item.bucket)!
-                    return (
-                      <div
-                        key={item.candidate_id}
-                        onClick={() => router.push(`/project/${item.project_id}`)}
-                        className="cursor-pointer flex-shrink-0 w-52 bg-[#111111] rounded-xl px-3.5 py-3 transition hover:bg-[#161616]"
-                        style={{ border: `1px solid ${bucket.border}` }}
-                      >
-                        <div className="flex items-center gap-1.5 mb-1.5">
-                          <span className="flex items-center gap-1 text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-full" style={{ color: bucket.color, background: bucket.bg }}>
-                            {bucket.icon} {bucket.label}
-                          </span>
-                          {item.grade && (
-                            <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded-full ${
-                              item.grade === "A" ? "text-[#22c55e] bg-[#22c55e]/10" :
-                              item.grade === "B" ? "text-[#f59e0b] bg-[#f59e0b]/10" :
-                              "text-[#ef4444] bg-[#ef4444]/10"
-                            }`}>{item.grade}</span>
-                          )}
+                {allItems.length === 0 ? (
+                  <div className="flex items-center gap-3 bg-[#111111] border border-[#1a1a1a] rounded-xl px-4 py-3.5">
+                    <div className="w-7 h-7 rounded-lg bg-[#81e4c4]/8 border border-[#81e4c4]/12 flex items-center justify-center flex-shrink-0">
+                      <svg viewBox="0 0 100 100" width="14" height="14" xmlns="http://www.w3.org/2000/svg">
+                        <path fill="#81e4c4" opacity="0.4" d="M87.5,46.25H77.085L69.38,23.149c-1.37-4.122-5.226-6.899-9.569-6.899h-9.393h-9.397c-4.34,0-8.2,2.778-9.569,6.899L23.75,46.25H12.5c-4.142,0-7.5,3.358-7.5,7.5c0,4.142,3.358,7.5,7.5,7.5h75c4.142,0,7.5-3.358,7.5-7.5C95,49.608,91.642,46.25,87.5,46.25z"/>
+                        <path fill="#81e4c4" opacity="0.4" d="M80,68.75h-3.768C73.831,66.349,70.58,65,67.186,65H57.5c-2.073,0-3.75,1.679-3.75,3.75h-7.5c0-2.071-1.677-3.75-3.75-3.75h-9.697c-3.395,0-6.651,1.35-9.053,3.75H20c-1.037,0-1.875,0.839-1.875,1.875S18.963,72.5,20,72.5h5.572l2.565,5.277c0.264,0.674,0.601,1.315,1.011,1.91c1.692,2.455,4.522,4.063,7.727,4.063c2.472,0,4.724-0.956,6.401-2.525c1.831-1.708,2.974-4.144,2.974-6.85c0-0.929,0-1.508,0-1.875h7.5c0,0.367,0,0.946,0,1.875c0,2.706,1.143,5.142,2.974,6.85c1.677,1.569,3.929,2.525,6.401,2.525c3.211,0,6.046-1.615,7.738-4.08c0.406-0.589,0.74-1.223,1-1.89l2.57-5.281H80c1.036,0,1.875-0.839,1.875-1.875S81.036,68.75,80,68.75z"/>
+                      </svg>
+                    </div>
+                    <p className="text-xs text-[#475569]">All clear — no follow-ups needed today. El Jefe will flag candidates as they age.</p>
+                  </div>
+                ) : (
+                  <div className="flex gap-2.5 overflow-x-auto pb-1" style={{ scrollbarWidth: "none" }}>
+                    {allItems.map(item => {
+                      const bucket = buckets.find(b => b.key === item.bucket)!
+                      return (
+                        <div
+                          key={item.candidate_id}
+                          onClick={() => router.push(`/project/${item.project_id}`)}
+                          className="cursor-pointer flex-shrink-0 w-52 bg-[#111111] rounded-xl px-3.5 py-3 transition hover:bg-[#161616]"
+                          style={{ border: `1px solid ${bucket.border}` }}
+                        >
+                          <div className="flex items-center gap-1.5 mb-1.5">
+                            <span className="flex items-center gap-1 text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-full" style={{ color: bucket.color, background: bucket.bg }}>
+                              {bucket.icon} {bucket.label}
+                            </span>
+                            {item.grade && (
+                              <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded-full ${
+                                item.grade === "A" ? "text-[#22c55e] bg-[#22c55e]/10" :
+                                item.grade === "B" ? "text-[#f59e0b] bg-[#f59e0b]/10" :
+                                "text-[#ef4444] bg-[#ef4444]/10"
+                              }`}>{item.grade}</span>
+                            )}
+                          </div>
+                          <p className="text-sm font-semibold text-[#e2e8f0] leading-tight truncate mb-0.5">{item.name}</p>
+                          <p className="text-[10px] text-[#475569] truncate mb-2">{item.project_title}</p>
+                          <p className="text-[10px] text-[#64748b] leading-snug line-clamp-2">{item.reason}</p>
                         </div>
-                        <p className="text-sm font-semibold text-[#e2e8f0] leading-tight truncate mb-0.5">{item.name}</p>
-                        <p className="text-[10px] text-[#475569] truncate mb-2">{item.project_title}</p>
-                        <p className="text-[10px] text-[#64748b] leading-snug line-clamp-2">{item.reason}</p>
-                      </div>
-                    )
-                  })}
-                </div>
+                      )
+                    })}
+                  </div>
+                )}
               </div>
             )
           })()}
@@ -383,7 +404,10 @@ export default function Dashboard() {
                   <div key={i} className={`flex gap-2.5 ${msg.role === "user" ? "justify-end" : "justify-start"}`}>
                     {msg.role === "assistant" && (
                       <div className="w-6 h-6 rounded-full flex-shrink-0 flex items-center justify-center mt-0.5" style={{ background: "rgba(129,228,196,0.12)", border: "1px solid rgba(129,228,196,0.2)" }}>
-                        <span className="text-[8px] font-bold text-[#81e4c4]">JF</span>
+                        <svg viewBox="0 0 100 100" width="14" height="14" xmlns="http://www.w3.org/2000/svg">
+                          <path fill="#81e4c4" d="M87.5,46.25H77.085L69.38,23.149c-1.37-4.122-5.226-6.899-9.569-6.899h-9.393h-9.397c-4.34,0-8.2,2.778-9.569,6.899L23.75,46.25H12.5c-4.142,0-7.5,3.358-7.5,7.5c0,4.142,3.358,7.5,7.5,7.5h75c4.142,0,7.5-3.358,7.5-7.5C95,49.608,91.642,46.25,87.5,46.25z"/>
+                          <path fill="#81e4c4" d="M80,68.75h-3.768C73.831,66.349,70.58,65,67.186,65H57.5c-2.073,0-3.75,1.679-3.75,3.75h-7.5c0-2.071-1.677-3.75-3.75-3.75h-9.697c-3.395,0-6.651,1.35-9.053,3.75H20c-1.037,0-1.875,0.839-1.875,1.875S18.963,72.5,20,72.5h5.572l2.565,5.277c0.264,0.674,0.601,1.315,1.011,1.91c1.692,2.455,4.522,4.063,7.727,4.063c2.472,0,4.724-0.956,6.401-2.525c1.831-1.708,2.974-4.144,2.974-6.85c0-0.929,0-1.508,0-1.875h7.5c0,0.367,0,0.946,0,1.875c0,2.706,1.143,5.142,2.974,6.85c1.677,1.569,3.929,2.525,6.401,2.525c3.211,0,6.046-1.615,7.738-4.08c0.406-0.589,0.74-1.223,1-1.89l2.57-5.281H80c1.036,0,1.875-0.839,1.875-1.875S81.036,68.75,80,68.75z"/>
+                        </svg>
                       </div>
                     )}
                     <div className={`max-w-[82%] rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed ${
@@ -398,7 +422,10 @@ export default function Dashboard() {
                 {chatLoading && (
                   <div className="flex gap-2.5 justify-start">
                     <div className="w-6 h-6 rounded-full flex-shrink-0 flex items-center justify-center" style={{ background: "rgba(129,228,196,0.12)", border: "1px solid rgba(129,228,196,0.2)" }}>
-                      <span className="text-[8px] font-bold text-[#81e4c4]">JF</span>
+                      <svg viewBox="0 0 100 100" width="14" height="14" xmlns="http://www.w3.org/2000/svg">
+                        <path fill="#81e4c4" d="M87.5,46.25H77.085L69.38,23.149c-1.37-4.122-5.226-6.899-9.569-6.899h-9.393h-9.397c-4.34,0-8.2,2.778-9.569,6.899L23.75,46.25H12.5c-4.142,0-7.5,3.358-7.5,7.5c0,4.142,3.358,7.5,7.5,7.5h75c4.142,0,7.5-3.358,7.5-7.5C95,49.608,91.642,46.25,87.5,46.25z"/>
+                        <path fill="#81e4c4" d="M80,68.75h-3.768C73.831,66.349,70.58,65,67.186,65H57.5c-2.073,0-3.75,1.679-3.75,3.75h-7.5c0-2.071-1.677-3.75-3.75-3.75h-9.697c-3.395,0-6.651,1.35-9.053,3.75H20c-1.037,0-1.875,0.839-1.875,1.875S18.963,72.5,20,72.5h5.572l2.565,5.277c0.264,0.674,0.601,1.315,1.011,1.91c1.692,2.455,4.522,4.063,7.727,4.063c2.472,0,4.724-0.956,6.401-2.525c1.831-1.708,2.974-4.144,2.974-6.85c0-0.929,0-1.508,0-1.875h7.5c0,0.367,0,0.946,0,1.875c0,2.706,1.143,5.142,2.974,6.85c1.677,1.569,3.929,2.525,6.401,2.525c3.211,0,6.046-1.615,7.738-4.08c0.406-0.589,0.74-1.223,1-1.89l2.57-5.281H80c1.036,0,1.875-0.839,1.875-1.875S81.036,68.75,80,68.75z"/>
+                      </svg>
                     </div>
                     <div className="bg-[#161616] border border-[#2a2a2a] rounded-2xl rounded-tl-sm px-4 py-3 flex items-center gap-1.5">
                       {[0,1,2].map(j => (
@@ -612,80 +639,6 @@ export default function Dashboard() {
             </form>
           )}
 
-          {/* Subscription plans */}
-          {(() => {
-            const activePlan = subscription?.subscription_plan
-            const isActive = subscription?.subscription_status === "active"
-            const plans = [
-              { id: "solo",   label: "Solo",   price: 49,  credits: 500,  features: ["Chrome extension", "Unlimited projects", "AI candidate chat"] },
-              { id: "team",   label: "Team",   price: 99,  credits: 1500, features: ["Everything in Solo", "Priority screening", "Team sharing"], badge: "Most popular" },
-              { id: "agency", label: "Agency", price: 249, credits: 5000, features: ["Everything in Team", "Bulk screening", "Dedicated support"] },
-            ]
-            return (
-              <div className="mb-8 bg-[#111111] border border-[#2a2a2a] rounded-2xl p-6">
-                <div className="flex items-center justify-between mb-1">
-                  <div className="flex items-center gap-2">
-                    <span className="text-lg">💎</span>
-                    <span className="text-[#f1f5f9] text-sm font-bold">Monthly plans</span>
-                  </div>
-                  {isActive && activePlan && (
-                    <span className="text-[10px] font-bold uppercase tracking-wide text-[#81e4c4] bg-[#81e4c4]/10 border border-[#81e4c4]/20 px-2.5 py-1 rounded-full">
-                      {activePlan} active
-                    </span>
-                  )}
-                </div>
-                <p className="text-[#94a3b8] text-xs mb-5">Credits refresh every month. Cancel anytime.</p>
-                <div className="grid grid-cols-3 gap-3">
-                  {plans.map(({ id, label, price, credits: cr, features, badge }) => {
-                    const isCurrent = isActive && activePlan === id
-                    return (
-                      <button key={id}
-                        disabled={isCurrent || subscribing !== null}
-                        onClick={async () => {
-                          setSubscribing(id)
-                          try { const { url } = await createSubscription(id as "solo" | "team" | "agency"); window.location.href = url }
-                          finally { setSubscribing(null) }
-                        }}
-                        className={`relative flex flex-col text-left rounded-xl p-4 border transition group ${
-                          isCurrent
-                            ? "bg-[#81e4c4]/5 border-[#81e4c4]/40 cursor-default"
-                            : "bg-[#161616] border-[#2a2a2a] hover:border-[#81e4c4]/60 hover:bg-[#1a1a1a]"
-                        }`}>
-                        {badge && !isCurrent && (
-                          <span className="absolute -top-2.5 left-3 bg-[#81e4c4] text-black text-[9px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full">
-                            {badge}
-                          </span>
-                        )}
-                        {isCurrent && (
-                          <span className="absolute -top-2.5 left-3 bg-[#81e4c4] text-black text-[9px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full">
-                            Current plan
-                          </span>
-                        )}
-                        <div className="text-[#f1f5f9] text-sm font-bold mb-0.5">{label}</div>
-                        <div className="text-[#81e4c4] text-base font-bold">${price}<span className="text-[#475569] text-xs font-normal">/mo</span></div>
-                        <div className="text-[#475569] text-[10px] mt-1 mb-3">{cr.toLocaleString()} credits/mo</div>
-                        <ul className="space-y-1 mb-1">
-                          {features.map(f => (
-                            <li key={f} className="flex items-center gap-1.5 text-[10px] text-[#64748b]">
-                              <span className="text-[#81e4c4] leading-none">✓</span>
-                              {f}
-                            </li>
-                          ))}
-                        </ul>
-                        {!isCurrent && (
-                          <div className={`mt-3 text-[10px] font-bold text-center py-1.5 rounded-lg transition ${
-                            subscribing === id ? "bg-[#2a2a2a] text-[#475569]" : "bg-[#81e4c4]/10 text-[#81e4c4] group-hover:bg-[#81e4c4]/20"
-                          }`}>
-                            {subscribing === id ? "Redirecting…" : "Subscribe"}
-                          </div>
-                        )}
-                      </button>
-                    )
-                  })}
-                </div>
-              </div>
-            )
-          })()}
 
           {/* Credit packs */}
           {credits && credits.credits < 20 && (
@@ -751,21 +704,6 @@ export default function Dashboard() {
             </div>
           )}
 
-          {/* Top candidate this week */}
-          {topCandidate && (
-            <div className="mb-4 flex items-center gap-3 bg-[#111111] border border-[#1e1e1e] rounded-xl px-4 py-3">
-              <div className="flex items-center justify-center w-8 h-8 rounded-lg bg-[#81e4c4]/10 border border-[#81e4c4]/20 flex-shrink-0">
-                <span className="text-sm font-bold text-[#81e4c4]">{topCandidate.score}</span>
-              </div>
-              <div className="flex-1 min-w-0">
-                <p className="text-xs font-semibold text-[#e2e8f0] truncate">{topCandidate.name}</p>
-                <p className="text-[10px] text-[#475569] truncate">{topCandidate.project}</p>
-              </div>
-              <span className="text-[10px] font-bold uppercase tracking-wide text-[#81e4c4] bg-[#81e4c4]/10 px-2 py-0.5 rounded-full flex-shrink-0">
-                Top this week
-              </span>
-            </div>
-          )}
 
           {/* Projects grid */}
           <div>
@@ -832,6 +770,84 @@ export default function Dashboard() {
 
         </div>
       </main>
+
+      {/* ── Plans upsell banner (contextual, dismissable) ── */}
+      {!plansBannerDismissed && !subscription?.subscription_plan && credits && credits.credits < 150 && (
+        <div className="fixed bottom-5 left-1/2 -translate-x-1/2 z-40 w-full max-w-lg px-4">
+          <div className="bg-[#111111] border border-[#81e4c4]/25 rounded-2xl px-5 py-4 shadow-2xl flex items-center gap-4"
+               style={{ backdropFilter: "blur(12px)" }}>
+            <div className="w-8 h-8 rounded-xl bg-[#81e4c4]/10 border border-[#81e4c4]/20 flex items-center justify-center flex-shrink-0">
+              <span className="text-base">💎</span>
+            </div>
+            <div className="flex-1 min-w-0">
+              <p className="text-xs font-semibold text-[#e2e8f0] leading-snug">
+                {credits.credits < 50
+                  ? "Running low — a plan works out cheaper"
+                  : "You're screening a lot — a plan could save you money"}
+              </p>
+              <p className="text-[10px] text-[#475569] mt-0.5">From $49/mo · 500 credits · cancel anytime</p>
+            </div>
+            <button onClick={() => setShowPlansModal(true)}
+              className="flex-shrink-0 bg-[#81e4c4] text-black text-[11px] font-bold px-3 py-1.5 rounded-lg hover:bg-[#6dd4b4] transition whitespace-nowrap">
+              View plans
+            </button>
+            <button onClick={() => { setPlansBannerDismissed(true); localStorage.setItem("plansBannerDismissed", String(Date.now())) }}
+              className="text-[#475569] hover:text-[#94a3b8] text-lg leading-none flex-shrink-0">✕</button>
+          </div>
+        </div>
+      )}
+
+      {/* ── Plans modal ── */}
+      {showPlansModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={() => setShowPlansModal(false)} />
+          <div className="relative bg-[#111111] border border-[#2a2a2a] rounded-2xl p-6 w-full max-w-xl shadow-2xl">
+            <div className="flex items-center justify-between mb-1">
+              <div className="flex items-center gap-2">
+                <span className="text-lg">💎</span>
+                <span className="text-[#f1f5f9] text-sm font-bold">Monthly plans</span>
+              </div>
+              <button onClick={() => setShowPlansModal(false)} className="text-[#475569] hover:text-[#94a3b8] text-lg leading-none">✕</button>
+            </div>
+            <p className="text-[#94a3b8] text-xs mb-5">Credits refresh every month. Cancel anytime.</p>
+            <div className="grid grid-cols-3 gap-3">
+              {([
+                { id: "solo",   label: "Solo",   price: 49,  credits: 500,  features: ["Chrome extension", "Unlimited projects", "AI candidate chat"] },
+                { id: "team",   label: "Team",   price: 99,  credits: 1500, features: ["Everything in Solo", "Priority screening", "Team sharing"], badge: "Most popular" },
+                { id: "agency", label: "Agency", price: 249, credits: 5000, features: ["Everything in Team", "Bulk screening", "Dedicated support"] },
+              ]).map(({ id, label, price, credits: cr, features, badge }) => (
+                <button key={id}
+                  disabled={subscribing !== null}
+                  onClick={async () => {
+                    setSubscribing(id)
+                    try { const { url } = await createSubscription(id as "solo" | "team" | "agency"); window.location.href = url }
+                    finally { setSubscribing(null) }
+                  }}
+                  className="relative flex flex-col text-left rounded-xl p-4 border bg-[#161616] border-[#2a2a2a] hover:border-[#81e4c4]/60 hover:bg-[#1a1a1a] transition group">
+                  {badge && (
+                    <span className="absolute -top-2.5 left-3 bg-[#81e4c4] text-black text-[9px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full">{badge}</span>
+                  )}
+                  <div className="text-[#f1f5f9] text-sm font-bold mb-0.5">{label}</div>
+                  <div className="text-[#81e4c4] text-base font-bold">${price}<span className="text-[#475569] text-xs font-normal">/mo</span></div>
+                  <div className="text-[#475569] text-[10px] mt-1 mb-3">{cr.toLocaleString()} credits/mo</div>
+                  <ul className="space-y-1 mb-1">
+                    {features.map(f => (
+                      <li key={f} className="flex items-center gap-1.5 text-[10px] text-[#64748b]">
+                        <span className="text-[#81e4c4] leading-none">✓</span>{f}
+                      </li>
+                    ))}
+                  </ul>
+                  <div className={`mt-3 text-[10px] font-bold text-center py-1.5 rounded-lg transition ${
+                    subscribing === id ? "bg-[#2a2a2a] text-[#475569]" : "bg-[#81e4c4]/10 text-[#81e4c4] group-hover:bg-[#81e4c4]/20"
+                  }`}>
+                    {subscribing === id ? "Redirecting…" : "Subscribe"}
+                  </div>
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* ── Referral modal ── */}
       {showReferral && (
