@@ -128,6 +128,19 @@ export default function ProjectContent() {
   const [whatsappCopied,      setWhatsappCopied]      = useState(false)
   const [whatsappPhone,       setWhatsappPhone]       = useState("")
 
+  // Email draft
+  const [emailCandidateId, setEmailCandidateId] = useState<string | null>(null)
+  const [emailSubject,     setEmailSubject]     = useState("")
+  const [emailBody,        setEmailBody]        = useState("")
+  const [emailLoading,     setEmailLoading]     = useState(false)
+  const [emailCopied,      setEmailCopied]      = useState(false)
+
+  // Line draft
+  const [lineCandidateId, setLineCandidateId] = useState<string | null>(null)
+  const [lineDraft,       setLineDraft]       = useState("")
+  const [lineLoading,     setLineLoading]     = useState(false)
+  const [lineCopied,      setLineCopied]      = useState(false)
+
   // Format CV
   const [formatCVLoading,     setFormatCVLoading]     = useState(false)
   const [formatCVData,        setFormatCVData]        = useState<CVData | null>(null)
@@ -256,6 +269,52 @@ export default function ProjectContent() {
       setWhatsappLoading(false)
     }
   }
+
+  async function handleDraftEmail(candidateId: string) {
+    setEmailLoading(true)
+    setEmailCandidateId(candidateId)
+    setEmailSubject(""); setEmailBody(""); setEmailCopied(false)
+    try {
+      const { data } = await supabase.auth.getSession()
+      const token = data.session?.access_token
+      const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000"
+      const res = await fetch(`${API}/api/candidates/${candidateId}/email`, {
+        method: "POST",
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      })
+      if (!res.ok) throw new Error()
+      const json = await res.json()
+      setEmailSubject(json.subject || "")
+      setEmailBody(json.body || "")
+    } catch {
+      setEmailBody("Sorry, couldn't generate the email. Please try again.")
+    } finally {
+      setEmailLoading(false)
+    }
+  }
+
+  async function handleDraftLine(candidateId: string) {
+    setLineLoading(true)
+    setLineCandidateId(candidateId)
+    setLineDraft(""); setLineCopied(false)
+    try {
+      const { data } = await supabase.auth.getSession()
+      const token = data.session?.access_token
+      const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000"
+      const res = await fetch(`${API}/api/candidates/${candidateId}/line`, {
+        method: "POST",
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      })
+      if (!res.ok) throw new Error()
+      const json = await res.json()
+      setLineDraft(json.message || "")
+    } catch {
+      setLineDraft("Sorry, couldn't generate the message. Please try again.")
+    } finally {
+      setLineLoading(false)
+    }
+  }
+
 
   const onDrop = useCallback(async (files: File[]) => {
     if (!project) return
@@ -808,7 +867,7 @@ export default function ProjectContent() {
                   return (
                     <div className="space-y-2">
                       {/* Top row buttons */}
-                      <div className={`grid gap-2 ${isInterview ? "grid-cols-2" : "grid-cols-3"}`}>
+                      <div className={`grid gap-2 ${isInterview ? "grid-cols-2" : "grid-cols-4"}`}>
                         {isInterview ? (
                           <>
                             {/* Feedback button */}
@@ -851,7 +910,7 @@ export default function ProjectContent() {
                             {/* WhatsApp icon button */}
                             <button onClick={() => handleDraftWhatsapp(selected.id)}
                               disabled={whatsappLoading && whatsappCandidateId === selected.id}
-                              title={whatsappLoading && whatsappCandidateId === selected.id ? "Drafting…" : "Draft WhatsApp message"}
+                              title="Draft WhatsApp message"
                               className="flex flex-col items-center justify-center gap-1.5 rounded-xl py-2.5 transition-all disabled:opacity-50"
                               style={{ background: "rgba(37,211,102,0.08)", color: "#25D366", border: "1px solid rgba(37,211,102,0.2)" }}
                               onMouseEnter={e => { const el = e.currentTarget; el.style.background="rgba(37,211,102,0.14)"; el.style.borderColor="rgba(37,211,102,0.4)" }}
@@ -862,20 +921,49 @@ export default function ProjectContent() {
                               }
                               <span className="text-[9px] font-semibold leading-none">WhatsApp</span>
                             </button>
-                            {/* Notes button (all pools) */}
-                            <button onClick={() => { setShowNotes(v => !v); setShowFeedback(false) }}
-                              className="text-xs font-semibold rounded-xl py-2.5 transition-all"
-                              style={showNotes
-                                ? { background: "rgba(129,228,196,0.12)", color: "#81e4c4", border: "1px solid rgba(129,228,196,0.3)" }
-                                : { background: "rgba(255,255,255,0.03)", color: "#475569", border: "1px solid rgba(255,255,255,0.07)" }}
-                              onMouseEnter={e => { if (!showNotes) { e.currentTarget.style.color="#81e4c4"; e.currentTarget.style.borderColor="rgba(129,228,196,0.25)"; e.currentTarget.style.background="rgba(129,228,196,0.05)" }}}
-                              onMouseLeave={e => { if (!showNotes) { e.currentTarget.style.color="#475569"; e.currentTarget.style.borderColor="rgba(255,255,255,0.07)"; e.currentTarget.style.background="rgba(255,255,255,0.03)" }}}>
-                              Notes
+                            {/* Email button */}
+                            <button onClick={() => handleDraftEmail(selected.id)}
+                              disabled={emailLoading && emailCandidateId === selected.id}
+                              title="Draft email"
+                              className="flex flex-col items-center justify-center gap-1.5 rounded-xl py-2.5 transition-all disabled:opacity-50"
+                              style={{ background: "rgba(99,102,241,0.08)", color: "#818cf8", border: "1px solid rgba(99,102,241,0.2)" }}
+                              onMouseEnter={e => { const el = e.currentTarget; el.style.background="rgba(99,102,241,0.15)"; el.style.borderColor="rgba(99,102,241,0.4)" }}
+                              onMouseLeave={e => { const el = e.currentTarget; el.style.background="rgba(99,102,241,0.08)"; el.style.borderColor="rgba(99,102,241,0.2)" }}>
+                              {emailLoading && emailCandidateId === selected.id
+                                ? <span className="w-1.5 h-1.5 rounded-full bg-current animate-pulse" />
+                                : <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+                              }
+                              <span className="text-[9px] font-semibold leading-none">Email</span>
+                            </button>
+                            {/* Line button */}
+                            <button onClick={() => handleDraftLine(selected.id)}
+                              disabled={lineLoading && lineCandidateId === selected.id}
+                              title="Draft Line message"
+                              className="flex flex-col items-center justify-center gap-1.5 rounded-xl py-2.5 transition-all disabled:opacity-50"
+                              style={{ background: "rgba(0,185,0,0.08)", color: "#00B900", border: "1px solid rgba(0,185,0,0.2)" }}
+                              onMouseEnter={e => { const el = e.currentTarget; el.style.background="rgba(0,185,0,0.15)"; el.style.borderColor="rgba(0,185,0,0.4)" }}
+                              onMouseLeave={e => { const el = e.currentTarget; el.style.background="rgba(0,185,0,0.08)"; el.style.borderColor="rgba(0,185,0,0.2)" }}>
+                              {lineLoading && lineCandidateId === selected.id
+                                ? <span className="w-1.5 h-1.5 rounded-full bg-current animate-pulse" />
+                                : <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M19.365 9.863c.349 0 .63.285.63.631 0 .345-.281.63-.63.63H17.61v1.125h1.755c.349 0 .63.283.63.63 0 .344-.281.629-.63.629h-2.386c-.345 0-.627-.285-.627-.629V8.108c0-.345.282-.63.63-.63h2.386c.346 0 .627.285.627.63 0 .349-.281.63-.63.63H17.61v1.125h1.755zm-3.855 3.016c0 .27-.174.51-.432.596-.064.021-.133.031-.199.031-.211 0-.391-.09-.51-.25l-2.443-3.317v2.94c0 .344-.279.629-.631.629-.346 0-.626-.285-.626-.629V8.108c0-.27.173-.51.43-.595.06-.023.136-.033.194-.033.195 0 .375.104.495.254l2.462 3.33V8.108c0-.345.282-.63.63-.63.345 0 .63.285.63.63v4.771zm-5.741 0c0 .344-.282.629-.631.629-.345 0-.627-.285-.627-.629V8.108c0-.345.282-.63.63-.63.346 0 .628.285.628.63v4.771zm-2.466.629H4.917c-.345 0-.63-.285-.63-.629V8.108c0-.345.285-.63.63-.63.348 0 .63.285.63.63v4.141h1.756c.348 0 .629.283.629.63 0 .344-.281.629-.629.629M24 10.314C24 4.943 18.615.572 12 .572S0 4.943 0 10.314c0 4.811 4.27 8.842 10.035 9.608.391.082.923.258 1.058.59.12.301.079.766.038 1.08l-.164 1.02c-.045.301-.24 1.186 1.049.645 1.291-.539 6.916-4.078 9.436-6.975C23.176 14.393 24 12.458 24 10.314"/></svg>
+                              }
+                              <span className="text-[9px] font-semibold leading-none">Line</span>
                             </button>
                           </>
                         )}
                       </div>
-
+                      {/* Notes button — full width below icon buttons (non-interview) */}
+                      {!isInterview && (
+                        <button onClick={() => { setShowNotes(v => !v); setShowFeedback(false) }}
+                          className="w-full text-xs font-semibold rounded-xl py-2 transition-all"
+                          style={showNotes
+                            ? { background: "rgba(129,228,196,0.12)", color: "#81e4c4", border: "1px solid rgba(129,228,196,0.3)" }
+                            : { background: "rgba(255,255,255,0.03)", color: "#475569", border: "1px solid rgba(255,255,255,0.07)" }}
+                          onMouseEnter={e => { if (!showNotes) { e.currentTarget.style.color="#81e4c4"; e.currentTarget.style.borderColor="rgba(129,228,196,0.25)"; e.currentTarget.style.background="rgba(129,228,196,0.05)" }}}
+                          onMouseLeave={e => { if (!showNotes) { e.currentTarget.style.color="#475569"; e.currentTarget.style.borderColor="rgba(255,255,255,0.07)"; e.currentTarget.style.background="rgba(255,255,255,0.03)" }}}>
+                          Notes
+                        </button>
+                      )}
                       {/* Format CV row — Sell-in CV / Full CV buttons */}
                       {!isInterview && (selIsCV || selIsLI) && !(formatCVLoading && formatCVCandidateId === selected.id) && !formatCVData && (
                         <div className="flex gap-2">
@@ -1197,6 +1285,71 @@ ${(d.languages?.length||d.certifications?.length||d.competencies?.length)?`<div 
                                 </a>
                               </div>
                             </>
+                          )}
+                        </div>
+                      )}
+
+                      {/* Email draft (non-interview) */}
+                      {!isInterview && emailCandidateId === selected.id && (emailLoading || emailSubject || emailBody) && (
+                        <div className="rounded-xl overflow-hidden" style={{ border: "1px solid rgba(99,102,241,0.2)", background: "rgba(99,102,241,0.04)" }}>
+                          <div className="flex items-center justify-between px-3 py-2" style={{ borderBottom: "1px solid rgba(99,102,241,0.12)" }}>
+                            <span className="text-[9px] font-bold uppercase tracking-widest" style={{ color: "#818cf8" }}>Email Draft</span>
+                            <div className="flex items-center gap-2">
+                              {(emailSubject || emailBody) && (
+                                <button onClick={() => { navigator.clipboard.writeText(`Subject: ${emailSubject}\n\n${emailBody}`); setEmailCopied(true); setTimeout(() => setEmailCopied(false), 2000) }}
+                                  className="text-[10px] font-semibold transition-all" style={{ color: emailCopied ? "#4ade80" : "#818cf8" }}>
+                                  {emailCopied ? "✓ Copied!" : "Copy all"}
+                                </button>
+                              )}
+                              <button onClick={() => { setEmailCandidateId(null); setEmailSubject(""); setEmailBody("") }}
+                                className="text-[10px] text-[#475569] hover:text-[#94a3b8] transition-all leading-none">✕</button>
+                            </div>
+                          </div>
+                          {emailLoading ? (
+                            <div className="px-3 py-4 flex items-center gap-2">
+                              <span className="w-1.5 h-1.5 rounded-full animate-pulse" style={{ background: "#818cf8" }} />
+                              <span className="text-xs" style={{ color: "#818cf8" }}>Drafting…</span>
+                            </div>
+                          ) : (
+                            <>
+                              {emailSubject && (
+                                <div className="px-3 pt-2.5 pb-1.5" style={{ borderBottom: "1px solid rgba(99,102,241,0.08)" }}>
+                                  <span className="text-[9px] font-bold uppercase tracking-widest text-[#475569] mr-2">Subject</span>
+                                  <input value={emailSubject} onChange={e => setEmailSubject(e.target.value)}
+                                    className="text-xs text-[#cbd5e1] bg-transparent focus:outline-none w-full mt-0.5" />
+                                </div>
+                              )}
+                              <textarea value={emailBody} onChange={e => setEmailBody(e.target.value)}
+                                className="w-full text-xs text-[#94a3b8] p-3 leading-relaxed resize-none focus:outline-none bg-transparent" rows={8} />
+                            </>
+                          )}
+                        </div>
+                      )}
+
+                      {/* Line draft (non-interview) */}
+                      {!isInterview && lineCandidateId === selected.id && (lineLoading || lineDraft) && (
+                        <div className="rounded-xl overflow-hidden" style={{ border: "1px solid rgba(0,185,0,0.2)", background: "rgba(0,185,0,0.04)" }}>
+                          <div className="flex items-center justify-between px-3 py-2" style={{ borderBottom: "1px solid rgba(0,185,0,0.1)" }}>
+                            <span className="text-[9px] font-bold uppercase tracking-widest" style={{ color: "#00B900" }}>Line Draft</span>
+                            <div className="flex items-center gap-2">
+                              {lineDraft && (
+                                <button onClick={() => { navigator.clipboard.writeText(lineDraft); setLineCopied(true); setTimeout(() => setLineCopied(false), 2000) }}
+                                  className="text-[10px] font-semibold transition-all" style={{ color: lineCopied ? "#4ade80" : "#00B900" }}>
+                                  {lineCopied ? "✓ Copied!" : "Copy"}
+                                </button>
+                              )}
+                              <button onClick={() => { setLineCandidateId(null); setLineDraft("") }}
+                                className="text-[10px] text-[#475569] hover:text-[#94a3b8] transition-all leading-none">✕</button>
+                            </div>
+                          </div>
+                          {lineLoading ? (
+                            <div className="px-3 py-4 flex items-center gap-2">
+                              <span className="w-1.5 h-1.5 rounded-full animate-pulse" style={{ background: "#00B900" }} />
+                              <span className="text-xs" style={{ color: "#00B900" }}>Drafting…</span>
+                            </div>
+                          ) : (
+                            <textarea value={lineDraft} onChange={e => setLineDraft(e.target.value)}
+                              className="w-full text-xs text-[#94a3b8] p-3 leading-relaxed resize-none focus:outline-none bg-transparent" rows={5} />
                           )}
                         </div>
                       )}

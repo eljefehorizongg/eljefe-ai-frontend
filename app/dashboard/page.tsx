@@ -67,10 +67,10 @@ export default function Dashboard() {
 
   // AI chat
   const [chatInput, setChatInput] = useState("")
-  const [chatAnswer, setChatAnswer] = useState("")
+  const [chatMessages, setChatMessages] = useState<{ role: "user" | "assistant"; content: string }[]>([])
   const [chatLoading, setChatLoading] = useState(false)
-  const [chatError, setChatError] = useState("")
   const inputRef = useRef<HTMLInputElement>(null)
+  const chatEndRef = useRef<HTMLDivElement>(null)
 
   const [topCandidate, setTopCandidate] = useState<{ name: string; score: number; project: string } | null>(null)
   const [subscription, setSubscription] = useState<Subscription | null>(null)
@@ -168,15 +168,40 @@ export default function Dashboard() {
     router.push(`/project/${p.id}`)
   }
 
+  function renderChatText(text: string) {
+    return text.split(/(\*\*[^*]+\*\*)/).map((part, i) =>
+      part.startsWith("**") && part.endsWith("**")
+        ? <strong key={i} className="text-[#e2e8f0] font-semibold">{part.slice(2, -2)}</strong>
+        : <span key={i}>{part}</span>
+    )
+  }
+
+  function getSuggestions(question: string): string[] {
+    const q = question.toLowerCase()
+    if (q.includes("top") || q.includes("best") || q.includes("strongest") || q.includes("rank"))
+      return ["Who should I call first?", "Any red flags?", "Who's ready to present?"]
+    if (q.includes("gap") || q.includes("miss") || q.includes("weak") || q.includes("concern"))
+      return ["Which candidates come closest?", "Should I screen more?", "What should I look for?"]
+    if (q.includes("fit") || q.includes("match") || q.includes("suitable") || q.includes("right"))
+      return ["Tell me their gaps", "Compare the top two", "Who's closest to ready?"]
+    if (q.includes("call") || q.includes("contact") || q.includes("reach") || q.includes("outreach"))
+      return ["What should I say to them?", "Draft an InMail", "What's their background?"]
+    return ["Who should I prioritise?", "Any red flags to watch?", "What's my next move?"]
+  }
+
   async function handleChat(e: React.FormEvent) {
     e.preventDefault()
     if (!chatInput.trim() || chatLoading) return
-    setChatLoading(true); setChatAnswer(""); setChatError("")
+    const q = chatInput.trim()
+    setChatMessages(prev => [...prev, { role: "user", content: q }])
+    setChatInput("")
+    setChatLoading(true)
     try {
-      const { answer } = await chatWithAI(chatInput)
-      setChatAnswer(answer)
+      const { answer } = await chatWithAI(q)
+      setChatMessages(prev => [...prev, { role: "assistant", content: answer }])
+      setTimeout(() => chatEndRef.current?.scrollIntoView({ behavior: "smooth" }), 100)
     } catch {
-      setChatError("Couldn't reach El Jefe AI — make sure the API is running.")
+      setChatMessages(prev => [...prev, { role: "assistant", content: "Couldn't reach El Jefe AI — make sure the API is running." }])
     } finally {
       setChatLoading(false)
     }
@@ -349,56 +374,96 @@ export default function Dashboard() {
             )
           })()}
 
-          {/* AI Chat bar */}
-          <form onSubmit={handleChat} className="mb-3">
-            <div className={`flex items-center gap-3 bg-[#1a1a1a] border rounded-xl px-4 py-3.5 transition-all ${
-              chatLoading ? "border-[#81e4c4]/40" : "border-[#2a2a2a] focus-within:border-[#81e4c4]/60 focus-within:shadow-[0_0_20px_rgba(129,228,196,0.08)]"
-            }`}>
-              <input
-                ref={inputRef}
-                value={chatInput}
-                onChange={e => setChatInput(e.target.value)}
-                placeholder="Ask El Jefe about your candidates…"
-                className="flex-1 bg-transparent text-[#e2e8f0] text-sm placeholder:text-[#64748b] focus:outline-none"
-                disabled={chatLoading}
-              />
-              <button type="submit" disabled={!chatInput.trim() || chatLoading}
-                className="flex-shrink-0 w-7 h-7 rounded-lg bg-[#81e4c4] flex items-center justify-center transition hover:bg-[#6dd4b4] disabled:opacity-30 disabled:cursor-default">
-                <Send size={12} className="text-black" />
-              </button>
-            </div>
-          </form>
+          {/* AI Chat */}
+          <div className="mb-8">
+            {/* Message history */}
+            {chatMessages.length > 0 && (
+              <div className="mb-3 space-y-3 max-h-[420px] overflow-y-auto pr-1" style={{ scrollbarWidth: "thin", scrollbarColor: "#2a2a2a transparent" }}>
+                {chatMessages.map((msg, i) => (
+                  <div key={i} className={`flex gap-2.5 ${msg.role === "user" ? "justify-end" : "justify-start"}`}>
+                    {msg.role === "assistant" && (
+                      <div className="w-6 h-6 rounded-full flex-shrink-0 flex items-center justify-center mt-0.5" style={{ background: "rgba(129,228,196,0.12)", border: "1px solid rgba(129,228,196,0.2)" }}>
+                        <span className="text-[8px] font-bold text-[#81e4c4]">JF</span>
+                      </div>
+                    )}
+                    <div className={`max-w-[82%] rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed ${
+                      msg.role === "user"
+                        ? "bg-[#81e4c4]/10 border border-[#81e4c4]/20 text-[#e2e8f0] rounded-tr-sm"
+                        : "bg-[#161616] border border-[#2a2a2a] text-[#cbd5e1] rounded-tl-sm"
+                    }`}>
+                      <p className="whitespace-pre-wrap">{renderChatText(msg.content)}</p>
+                    </div>
+                  </div>
+                ))}
+                {chatLoading && (
+                  <div className="flex gap-2.5 justify-start">
+                    <div className="w-6 h-6 rounded-full flex-shrink-0 flex items-center justify-center" style={{ background: "rgba(129,228,196,0.12)", border: "1px solid rgba(129,228,196,0.2)" }}>
+                      <span className="text-[8px] font-bold text-[#81e4c4]">JF</span>
+                    </div>
+                    <div className="bg-[#161616] border border-[#2a2a2a] rounded-2xl rounded-tl-sm px-4 py-3 flex items-center gap-1.5">
+                      {[0,1,2].map(j => (
+                        <span key={j} className="w-1.5 h-1.5 rounded-full bg-[#81e4c4] animate-pulse" style={{ animationDelay: `${j * 0.15}s` }} />
+                      ))}
+                    </div>
+                  </div>
+                )}
+                {/* Suggestions after last assistant message */}
+                {!chatLoading && chatMessages.length > 0 && chatMessages[chatMessages.length - 1].role === "assistant" && (() => {
+                  const lastQ = [...chatMessages].reverse().find(m => m.role === "user")?.content || ""
+                  return (
+                    <div className="flex gap-2 flex-wrap pl-8">
+                      {getSuggestions(lastQ).map(s => (
+                        <button key={s} onClick={() => { setChatInput(s); inputRef.current?.focus() }}
+                          className="text-[11px] text-[#64748b] border border-[#2a2a2a] hover:border-[#81e4c4]/30 hover:text-[#81e4c4] px-2.5 py-1.5 rounded-full transition">
+                          {s}
+                        </button>
+                      ))}
+                    </div>
+                  )
+                })()}
+                <div ref={chatEndRef} />
+              </div>
+            )}
 
-          {/* Chat answer */}
-          {(chatLoading || chatAnswer || chatError) && (
-            <div className="mb-6 bg-[#111111] border border-[#2a2a2a] rounded-xl px-5 py-4">
-              {chatLoading && (
-                <div className="flex items-center gap-2 text-[#81e4c4] text-sm">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#81e4c4] animate-pulse" />
-                  Thinking…
-                </div>
-              )}
-              {chatAnswer && (
-                <p className="text-sm text-[#cbd5e1] leading-relaxed whitespace-pre-wrap">{chatAnswer}</p>
-              )}
-              {chatError && (
-                <p className="text-sm text-[#f87171]">{chatError}</p>
-              )}
-            </div>
-          )}
+            {/* Input bar */}
+            <form onSubmit={handleChat}>
+              <div className={`flex items-center gap-3 bg-[#1a1a1a] border rounded-xl px-4 py-3 transition-all ${
+                chatLoading ? "border-[#81e4c4]/40" : "border-[#2a2a2a] focus-within:border-[#81e4c4]/60 focus-within:shadow-[0_0_20px_rgba(129,228,196,0.08)]"
+              }`}>
+                <input
+                  ref={inputRef}
+                  value={chatInput}
+                  onChange={e => setChatInput(e.target.value)}
+                  placeholder={chatMessages.length === 0 ? "Ask El Jefe about your candidates…" : "Reply…"}
+                  className="flex-1 bg-transparent text-[#e2e8f0] text-sm placeholder:text-[#64748b] focus:outline-none"
+                  disabled={chatLoading}
+                />
+                <button type="submit" disabled={!chatInput.trim() || chatLoading}
+                  className="flex-shrink-0 w-7 h-7 rounded-lg bg-[#81e4c4] flex items-center justify-center transition hover:bg-[#6dd4b4] disabled:opacity-30 disabled:cursor-default">
+                  <Send size={12} className="text-black" />
+                </button>
+              </div>
+            </form>
 
-          {/* Quick chips */}
+            {/* Quick chips (only when no messages yet) */}
+            {chatMessages.length === 0 && (
+              <div className="flex items-center gap-2 mt-2 flex-wrap">
+                {["Who are my top candidates?", "Any gaps I should address?", "Best fintech fits?"].map(q => (
+                  <button key={q} onClick={() => { setChatInput(q); inputRef.current?.focus() }}
+                    className="text-xs text-[#64748b] border border-[#2a2a2a] hover:border-[#3a3a3a] hover:text-[#94a3b8] px-3 py-1.5 rounded-full transition">
+                    {q}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Quick chips row (New project button) */}
           <div className="flex items-center gap-3 mb-10 flex-wrap">
             <button onClick={() => setShowNew(true)}
               className="flex items-center gap-2 bg-[#81e4c4] hover:bg-[#6dd4b4] text-black text-xs font-semibold px-4 py-2 rounded-full transition">
               <Plus size={13} /> New project
             </button>
-            {["Who are my top candidates?", "Any gaps I should address?", "Best fintech fits?"].map(q => (
-              <button key={q} onClick={() => { setChatInput(q); inputRef.current?.focus() }}
-                className="text-xs text-[#64748b] border border-[#2a2a2a] hover:border-[#3a3a3a] hover:text-[#94a3b8] px-3 py-2 rounded-full transition">
-                {q}
-              </button>
-            ))}
           </div>
 
           {/* New project form */}
