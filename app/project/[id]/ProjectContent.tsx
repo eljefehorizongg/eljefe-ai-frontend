@@ -1062,7 +1062,12 @@ export default function ProjectContent() {
                             </div>
                           )}
                           {mmStatus === "error" && (
-                            <div className="px-3 py-2.5 text-xs text-red-400">{mmLog[mmLog.length - 1] || "Error running market scan"}</div>
+                            <div className="px-3 py-2.5 space-y-0.5">
+                              {mmLog.map((l, i) => (
+                                <div key={i} className={`text-xs ${i === mmLog.length - 1 ? "text-red-400" : "text-[#475569]"}`}>{l}</div>
+                              ))}
+                              {mmLog.length === 0 && <div className="text-xs text-red-400">Market scan failed — please try again</div>}
+                            </div>
                           )}
                           {mmStatus === "done" && mmResults.length === 0 && (
                             <div className="px-3 py-2.5 text-xs text-[#475569]">No direct employer postings found. Try again later.</div>
