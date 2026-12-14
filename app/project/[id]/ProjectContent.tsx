@@ -1348,8 +1348,19 @@ ${(d.languages?.length||d.certifications?.length||d.competencies?.length)?`<div 
                               <span className="text-xs" style={{ color: "#00B900" }}>Drafting…</span>
                             </div>
                           ) : (
-                            <textarea value={lineDraft} onChange={e => setLineDraft(e.target.value)}
-                              className="w-full text-xs text-[#94a3b8] p-3 leading-relaxed resize-none focus:outline-none bg-transparent" rows={5} />
+                            <>
+                              <textarea value={lineDraft} onChange={e => setLineDraft(e.target.value)}
+                                className="w-full text-xs text-[#94a3b8] p-3 leading-relaxed resize-none focus:outline-none bg-transparent" rows={5} />
+                              <div className="px-3 pb-3 flex justify-end" style={{ borderTop: "1px solid rgba(0,185,0,0.08)" }}>
+                                <a
+                                  href={`https://line.me/R/share?text=${encodeURIComponent(lineDraft)}`}
+                                  target="_blank" rel="noopener noreferrer"
+                                  className="text-[10px] font-semibold rounded-lg px-2.5 py-2 transition-all whitespace-nowrap"
+                                  style={{ background: "#00B900", color: "#fff" }}>
+                                  Share via Line ↗
+                                </a>
+                              </div>
+                            </>
                           )}
                         </div>
                       )}
