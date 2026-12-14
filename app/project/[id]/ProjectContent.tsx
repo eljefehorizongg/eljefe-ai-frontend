@@ -1032,7 +1032,7 @@ export default function ProjectContent() {
                                   setMmLog(s.log)
                                   if (s.status === "done") { clearInterval(poll); setMmStatus("done"); setMmResults(s.results) }
                                   else if (s.status === "error") { clearInterval(poll); setMmStatus("error") }
-                                } catch { clearInterval(poll); setMmStatus("error") }
+                                } catch { clearInterval(poll); setMmLog(l => [...l, "Connection lost — the server may have restarted. Please try again."]); setMmStatus("error") }
                               }, 5000)
                             } catch (e: unknown) {
                               setMmStatus("error")
