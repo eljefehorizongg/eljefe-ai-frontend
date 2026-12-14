@@ -180,11 +180,23 @@ export default function Dashboard() {
   }
 
   function renderChatText(text: string) {
-    return text.split(/(\*\*[^*]+\*\*)/).map((part, i) =>
-      part.startsWith("**") && part.endsWith("**")
-        ? <strong key={i} className="text-[#e2e8f0] font-semibold">{part.slice(2, -2)}</strong>
-        : <span key={i}>{part}</span>
-    )
+    return text.split("\n").map((line, i) => {
+      const isBullet = /^[-•]\s/.test(line)
+      const content = isBullet ? line.replace(/^[-•]\s/, "") : line
+      const parts = content.split(/(\*\*[^*]+\*\*)/).map((p, j) =>
+        p.startsWith("**") && p.endsWith("**")
+          ? <strong key={j} className="text-[#e2e8f0] font-semibold">{p.slice(2, -2)}</strong>
+          : <span key={j}>{p}</span>
+      )
+      if (isBullet) return (
+        <div key={i} className="flex gap-2 mt-1">
+          <span className="text-[#81e4c4] flex-shrink-0 mt-0.5">·</span>
+          <span>{parts}</span>
+        </div>
+      )
+      if (line.trim() === "" || line.trim() === "---") return <div key={i} className="h-2" />
+      return <div key={i}>{parts}</div>
+    })
   }
 
   function getSuggestions(question: string): string[] {
