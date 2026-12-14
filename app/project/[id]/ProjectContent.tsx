@@ -746,7 +746,10 @@ export default function ProjectContent() {
                   </div>
                   <div className="flex-1 min-w-0 pt-0.5">
                     <div className="flex items-center gap-2">
-                      <div className="text-[#e2e8f0] font-bold text-base tracking-tight leading-tight">{selected.name}</div>
+                      <a href={`/candidate/${selected.id}`}
+                        className="text-[#e2e8f0] font-bold text-base tracking-tight leading-tight hover:text-[#81e4c4] transition-colors">
+                        {selected.name}
+                      </a>
                       {selected.linkedin_url && (
                         <a href={selected.linkedin_url} target="_blank" rel="noopener noreferrer"
                           className="flex-shrink-0 text-[#0a66c2] hover:text-[#1a7fd1] transition-colors"
@@ -1170,11 +1173,26 @@ export default function ProjectContent() {
                                         ? <div className="flex items-center gap-2"><span className="w-1 h-1 rounded-full bg-[#81e4c4] animate-pulse" /><span className="text-[10px] text-[#475569]">Drafting…</span></div>
                                         : <>
                                             <p className="text-[10px] text-[#94a3b8] whitespace-pre-wrap leading-relaxed">{mmEmail}</p>
-                                            <button onClick={() => { navigator.clipboard.writeText(mmEmail); setMmEmailCopied(true); setTimeout(() => setMmEmailCopied(false), 2000) }}
-                                              className="mt-1.5 text-[10px] px-2 py-1 rounded-lg"
-                                              style={{ background: "rgba(129,228,196,0.08)", color: mmEmailCopied ? "#81e4c4" : "#64748b", border: "1px solid rgba(129,228,196,0.15)" }}>
-                                              {mmEmailCopied ? "Copied!" : "Copy"}
-                                            </button>
+                                            <div className="mt-1.5 flex gap-1.5">
+                                              <button onClick={() => { navigator.clipboard.writeText(mmEmail); setMmEmailCopied(true); setTimeout(() => setMmEmailCopied(false), 2000) }}
+                                                className="text-[10px] px-2 py-1 rounded-lg"
+                                                style={{ background: "rgba(129,228,196,0.08)", color: mmEmailCopied ? "#81e4c4" : "#64748b", border: "1px solid rgba(129,228,196,0.15)" }}>
+                                                {mmEmailCopied ? "Copied!" : "Copy"}
+                                              </button>
+                                              {(() => {
+                                                const j = mmResults[mmEmailIdx ?? 0]
+                                                const subj = encodeURIComponent(`${j?.role || "Opportunity"} at ${j?.company || ""}`)
+                                                const body = encodeURIComponent(mmEmail)
+                                                const to = encodeURIComponent(selected?.email || "")
+                                                return (
+                                                  <a href={`mailto:${to}?subject=${subj}&body=${body}`}
+                                                    className="text-[10px] px-2 py-1 rounded-lg"
+                                                    style={{ background: "rgba(129,228,196,0.08)", color: "#81e4c4", border: "1px solid rgba(129,228,196,0.15)", textDecoration: "none" }}>
+                                                    Send ↗
+                                                  </a>
+                                                )
+                                              })()}
+                                            </div>
                                           </>
                                       }
                                     </div>

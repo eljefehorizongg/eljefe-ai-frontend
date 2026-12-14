@@ -494,6 +494,34 @@ export interface MarketJob {
   source: string
 }
 
+export interface CandidateDetail {
+  id: string
+  name: string
+  email?: string | null
+  phone?: string | null
+  linkedin_url?: string | null
+  score?: number | null
+  grade?: string | null
+  cv_text?: string | null
+  assessment?: string | null
+  gap_note?: string | null
+  pipeline_stage?: string | null
+  interview_feedback?: string | null
+  notes?: string | null
+  market_map_results?: MarketJob[] | null
+  market_map_updated_at?: string | null
+  market_map_share_token?: string | null
+  created_at?: string
+  project_id?: string | null
+}
+
+export async function getCandidate(candidateId: string): Promise<CandidateDetail> {
+  const headers = await authHeaders()
+  const res = await fetch(`${API}/api/candidates/${candidateId}`, { headers })
+  if (!res.ok) throw new Error("Candidate not found")
+  return res.json()
+}
+
 export async function startMarketMap(candidateId: string, linkedinUrl?: string | null): Promise<{ job_id: string }> {
   const headers = await authHeaders()
   const res = await fetch(`${API}/api/candidates/${candidateId}/market-map`, {

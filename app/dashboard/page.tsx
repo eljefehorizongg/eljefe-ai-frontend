@@ -857,9 +857,19 @@ export default function Dashboard() {
                             {n.body && <p className="text-[11px] text-[#475569] mt-0.5 truncate">{n.body}</p>}
                             <div className="flex items-center justify-between mt-1">
                               <p className="text-[10px] text-[#2a2a2a]">{timeAgo}</p>
-                              {isMarketMap && (
-                                <span className="text-[10px] text-[#81e4c4]">View results →</span>
-                              )}
+                              <div className="flex items-center gap-2">
+                                {isMarketMap && (
+                                  <span className="text-[10px] text-[#81e4c4]">View results →</span>
+                                )}
+                                {n.type === "hm_interested" && n.candidate_id && (
+                                  <button
+                                    onClick={e => { e.stopPropagation(); setShowNotifDrawer(false); router.push(`/candidate/${n.candidate_id}`) }}
+                                    className="text-[10px] px-2 py-0.5 rounded-lg transition-colors"
+                                    style={{ background: "rgba(129,228,196,0.08)", color: "#81e4c4", border: "1px solid rgba(129,228,196,0.2)" }}>
+                                    🗺 Market map
+                                  </button>
+                                )}
+                              </div>
                             </div>
                           </div>
                         </div>
