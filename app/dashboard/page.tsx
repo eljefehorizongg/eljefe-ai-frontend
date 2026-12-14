@@ -3,8 +3,8 @@ import React, { useEffect, useState, useRef } from "react"
 import { useRouter } from "next/navigation"
 import Link from "next/link"
 import { supabase } from "@/lib/supabase"
-import { getProjects, createProject, getCredits, buyCredits, chatWithAI, getSubscription, createSubscription, getStats, suggestProjectMeta, getWhoToCall, WhoToCallData, CallTodayItem } from "@/lib/api"
-import { Plus, LogOut, FolderOpen, ArrowRight, Send, Home, Settings, ChevronUp, Zap, Users, BarChart2, HelpCircle, FileText, Shield, Inbox, RefreshCw, MessageCircle, Heart } from "lucide-react"
+import { getProjects, createProject, getCredits, buyCredits, chatWithAI, getSubscription, createSubscription, getStats, suggestProjectMeta, getWhoToCall, WhoToCallData, CallTodayItem, getNotifications, markNotificationsRead, AppNotification } from "@/lib/api"
+import { Plus, LogOut, FolderOpen, ArrowRight, Send, Home, Settings, ChevronUp, Zap, Users, BarChart2, HelpCircle, FileText, Shield, Inbox, RefreshCw, MessageCircle, Heart, Bell } from "lucide-react"
 
 interface Project { id: string; title: string; candidate_count: number; created_at: string; grade_counts?: { A: number; B: number; C: number } }
 interface Credits { credits: number; referral_code: string; subscription_plan?: string | null; subscription_status?: string | null }
@@ -81,6 +81,8 @@ export default function Dashboard() {
   const [whoToCall, setWhoToCall] = useState<WhoToCallData | null>(null)
   const [showPlansModal, setShowPlansModal] = useState(false)
   const [plansBannerDismissed, setPlansBannerDismissed] = useState(false)
+  const [notifications, setNotifications] = useState<AppNotification[]>([])
+  const [showNotifDrawer, setShowNotifDrawer] = useState(false)
 
   const [showReferral, setShowReferral] = useState(false)
   const [referralCopied, setReferralCopied] = useState(false)
@@ -113,12 +115,14 @@ export default function Dashboard() {
         getSubscription().catch(() => ({ subscription_plan: null, subscription_status: null })),
         getStats().catch(() => ({ top_candidate: null })),
         getWhoToCall().catch(() => ({ re_engage: [], follow_up: [], check_in: [] })),
-      ]).then(([p, c, s, st, wtc]) => {
+        getNotifications().catch(() => []),
+      ]).then(([p, c, s, st, wtc, notifs]) => {
         setProjects(p)
         setCredits(c)
         setSubscription(s)
         setTopCandidate(st.top_candidate)
         setWhoToCall(wtc)
+        setNotifications(notifs)
         setLoading(false)
         // Check if plans banner was dismissed recently
         const dismissed = localStorage.getItem("plansBannerDismissed")
@@ -243,6 +247,23 @@ export default function Dashboard() {
             <Inbox size={15} className="text-[#81e4c4]" />
             CV Inbox
           </Link>
+          <button onClick={() => {
+              setShowNotifDrawer(v => !v)
+              if (!showNotifDrawer) {
+                markNotificationsRead().then(() =>
+                  setNotifications(prev => prev.map(n => ({ ...n, is_read: true })))
+                )
+              }
+            }}
+            className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium text-[#64748b] hover:text-[#e2e8f0] hover:bg-[#1a1a1a] transition relative">
+            <Bell size={15} className="text-[#81e4c4]" />
+            Notifications
+            {notifications.filter(n => !n.is_read).length > 0 && (
+              <span className="ml-auto flex-shrink-0 min-w-[18px] h-[18px] rounded-full bg-[#ef4444] text-white text-[10px] font-bold flex items-center justify-center px-1">
+                {notifications.filter(n => !n.is_read).length}
+              </span>
+            )}
+          </button>
           <div className="pt-3 pb-1 px-3">
             <span className="text-[10px] font-bold uppercase tracking-widest text-[#475569]">Projects</span>
           </div>
@@ -770,6 +791,57 @@ export default function Dashboard() {
 
         </div>
       </main>
+
+      {/* ── Notification drawer ── */}
+      {showNotifDrawer && (
+        <>
+          <div className="fixed inset-0 z-30" onClick={() => setShowNotifDrawer(false)} />
+          <div className="fixed top-0 left-56 h-full w-80 z-40 bg-[#0d0d0d] border-r border-[#1a1a1a] flex flex-col shadow-2xl">
+            <div className="flex items-center justify-between px-5 py-4 border-b border-[#1a1a1a]">
+              <div className="flex items-center gap-2">
+                <Bell size={14} className="text-[#81e4c4]" />
+                <span className="text-sm font-semibold text-[#e2e8f0]">Notifications</span>
+              </div>
+              <button onClick={() => setShowNotifDrawer(false)} className="text-[#475569] hover:text-[#94a3b8] text-lg leading-none">✕</button>
+            </div>
+            <div className="flex-1 overflow-y-auto">
+              {notifications.length === 0 ? (
+                <div className="flex flex-col items-center justify-center h-full gap-3 text-[#475569] px-6 text-center">
+                  <Bell size={28} className="opacity-20" />
+                  <p className="text-sm">No notifications yet — HM decisions will appear here.</p>
+                </div>
+              ) : (
+                <div className="divide-y divide-[#1a1a1a]">
+                  {notifications.map(n => {
+                    const timeAgo = (() => {
+                      const mins = Math.floor((Date.now() - new Date(n.created_at).getTime()) / 60000)
+                      if (mins < 60) return `${mins}m ago`
+                      const hrs = Math.floor(mins / 60)
+                      if (hrs < 24) return `${hrs}h ago`
+                      return `${Math.floor(hrs / 24)}d ago`
+                    })()
+                    const typeColor = n.type === "hm_interested" ? "#22c55e" : n.type === "hm_rejected" ? "#ef4444" : "#f59e0b"
+                    return (
+                      <div key={n.id}
+                        onClick={() => { if (n.project_id) { setShowNotifDrawer(false); router.push(`/project/${n.project_id}`) } }}
+                        className={`px-5 py-4 cursor-pointer hover:bg-[#111111] transition ${!n.is_read ? "bg-[#111111]" : ""}`}>
+                        <div className="flex items-start gap-3">
+                          <div className="w-1.5 h-1.5 rounded-full mt-1.5 flex-shrink-0" style={{ background: n.is_read ? "transparent" : typeColor }} />
+                          <div className="flex-1 min-w-0">
+                            <p className="text-sm font-semibold text-[#e2e8f0] leading-snug">{n.title}</p>
+                            {n.body && <p className="text-[11px] text-[#475569] mt-0.5 truncate">{n.body}</p>}
+                            <p className="text-[10px] text-[#2a2a2a] mt-1">{timeAgo}</p>
+                          </div>
+                        </div>
+                      </div>
+                    )
+                  })}
+                </div>
+              )}
+            </div>
+          </div>
+        </>
+      )}
 
       {/* ── Plans upsell banner (contextual, dismissable) ── */}
       {!plansBannerDismissed && !subscription?.subscription_plan && credits && credits.credits < 150 && (

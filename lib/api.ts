@@ -456,6 +456,33 @@ export async function getShareComments(projectId: string): Promise<ShareComment[
   return res.json()
 }
 
+export interface AppNotification {
+  id: string
+  type: string
+  title: string
+  body: string | null
+  candidate_id: string | null
+  project_id: string | null
+  is_read: boolean
+  created_at: string
+}
+
+export async function getNotifications(): Promise<AppNotification[]> {
+  const headers = await authHeaders()
+  const res = await fetch(`${API}/api/notifications`, { headers })
+  if (!res.ok) return []
+  return res.json()
+}
+
+export async function markNotificationsRead(ids?: string[]): Promise<void> {
+  const headers = await authHeaders()
+  await fetch(`${API}/api/notifications/mark-read`, {
+    method: "POST",
+    headers: { ...headers, "Content-Type": "application/json" },
+    body: JSON.stringify(ids ? { ids } : {}),
+  })
+}
+
 export async function uploadBrandingImage(template_type: "cv_header_image" | "cv_footer_image", file: File): Promise<{ ok: boolean; size: number }> {
   const headers = await authHeaders()
   const form = new FormData()
