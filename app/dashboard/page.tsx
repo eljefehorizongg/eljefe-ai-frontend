@@ -832,17 +832,35 @@ export default function Dashboard() {
                       if (hrs < 24) return `${hrs}h ago`
                       return `${Math.floor(hrs / 24)}d ago`
                     })()
-                    const typeColor = n.type === "hm_interested" ? "#22c55e" : n.type === "hm_rejected" ? "#ef4444" : "#f59e0b"
+                    const isMarketMap = n.type === "market_map_complete"
+                    const typeColor = isMarketMap ? "#81e4c4"
+                      : n.type === "hm_interested" ? "#22c55e"
+                      : n.type === "hm_rejected" ? "#ef4444"
+                      : "#f59e0b"
+                    const shareToken = (n.payload as { share_token?: string } | null | undefined)?.share_token
                     return (
                       <div key={n.id}
-                        onClick={() => { if (n.project_id) { setShowNotifDrawer(false); router.push(`/project/${n.project_id}`) } }}
+                        onClick={() => {
+                          if (isMarketMap && shareToken) {
+                            setShowNotifDrawer(false)
+                            router.push(`/market-map/${shareToken}`)
+                          } else if (n.project_id) {
+                            setShowNotifDrawer(false)
+                            router.push(`/project/${n.project_id}`)
+                          }
+                        }}
                         className={`px-5 py-4 cursor-pointer hover:bg-[#111111] transition ${!n.is_read ? "bg-[#111111]" : ""}`}>
                         <div className="flex items-start gap-3">
                           <div className="w-1.5 h-1.5 rounded-full mt-1.5 flex-shrink-0" style={{ background: n.is_read ? "transparent" : typeColor }} />
                           <div className="flex-1 min-w-0">
                             <p className="text-sm font-semibold text-[#e2e8f0] leading-snug">{n.title}</p>
                             {n.body && <p className="text-[11px] text-[#475569] mt-0.5 truncate">{n.body}</p>}
-                            <p className="text-[10px] text-[#2a2a2a] mt-1">{timeAgo}</p>
+                            <div className="flex items-center justify-between mt-1">
+                              <p className="text-[10px] text-[#2a2a2a]">{timeAgo}</p>
+                              {isMarketMap && (
+                                <span className="text-[10px] text-[#81e4c4]">View results →</span>
+                              )}
+                            </div>
                           </div>
                         </div>
                       </div>
