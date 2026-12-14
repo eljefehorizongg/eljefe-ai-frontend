@@ -259,7 +259,7 @@ export default function Dashboard() {
             <Bell size={15} className="text-[#81e4c4]" />
             Notifications
             {notifications.filter(n => !n.is_read).length > 0 && (
-              <span className="ml-auto flex-shrink-0 min-w-[18px] h-[18px] rounded-full bg-[#ef4444] text-white text-[10px] font-bold flex items-center justify-center px-1">
+              <span className="ml-auto flex-shrink-0 min-w-[18px] h-[18px] rounded-full text-black text-[10px] font-bold flex items-center justify-center px-1 animate-pulse" style={{ background: "#81e4c4" }}>
                 {notifications.filter(n => !n.is_read).length}
               </span>
             )}
