@@ -195,13 +195,33 @@ export default function ProjectContent() {
   // Derived
   const gc: Record<string, number> = { A: 0, B: 0, C: 0 }
   const poolCounts = { screening: 0, contacted: 0, interview: 0, offer: 0 }
+  // Deduplicate by name per stage for accurate badge counts
+  const _countedNames: Record<string, Set<string>> = { screening: new Set(), contacted: new Set(), interview: new Set(), offer: new Set() }
   candidates.forEach(c => {
     const st = getStage(c)
-    if (st !== "placed") poolCounts[st as keyof typeof poolCounts]++
-    if (st === "screening" && c.grade in gc) gc[c.grade]++
+    if (st !== "placed") {
+      const key = (c.name || c.id).trim().toLowerCase()
+      const bucket = st as keyof typeof poolCounts
+      if (!_countedNames[bucket].has(key)) {
+        _countedNames[bucket].add(key)
+        poolCounts[bucket]++
+      }
+    }
+    if (getStage(c) === "screening" && c.grade in gc) gc[c.grade]++
   })
 
-  const poolCandidates = candidates.filter(c => getStage(c) === pool)
+  const poolCandidates = (() => {
+    const all = candidates.filter(c => getStage(c) === pool)
+    // Deduplicate by name within the same stage — keep highest score
+    const seen = new Map<string, typeof all[0]>()
+    for (const c of all) {
+      const key = (c.name || "").trim().toLowerCase()
+      if (!key) { seen.set(c.id, c); continue }
+      const existing = seen.get(key)
+      if (!existing || (c.score ?? 0) > (existing.score ?? 0)) seen.set(key, c)
+    }
+    return [...seen.values()]
+  })()
   const rawFiltered = pool === "screening" && gradeFilter !== "all"
     ? poolCandidates.filter(c => c.grade === gradeFilter)
     : poolCandidates
