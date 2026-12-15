@@ -33,6 +33,7 @@ export default function CandidateProfile({ id }: { id: string }) {
   const [mmDone, setMmDone] = useState(false)
 
   useEffect(() => {
+    if (!id || id === "undefined") { setError("No candidate ID."); setLoading(false); return }
     getCandidate(id)
       .then(c => {
         setCandidate(c)

@@ -746,10 +746,14 @@ export default function ProjectContent() {
                   </div>
                   <div className="flex-1 min-w-0 pt-0.5">
                     <div className="flex items-center gap-2">
-                      <a href={`/candidate/${selected.id}`}
-                        className="text-[#e2e8f0] font-bold text-base tracking-tight leading-tight hover:text-[#81e4c4] transition-colors">
-                        {selected.name}
-                      </a>
+                      {selected.id ? (
+                        <a href={`/candidate/${selected.id}`}
+                          className="text-[#e2e8f0] font-bold text-base tracking-tight leading-tight hover:text-[#81e4c4] transition-colors">
+                          {selected.name}
+                        </a>
+                      ) : (
+                        <span className="text-[#e2e8f0] font-bold text-base tracking-tight leading-tight">{selected.name}</span>
+                      )}
                       {selected.linkedin_url && (
                         <a href={selected.linkedin_url} target="_blank" rel="noopener noreferrer"
                           className="flex-shrink-0 text-[#0a66c2] hover:text-[#1a7fd1] transition-colors"
