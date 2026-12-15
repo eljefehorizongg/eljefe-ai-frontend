@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import { getCandidate, CandidateDetail, startMarketMap, pollMarketMap, MarketJob } from "@/lib/api"
-import { ArrowLeft, Mail, Phone, Linkedin, ExternalLink } from "lucide-react"
+import { ArrowLeft, Mail, Phone, ExternalLink } from "lucide-react"
 
 const STAGE_LABELS: Record<string, string> = {
   screening: "Screening",
@@ -121,7 +121,7 @@ export default function CandidateProfile({ id }: { id: string }) {
         )}
         {candidate.linkedin_url && (
           <a href={candidate.linkedin_url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 text-[11px] text-[#64748b] hover:text-[#81e4c4] transition-colors">
-            <Linkedin size={11} /> LinkedIn
+            <ExternalLink size={11} /> LinkedIn
           </a>
         )}
       </div>
