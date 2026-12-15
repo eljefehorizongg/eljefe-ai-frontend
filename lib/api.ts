@@ -518,7 +518,10 @@ export interface CandidateDetail {
 export async function getCandidate(candidateId: string): Promise<CandidateDetail> {
   const headers = await authHeaders()
   const res = await fetch(`${API}/api/candidates/${candidateId}`, { headers })
-  if (!res.ok) throw new Error("Candidate not found")
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}))
+    throw new Error((err as { error?: string }).error || `HTTP ${res.status}`)
+  }
   return res.json()
 }
 
