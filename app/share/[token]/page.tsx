@@ -1,8 +1,6 @@
 import { Suspense } from "react"
 import SharePageContent from "./SharePageContent"
 
-export const instant = false
-
 export default async function Page({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params
   return (
