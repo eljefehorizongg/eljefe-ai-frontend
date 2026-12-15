@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import { getCandidate, CandidateDetail, startMarketMap, pollMarketMap, MarketJob } from "@/lib/api"
-import { ArrowLeft, Briefcase, MapPin, Mail, Phone, Linkedin, ExternalLink } from "lucide-react"
+import { ArrowLeft, Mail, Phone, Linkedin, ExternalLink } from "lucide-react"
 
 const STAGE_LABELS: Record<string, string> = {
   screening: "Screening",
