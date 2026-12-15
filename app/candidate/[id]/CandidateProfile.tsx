@@ -3,8 +3,9 @@ import { useEffect, useState, useRef, Fragment } from "react"
 import { useRouter } from "next/navigation"
 import {
   getCandidate, CandidateDetail, startMarketMap, pollMarketMap, MarketJob,
-  updateCandidateName, updateCandidateContactInfo, updateCandidateNotes,
+  updateCandidateName, updateCandidateContactInfo,
   getCrossProjects, CrossProject, generatePitch,
+  appendCandidateNote, parseNotes, NoteEntry,
 } from "@/lib/api"
 import { ArrowLeft, Mail, Phone, ExternalLink, FileText, X, Pencil, Check, Briefcase, Zap } from "lucide-react"
 
@@ -187,9 +188,9 @@ export default function CandidateProfile({ id }: { id: string }) {
   const [error, setError]               = useState("")
   const [tab, setTab]                   = useState<"overview"|"market">("overview")
   const [cvOpen, setCvOpen]             = useState(false)
-  const [editingNotes, setEditingNotes] = useState(false)
-  const [notesDraft, setNotesDraft]     = useState("")
-  const [notesSaving, setNotesSaving]   = useState(false)
+  const [noteEntries, setNoteEntries]   = useState<NoteEntry[]>([])
+  const [newNote, setNewNote]           = useState("")
+  const [noteSaving, setNoteSaving]     = useState(false)
   const [mmRunning, setMmRunning]       = useState(false)
   const [mmLog, setMmLog]               = useState<string[]>([])
   const [mmResults, setMmResults]       = useState<MarketJob[]>([])
@@ -203,7 +204,7 @@ export default function CandidateProfile({ id }: { id: string }) {
     }
     getCandidate(id).then(c => {
       setCandidate(c)
-      setNotesDraft(c.notes || "")
+      setNoteEntries(parseNotes(c.notes))
       setPitchBullets(Array.isArray(c.pitch_bullets) ? c.pitch_bullets : [])
       if (c.market_map_results?.length) { setMmResults(c.market_map_results); setMmDone(true) }
     }).catch((e: Error) => setError(e.message)).finally(() => setLoading(false))
@@ -219,14 +220,14 @@ export default function CandidateProfile({ id }: { id: string }) {
     } catch { /* silent */ } finally { setGenPitch(false) }
   }
 
-  const saveNotes = async () => {
-    if (!candidate) return
-    setNotesSaving(true)
+  const submitNote = async () => {
+    if (!newNote.trim()) return
+    setNoteSaving(true)
     try {
-      await updateCandidateNotes(id, notesDraft)
-      setCandidate(c => c ? { ...c, notes: notesDraft } : c)
-      setEditingNotes(false)
-    } finally { setNotesSaving(false) }
+      const entries = await appendCandidateNote(id, newNote.trim())
+      setNoteEntries(entries)
+      setNewNote("")
+    } catch { /* silent */ } finally { setNoteSaving(false) }
   }
 
   const runMarketMap = async () => {
@@ -432,40 +433,52 @@ export default function CandidateProfile({ id }: { id: string }) {
 
             {/* Row 3: Notes full width */}
             <Card className="p-4 col-span-2">
-              <div className="flex items-center justify-between mb-3">
-                <Label>Notes</Label>
-                {!editingNotes && (
-                  <button onClick={() => setEditingNotes(true)}
-                    className="flex items-center gap-1 text-[10px] transition-colors hover:opacity-80"
-                    style={{ color: C.lo }}>
-                    <Pencil size={9} /> Edit
-                  </button>
-                )}
-              </div>
-              {editingNotes ? (
-                <div className="space-y-2">
-                  <textarea value={notesDraft} onChange={e => setNotesDraft(e.target.value)}
-                    rows={4} placeholder="Add notes…"
-                    className="w-full text-[13px] leading-relaxed bg-transparent outline-none resize-none rounded-lg p-3"
-                    style={{ color: C.hi, border: `1px solid ${C.borderUp}`, background: C.bg }} />
-                  <div className="flex gap-2">
-                    <button onClick={saveNotes} disabled={notesSaving}
-                      className="text-[11px] px-3 py-1.5 rounded-lg font-semibold transition-all hover:opacity-80"
-                      style={{ background: C.tealDim, color: C.teal, border: `1px solid ${C.tealBd}` }}>
-                      {notesSaving ? "Saving…" : "Save"}
-                    </button>
-                    <button onClick={() => { setNotesDraft(candidate.notes||""); setEditingNotes(false) }}
-                      className="text-[11px] px-3 py-1.5 rounded-lg transition-all hover:opacity-70"
-                      style={{ color: C.lo }}>Cancel</button>
-                  </div>
+              <Label>Notes</Label>
+
+              {/* Feed of existing notes — newest first */}
+              {noteEntries.length > 0 && (
+                <div className="mb-4 space-y-0">
+                  {[...noteEntries].reverse().map((entry, i) => {
+                    const dt = entry.created_at ? new Date(entry.created_at) : null
+                    const dateStr = dt ? dt.toLocaleDateString("en-GB", { day:"numeric", month:"short", year:"numeric" }) : ""
+                    const timeStr = dt ? dt.toLocaleTimeString("en-GB", { hour:"2-digit", minute:"2-digit" }) : ""
+                    return (
+                      <div key={i} className={i < noteEntries.length - 1 ? "pb-3 mb-3" : ""}
+                        style={{ borderBottom: i < noteEntries.length - 1 ? `1px solid ${C.border}` : "none" }}>
+                        {dateStr && (
+                          <p className="text-[10px] font-semibold mb-1" style={{ color: C.lo }}>
+                            {dateStr} · {timeStr}
+                          </p>
+                        )}
+                        <p className="text-[13px] leading-relaxed whitespace-pre-wrap" style={{ color: C.hi }}>
+                          {entry.text}
+                        </p>
+                      </div>
+                    )
+                  })}
                 </div>
-              ) : (
-                <p className="text-[13px] leading-relaxed whitespace-pre-wrap cursor-pointer"
-                  style={{ color: candidate.notes ? C.mid : C.mute }}
-                  onClick={() => setEditingNotes(true)}>
-                  {candidate.notes || "No notes yet — click to add"}
-                </p>
               )}
+
+              {/* Add new note */}
+              <div className="rounded-lg overflow-hidden" style={{ border: `1px solid ${C.borderUp}` }}>
+                <textarea
+                  value={newNote}
+                  onChange={e => setNewNote(e.target.value)}
+                  onKeyDown={e => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) submitNote() }}
+                  rows={3}
+                  placeholder={noteEntries.length ? "Add another note…" : "Add a note…"}
+                  className="w-full text-[13px] leading-relaxed bg-transparent outline-none resize-none p-3"
+                  style={{ color: C.hi, background: C.bg }} />
+                <div className="flex items-center justify-between px-3 py-2"
+                  style={{ borderTop: `1px solid ${C.border}`, background: C.surface }}>
+                  <span className="text-[10px]" style={{ color: C.mute }}>⌘ + Enter to save</span>
+                  <button onClick={submitNote} disabled={noteSaving || !newNote.trim()}
+                    className="text-[11px] px-3 py-1 rounded-lg font-semibold transition-all hover:opacity-80 disabled:opacity-30"
+                    style={{ background: C.tealDim, color: C.teal, border: `1px solid ${C.tealBd}` }}>
+                    {noteSaving ? "Saving…" : "Add note"}
+                  </button>
+                </div>
+              </div>
             </Card>
 
           </div>

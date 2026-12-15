@@ -544,6 +544,34 @@ export async function getCrossProjects(candidateId: string): Promise<CrossProjec
   return res.json()
 }
 
+export interface NoteEntry {
+  text: string
+  created_at: string
+}
+
+export function parseNotes(raw: string | null | undefined): NoteEntry[] {
+  if (!raw) return []
+  try {
+    const parsed = JSON.parse(raw)
+    if (Array.isArray(parsed)) return parsed as NoteEntry[]
+    return raw.trim() ? [{ text: raw, created_at: "" }] : []
+  } catch {
+    return raw.trim() ? [{ text: raw, created_at: "" }] : []
+  }
+}
+
+export async function appendCandidateNote(candidateId: string, text: string): Promise<NoteEntry[]> {
+  const headers = await authHeaders()
+  const res = await fetch(`${API}/api/candidates/${candidateId}/notes/entry`, {
+    method: "POST",
+    headers: { ...headers, "Content-Type": "application/json" },
+    body: JSON.stringify({ text }),
+  })
+  if (!res.ok) throw new Error("Failed to save note")
+  const data = await res.json()
+  return data.entries || []
+}
+
 export async function generatePitch(candidateId: string, cvText: string): Promise<string[]> {
   const headers = await authHeaders()
   const res = await fetch(`${API}/api/candidates/${candidateId}/pitch`, {
