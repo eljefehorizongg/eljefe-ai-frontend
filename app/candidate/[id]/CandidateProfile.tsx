@@ -209,7 +209,7 @@ export default function CandidateProfile({ id }: { id: string }) {
   const handleGenPitch = async () => {
     setGenPitch(true)
     try {
-      const bullets = await generatePitch(id)
+      const bullets = await generatePitch(id, candidate?.cv_text || "")
       setPitchBullets(bullets)
       setCandidate(c => c ? { ...c, pitch_bullets: bullets } : c)
     } catch { /* silent */ } finally { setGenPitch(false) }
