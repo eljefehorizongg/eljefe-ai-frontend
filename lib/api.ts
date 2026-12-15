@@ -544,6 +544,14 @@ export async function getCrossProjects(candidateId: string): Promise<CrossProjec
   return res.json()
 }
 
+export async function generatePitch(candidateId: string): Promise<string[]> {
+  const headers = await authHeaders()
+  const res = await fetch(`${API}/api/candidates/${candidateId}/pitch`, { method: "POST", headers })
+  if (!res.ok) throw new Error("Failed to generate pitch")
+  const data = await res.json()
+  return data.bullets || []
+}
+
 export async function getCandidate(candidateId: string): Promise<CandidateDetail> {
   const headers = await authHeaders()
   const res = await fetch(`${API}/api/candidates/${candidateId}`, { headers })
