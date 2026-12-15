@@ -191,6 +191,7 @@ export default function CandidateProfile({ id }: { id: string }) {
   const [noteEntries, setNoteEntries]   = useState<NoteEntry[]>([])
   const [newNote, setNewNote]           = useState("")
   const [noteSaving, setNoteSaving]     = useState(false)
+  const [noteError, setNoteError]       = useState("")
   const [mmRunning, setMmRunning]       = useState(false)
   const [mmLog, setMmLog]               = useState<string[]>([])
   const [mmResults, setMmResults]       = useState<MarketJob[]>([])
@@ -223,11 +224,14 @@ export default function CandidateProfile({ id }: { id: string }) {
   const submitNote = async () => {
     if (!newNote.trim()) return
     setNoteSaving(true)
+    setNoteError("")
     try {
       const entries = await appendCandidateNote(id, newNote.trim())
       setNoteEntries(entries)
       setNewNote("")
-    } catch { /* silent */ } finally { setNoteSaving(false) }
+    } catch (err: unknown) {
+      setNoteError(err instanceof Error ? err.message : "Failed to save note")
+    } finally { setNoteSaving(false) }
   }
 
   const runMarketMap = async () => {
@@ -471,7 +475,9 @@ export default function CandidateProfile({ id }: { id: string }) {
                   style={{ color: C.hi, background: C.bg }} />
                 <div className="flex items-center justify-between px-3 py-2"
                   style={{ borderTop: `1px solid ${C.border}`, background: C.surface }}>
-                  <span className="text-[10px]" style={{ color: C.mute }}>⌘ + Enter to save</span>
+                  <span className="text-[10px]" style={{ color: noteError ? C.red : C.mute }}>
+                    {noteError || "⌘ + Enter to save"}
+                  </span>
                   <button onClick={submitNote} disabled={noteSaving || !newNote.trim()}
                     className="text-[11px] px-3 py-1 rounded-lg font-semibold transition-all hover:opacity-80 disabled:opacity-30"
                     style={{ background: C.tealDim, color: C.teal, border: `1px solid ${C.tealBd}` }}>
