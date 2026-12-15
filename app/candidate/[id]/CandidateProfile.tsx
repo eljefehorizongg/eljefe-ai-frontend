@@ -278,8 +278,7 @@ export default function CandidateProfile({ id }: { id: string }) {
           </div>
           <div className="min-w-0">
             <EditableField value={candidate.name} placeholder="Candidate name"
-              className="text-[16px] font-semibold"
-              style={{ color: C.white } as React.CSSProperties}
+              className="text-[16px] font-semibold text-white"
               onSave={async v => { await updateCandidateName(id, v); setCandidate(c => c ? {...c, name:v} : c) }}
             />
           </div>
