@@ -96,23 +96,27 @@ function ScoreRing({ score }: { score: number }) {
 function PipelineStepper({ stage }: { stage: string }) {
   const idx = STAGES.indexOf(stage?.toLowerCase())
   return (
-    <div className="flex items-start w-full">
-      {STAGES.map((s, i) => (
-        <Fragment key={s}>
-          <div className="flex flex-col items-center gap-1" style={{ minWidth: 0 }}>
-            <div className="w-2 h-2 rounded-full flex-shrink-0 transition-colors"
-              style={{ background: i <= idx ? C.teal : C.border,
-                boxShadow: i === idx ? `0 0 6px ${C.teal}` : "none" }} />
-            <span className="text-[9px] font-medium text-center leading-tight"
-              style={{ color: i === idx ? C.teal : C.lo }}>
+    <div className="flex w-full" style={{ gap: 2 }}>
+      {STAGES.map((s, i) => {
+        const isActive = i === idx
+        const isPast   = i < idx
+        const arrow    = "12px"
+        const clipPath = i === 0
+          ? `polygon(0 0, calc(100% - ${arrow}) 0, 100% 50%, calc(100% - ${arrow}) 100%, 0 100%)`
+          : `polygon(0 0, calc(100% - ${arrow}) 0, 100% 50%, calc(100% - ${arrow}) 100%, 0 100%, ${arrow} 50%)`
+        const bg    = isActive ? C.teal : isPast ? "#0d2e22" : C.surface
+        const color = isActive ? "#0a0a0a" : isPast ? C.teal : C.lo
+        const border = isActive ? "none" : `1px solid ${isPast ? C.tealBd : C.border}`
+        return (
+          <div key={s} className="flex-1 flex items-center justify-center transition-all"
+            style={{ clipPath, background: bg, border, height: 32, minWidth: 0 }}>
+            <span className="text-[10px] font-bold tracking-wide capitalize truncate px-2"
+              style={{ color }}>
               {STAGE_LABEL[s]}
             </span>
           </div>
-          {i < STAGES.length - 1 && (
-            <div className="flex-1 h-px mt-1 mx-1" style={{ background: i < idx ? C.teal : C.border }} />
-          )}
-        </Fragment>
-      ))}
+        )
+      })}
     </div>
   )
 }
