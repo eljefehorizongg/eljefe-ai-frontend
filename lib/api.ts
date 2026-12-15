@@ -518,6 +518,7 @@ export interface CandidateDetail {
   pipeline_stage?: string | null
   interview_feedback?: string | null
   notes?: string | null
+  candidate_notes?: string | null
   market_map_results?: MarketJob[] | null
   market_map_updated_at?: string | null
   market_map_share_token?: string | null

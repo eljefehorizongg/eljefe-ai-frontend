@@ -205,7 +205,7 @@ export default function CandidateProfile({ id }: { id: string }) {
     }
     getCandidate(id).then(c => {
       setCandidate(c)
-      setNoteEntries(parseNotes(c.notes))
+      setNoteEntries(parseNotes(c.candidate_notes ?? c.notes))
       setPitchBullets(Array.isArray(c.pitch_bullets) ? c.pitch_bullets : [])
       if (c.market_map_results?.length) { setMmResults(c.market_map_results); setMmDone(true) }
     }).catch((e: Error) => setError(e.message)).finally(() => setLoading(false))
