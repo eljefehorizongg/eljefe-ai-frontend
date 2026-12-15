@@ -861,7 +861,7 @@ export default function Dashboard() {
                                 {isMarketMap && (
                                   <span className="text-[10px] text-[#81e4c4]">View results →</span>
                                 )}
-                                {n.type === "hm_interested" && n.candidate_id && (
+                                {n.type === "hm_interested" && n.candidate_id && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(n.candidate_id) && (
                                   <button
                                     onClick={e => { e.stopPropagation(); setShowNotifDrawer(false); router.push(`/candidate/${n.candidate_id}`) }}
                                     className="text-[10px] px-2 py-0.5 rounded-lg transition-colors"

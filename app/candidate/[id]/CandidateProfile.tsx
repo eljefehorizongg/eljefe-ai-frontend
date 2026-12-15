@@ -33,7 +33,8 @@ export default function CandidateProfile({ id }: { id: string }) {
   const [mmDone, setMmDone] = useState(false)
 
   useEffect(() => {
-    if (!id || id === "undefined") { setError("No candidate ID."); setLoading(false); return }
+    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id || "")
+    if (!isUuid) { setError(`Invalid candidate ID: "${id}". Please go back and try again.`); setLoading(false); return }
     getCandidate(id)
       .then(c => {
         setCandidate(c)

@@ -746,7 +746,7 @@ export default function ProjectContent() {
                   </div>
                   <div className="flex-1 min-w-0 pt-0.5">
                     <div className="flex items-center gap-2">
-                      {selected.id ? (
+                      {selected.id && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(selected.id) ? (
                         <a href={`/candidate/${selected.id}`}
                           className="text-[#e2e8f0] font-bold text-base tracking-tight leading-tight hover:text-[#81e4c4] transition-colors">
                           {selected.name}
