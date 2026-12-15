@@ -42,7 +42,7 @@ export default function CandidateProfile({ id }: { id: string }) {
           setTab("market")
         }
       })
-      .catch(() => setError("Could not load candidate."))
+      .catch((e: Error) => setError(e.message || "Could not load candidate."))
       .finally(() => setLoading(false))
   }, [id])
 
