@@ -160,6 +160,16 @@ export async function updateCandidateNotes(candidateId: string, notes: string) {
   return res.json()
 }
 
+export async function updateCandidateName(candidateId: string, name: string) {
+  const headers = await authHeaders()
+  const res = await fetch(`${API}/api/candidates/${candidateId}/name`, {
+    method: "PATCH", headers: { ...headers, "Content-Type": "application/json" },
+    body: JSON.stringify({ name }),
+  })
+  if (!res.ok) throw new Error("Failed to update name")
+  return res.json()
+}
+
 export async function updateCandidateContactInfo(candidateId: string, email: string | null, phone: string | null) {
   const headers = await authHeaders()
   const res = await fetch(`${API}/api/candidates/${candidateId}/contact-info`, {
@@ -511,6 +521,8 @@ export interface CandidateDetail {
   market_map_results?: MarketJob[] | null
   market_map_updated_at?: string | null
   market_map_share_token?: string | null
+  last_activity_at?: string | null
+  last_activity_label?: string | null
   created_at?: string
   project_id?: string | null
 }
