@@ -4,13 +4,22 @@ import { useRouter } from "next/navigation"
 import {
   getCandidate, CandidateDetail, startMarketMap, pollMarketMap, MarketJob,
   updateCandidateName, updateCandidateContactInfo, updateCandidateNotes,
+  getCrossProjects, CrossProject,
 } from "@/lib/api"
-import { ArrowLeft, Mail, Phone, ExternalLink, FileText, X, Pencil, Check } from "lucide-react"
+import { ArrowLeft, Mail, Phone, ExternalLink, FileText, X, Pencil, Check, Briefcase } from "lucide-react"
 
-const GRADE_COLORS: Record<string, string> = {
-  A: "#81e4c4",
-  B: "#f59e0b",
-  C: "#f87171",
+const GRADE_COLORS: Record<string, { bg: string; text: string; border: string }> = {
+  A: { bg: "#0d2e22", text: "#81e4c4", border: "#1a5c40" },
+  B: { bg: "#2d2200", text: "#f59e0b", border: "#5c4400" },
+  C: { bg: "#2d0a0a", text: "#f87171", border: "#5c1515" },
+}
+
+const STAGE_COLORS: Record<string, { bg: string; text: string }> = {
+  screening:  { bg: "#1a2535", text: "#7dd3fc" },
+  contacted:  { bg: "#1a2535", text: "#a5b4fc" },
+  interview:  { bg: "#2d2200", text: "#fcd34d" },
+  offer:      { bg: "#1a2d1a", text: "#86efac" },
+  placed:     { bg: "#0d2e22", text: "#81e4c4" },
 }
 
 function timeAgo(iso: string | null | undefined): string | null {
@@ -28,18 +37,22 @@ function timeAgo(iso: string | null | undefined): string | null {
 
 function scrubPII(text: string): string {
   return text
-    // DOB lines (label + value)
     .replace(/(date\s*of\s*birth|d\.?o\.?b\.?|birth\s*date|born\s*(on)?)\s*:?\s*[\d/\-\.\s,A-Za-z]{0,30}/gi, "[DOB REDACTED]")
-    // South African ID numbers (13 consecutive digits)
     .replace(/\b\d{13}\b/g, "[ID REDACTED]")
-    // Passport references
     .replace(/(passport\s*(no\.?|num(?:ber)?|#)?)\s*:?\s*[A-Z]{1,2}\d{5,9}/gi, "[PASSPORT REDACTED]")
-    // Australian TFN
     .replace(/(tax\s*file\s*(no\.?|num(?:ber)?)?|tfn)\s*:?\s*[\d\s]{9,11}/gi, "[TFN REDACTED]")
-    // Address labels with value
     .replace(/(home\s*address|residential\s*address|physical\s*address|postal\s*address|address)\s*:?\s*[^\n]+/gi, "[ADDRESS REDACTED]")
-    // Street addresses (number + street name + type)
     .replace(/\b\d{1,4}[A-Za-z]?\s+[A-Z][a-z]+(\s+[A-Z][a-z]+)?\s+(Street|St|Road|Rd|Avenue|Ave|Drive|Dr|Lane|Ln|Place|Pl|Court|Ct|Crescent|Cres|Boulevard|Blvd|Way|Close|Cl|Circuit|Cct)\b[^\n]*/g, "[ADDRESS REDACTED]")
+}
+
+function StagePill({ stage }: { stage: string }) {
+  const s = STAGE_COLORS[stage?.toLowerCase()] || { bg: "#1e293b", text: "#94a3b8" }
+  return (
+    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full capitalize"
+      style={{ background: s.bg, color: s.text }}>
+      {stage || "screening"}
+    </span>
+  )
 }
 
 function EditableField({
@@ -51,6 +64,7 @@ function EditableField({
   const inputRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => { if (editing) inputRef.current?.focus() }, [editing])
+  useEffect(() => { setDraft(value) }, [value])
 
   const save = async () => {
     if (draft.trim() === value) { setEditing(false); return }
@@ -60,37 +74,53 @@ function EditableField({
 
   if (editing) {
     return (
-      <span className="flex items-center gap-1">
+      <span className="inline-flex items-center gap-1.5">
         <input ref={inputRef} value={draft} onChange={e => setDraft(e.target.value)}
           onKeyDown={e => { if (e.key === "Enter") save(); if (e.key === "Escape") { setDraft(value); setEditing(false) } }}
-          className={`bg-transparent border-b border-[#81e4c4] outline-none ${className}`} />
-        <button onClick={save} disabled={saving} className="text-[#81e4c4] hover:opacity-80"><Check size={12} /></button>
-        <button onClick={() => { setDraft(value); setEditing(false) }} className="text-[#475569] hover:opacity-80"><X size={12} /></button>
+          className={`bg-transparent border-b border-[#81e4c4]/50 outline-none ${className}`} />
+        <button onClick={save} disabled={saving} className="text-[#81e4c4]/70 hover:text-[#81e4c4]"><Check size={12} /></button>
+        <button onClick={() => { setDraft(value); setEditing(false) }} className="text-[#475569] hover:text-[#64748b]"><X size={12} /></button>
       </span>
     )
   }
   return (
-    <span className="group flex items-center gap-1 cursor-pointer" onClick={() => setEditing(true)}>
-      <span className={className}>{value || <span className="opacity-40">{placeholder}</span>}</span>
-      <Pencil size={10} className="opacity-0 group-hover:opacity-40 text-[#81e4c4] flex-shrink-0 transition-opacity" />
+    <span className="group inline-flex items-center gap-1.5 cursor-pointer" onClick={() => setEditing(true)}>
+      <span className={className}>{value || <span className="opacity-30 italic">{placeholder}</span>}</span>
+      <Pencil size={10} className="opacity-0 group-hover:opacity-30 text-[#81e4c4] flex-shrink-0 transition-opacity" />
     </span>
+  )
+}
+
+function Card({ children, className = "" }: { children: React.ReactNode; className?: string }) {
+  return (
+    <div className={`rounded-xl p-4 ${className}`}
+      style={{ background: "#161616", border: "1px solid #232323" }}>
+      {children}
+    </div>
+  )
+}
+
+function SectionLabel({ children }: { children: React.ReactNode }) {
+  return (
+    <p className="text-[10px] font-bold tracking-widest uppercase mb-2.5" style={{ color: "#81e4c4" }}>
+      {children}
+    </p>
   )
 }
 
 export default function CandidateProfile({ id }: { id: string }) {
   const router = useRouter()
   const [candidate, setCandidate] = useState<CandidateDetail | null>(null)
+  const [crossProjects, setCrossProjects] = useState<CrossProject[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState("")
   const [tab, setTab] = useState<"overview" | "market">("overview")
   const [cvOpen, setCvOpen] = useState(false)
 
-  // Notes edit state
   const [editingNotes, setEditingNotes] = useState(false)
   const [notesDraft, setNotesDraft] = useState("")
   const [notesSaving, setNotesSaving] = useState(false)
 
-  // Market map state
   const [mmRunning, setMmRunning] = useState(false)
   const [mmLog, setMmLog] = useState<string[]>([])
   const [mmResults, setMmResults] = useState<MarketJob[]>([])
@@ -98,7 +128,7 @@ export default function CandidateProfile({ id }: { id: string }) {
 
   useEffect(() => {
     const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id || "")
-    if (!isUuid) { setError(`Invalid candidate ID: "${id}". Please go back and try again.`); setLoading(false); return }
+    if (!isUuid) { setError(`Invalid candidate ID.`); setLoading(false); return }
     getCandidate(id)
       .then(c => {
         setCandidate(c)
@@ -106,11 +136,11 @@ export default function CandidateProfile({ id }: { id: string }) {
         if (c.market_map_results?.length) {
           setMmResults(c.market_map_results)
           setMmDone(true)
-          setTab("market")
         }
       })
       .catch((e: Error) => setError(e.message || "Could not load candidate."))
       .finally(() => setLoading(false))
+    getCrossProjects(id).then(setCrossProjects).catch(() => {})
   }, [id])
 
   const runMarketMap = async () => {
@@ -150,115 +180,117 @@ export default function CandidateProfile({ id }: { id: string }) {
   }
 
   if (loading) return (
-    <div className="min-h-screen bg-[#111111] flex items-center justify-center">
+    <div className="min-h-screen flex items-center justify-center" style={{ background: "#0e0e0e" }}>
       <span className="w-1.5 h-1.5 rounded-full bg-[#81e4c4] animate-pulse" />
     </div>
   )
 
   if (error || !candidate) return (
-    <div className="min-h-screen bg-[#111111] flex flex-col items-center justify-center gap-3">
-      <p className="text-sm text-[#475569]">{error || "Candidate not found."}</p>
+    <div className="min-h-screen flex flex-col items-center justify-center gap-3" style={{ background: "#0e0e0e" }}>
+      <p className="text-sm text-[#64748b]">{error || "Candidate not found."}</p>
       <button onClick={() => router.back()} className="text-xs text-[#334155] hover:text-[#475569] transition-colors">← Go back</button>
     </div>
   )
 
-  const gradeColor = GRADE_COLORS[candidate.grade || ""] || "#64748b"
+  const grade = candidate.grade || ""
+  const gradeStyle = GRADE_COLORS[grade] || { bg: "#1e293b", text: "#64748b", border: "#2a3a4a" }
+  const score = candidate.score ?? null
+  const scoreColor = score === null ? "#64748b" : score >= 75 ? "#81e4c4" : score >= 55 ? "#f59e0b" : "#f87171"
+  const pitchBullets: string[] = Array.isArray(candidate.pitch_bullets) ? candidate.pitch_bullets : []
 
   return (
-    <div className="min-h-screen bg-[#111111] text-[#e2e8f0]" style={{ fontFamily: "system-ui, sans-serif" }}>
+    <div className="min-h-screen text-[#e2e8f0]" style={{ background: "#0e0e0e", fontFamily: "system-ui, sans-serif" }}>
 
-      {/* Header */}
-      <div className="sticky top-0 z-10 px-4 py-3 flex items-center gap-3" style={{ background: "#111111", borderBottom: "1px solid rgba(255,255,255,0.05)" }}>
-        <button onClick={() => router.back()} className="p-1 rounded-lg transition-colors hover:bg-white/5">
-          <ArrowLeft size={16} className="text-[#475569]" />
+      {/* ── Top bar ── */}
+      <div className="sticky top-0 z-10 px-5 py-3.5 flex items-center gap-3"
+        style={{ background: "#0e0e0eee", backdropFilter: "blur(10px)", borderBottom: "1px solid #1f1f1f" }}>
+        <button onClick={() => router.back()}
+          className="w-7 h-7 flex items-center justify-center rounded-lg transition-colors hover:bg-white/5 flex-shrink-0">
+          <ArrowLeft size={15} className="text-[#475569]" />
         </button>
         <div className="flex-1 min-w-0">
           <EditableField
             value={candidate.name}
             placeholder="Candidate name"
-            className="text-sm font-semibold text-[#e2e8f0]"
+            className="text-[15px] font-semibold text-white"
             onSave={async (v) => {
               await updateCandidateName(id, v)
               setCandidate(c => c ? { ...c, name: v } : c)
             }}
           />
-          {candidate.pipeline_stage && (
-            <p className="text-[11px] text-[#475569] mt-0.5">{candidate.pipeline_stage}</p>
-          )}
         </div>
         <div className="flex items-center gap-2 flex-shrink-0">
           {candidate.cv_text && (
-            <button onClick={() => setCvOpen(true)}
-              className="p-1.5 rounded-lg transition-colors hover:bg-white/5"
-              title="Preview CV">
-              <FileText size={15} className="text-[#475569] hover:text-[#81e4c4] transition-colors" />
+            <button onClick={() => setCvOpen(true)} title="Preview CV"
+              className="w-7 h-7 flex items-center justify-center rounded-lg transition-colors hover:bg-white/5">
+              <FileText size={14} className="text-[#475569] hover:text-[#81e4c4] transition-colors" />
             </button>
           )}
-          {candidate.grade && (
-            <span className="text-xs font-bold px-2 py-0.5 rounded-full" style={{ background: `${gradeColor}18`, color: gradeColor, border: `1px solid ${gradeColor}30` }}>
-              {candidate.grade}
-            </span>
+          {score !== null && (
+            <span className="text-[13px] font-bold tabular-nums" style={{ color: scoreColor }}>{score}</span>
           )}
-          {typeof candidate.score === "number" && (
-            <span className="text-xs font-bold" style={{ color: (candidate.score ?? 0) >= 75 ? "#81e4c4" : (candidate.score ?? 0) >= 55 ? "#f59e0b" : "#f87171" }}>
-              {candidate.score}
+          {grade && (
+            <span className="text-[11px] font-bold px-2 py-0.5 rounded-full"
+              style={{ background: gradeStyle.bg, color: gradeStyle.text, border: `1px solid ${gradeStyle.border}` }}>
+              {grade}
             </span>
           )}
         </div>
       </div>
 
-      {/* Contact strip — editable */}
-      <div className="px-4 py-2.5 flex flex-wrap gap-4" style={{ borderBottom: "1px solid rgba(255,255,255,0.05)" }}>
-        <span className="flex items-center gap-1.5 text-[11px] text-[#64748b]">
-          <Mail size={11} />
-          <EditableField
-            value={candidate.email || ""}
-            placeholder="Add email"
-            className="text-[11px] text-[#64748b]"
-            onSave={async (v) => {
-              await updateCandidateContactInfo(id, v || null, candidate.phone || null)
-              setCandidate(c => c ? { ...c, email: v || null } : c)
-            }}
-          />
-        </span>
-        <span className="flex items-center gap-1.5 text-[11px] text-[#64748b]">
-          <Phone size={11} />
-          <EditableField
-            value={candidate.phone || ""}
-            placeholder="Add phone"
-            className="text-[11px] text-[#64748b]"
-            onSave={async (v) => {
-              await updateCandidateContactInfo(id, candidate.email || null, v || null)
-              setCandidate(c => c ? { ...c, phone: v || null } : c)
-            }}
-          />
-        </span>
-        {candidate.linkedin_url && (
-          <a href={candidate.linkedin_url} target="_blank" rel="noopener noreferrer"
-            className="flex items-center gap-1.5 text-[11px] text-[#64748b] hover:text-[#81e4c4] transition-colors">
-            <ExternalLink size={11} /> LinkedIn
-          </a>
+      {/* ── Sub-header: stage + contact + activity ── */}
+      <div className="px-5 pt-4 pb-3" style={{ borderBottom: "1px solid #1a1a1a" }}>
+        <div className="flex flex-wrap items-center gap-3 mb-3">
+          <StagePill stage={candidate.pipeline_stage || "screening"} />
+          <span className="flex items-center gap-1.5 text-[12px]" style={{ color: "#94a3b8" }}>
+            <Mail size={11} className="flex-shrink-0" />
+            <EditableField
+              value={candidate.email || ""}
+              placeholder="Add email"
+              className="text-[12px]"
+              onSave={async (v) => {
+                await updateCandidateContactInfo(id, v || null, candidate.phone || null)
+                setCandidate(c => c ? { ...c, email: v || null } : c)
+              }}
+            />
+          </span>
+          <span className="flex items-center gap-1.5 text-[12px]" style={{ color: "#94a3b8" }}>
+            <Phone size={11} className="flex-shrink-0" />
+            <EditableField
+              value={candidate.phone || ""}
+              placeholder="Add phone"
+              className="text-[12px]"
+              onSave={async (v) => {
+                await updateCandidateContactInfo(id, candidate.email || null, v || null)
+                setCandidate(c => c ? { ...c, phone: v || null } : c)
+              }}
+            />
+          </span>
+          {candidate.linkedin_url && (
+            <a href={candidate.linkedin_url} target="_blank" rel="noopener noreferrer"
+              className="flex items-center gap-1 text-[12px] transition-colors hover:text-[#81e4c4]"
+              style={{ color: "#475569" }}>
+              <ExternalLink size={10} /> LinkedIn
+            </a>
+          )}
+        </div>
+        {candidate.last_activity_at && (
+          <div className="flex items-center gap-1.5">
+            <span className="w-1.5 h-1.5 rounded-full" style={{ background: "#1a4a30" }} />
+            <span className="text-[11px]" style={{ color: "#4a6650" }}>
+              {candidate.last_activity_label || "Last activity"} · {timeAgo(candidate.last_activity_at)}
+            </span>
+          </div>
         )}
       </div>
 
-      {/* Last activity */}
-      {candidate.last_activity_at && (
-        <div className="px-4 py-2 flex items-center gap-1.5" style={{ borderBottom: "1px solid rgba(255,255,255,0.04)" }}>
-          <span className="w-1 h-1 rounded-full bg-[#2a4a38]" />
-          <span className="text-[10px] text-[#334155]">
-            {candidate.last_activity_label || "Last activity"} · {timeAgo(candidate.last_activity_at)}
-          </span>
-        </div>
-      )}
-
-      {/* Tabs */}
-      <div className="px-4 flex gap-1 pt-3" style={{ borderBottom: "1px solid rgba(255,255,255,0.05)" }}>
+      {/* ── Tabs ── */}
+      <div className="px-5 flex gap-0.5 mt-1" style={{ borderBottom: "1px solid #1a1a1a" }}>
         {(["overview", "market"] as const).map(t => (
           <button key={t} onClick={() => setTab(t)}
-            className="px-3 py-1.5 text-xs rounded-t-lg capitalize transition-colors"
+            className="px-4 py-2.5 text-[12px] font-medium capitalize transition-colors"
             style={{
-              background: tab === t ? "rgba(129,228,196,0.08)" : "transparent",
-              color: tab === t ? "#81e4c4" : "#475569",
+              color: tab === t ? "#e2e8f0" : "#475569",
               borderBottom: tab === t ? "2px solid #81e4c4" : "2px solid transparent",
             }}>
             {t === "market" ? "Market Map" : "Overview"}
@@ -266,113 +298,168 @@ export default function CandidateProfile({ id }: { id: string }) {
         ))}
       </div>
 
-      {/* Tab content */}
-      <div className="p-4">
-
+      {/* ── Content ── */}
+      <div className="p-5">
         {tab === "overview" && (
-          <div className="space-y-5 max-w-xl">
-            {candidate.assessment && (
-              <section>
-                <h2 className="text-[10px] uppercase tracking-widest text-[#475569] mb-1.5">Assessment</h2>
-                <p className="text-sm text-[#94a3b8] leading-relaxed">{candidate.assessment}</p>
-              </section>
-            )}
-            {candidate.gap_note && (
-              <section>
-                <h2 className="text-[10px] uppercase tracking-widest text-[#475569] mb-1.5">Gaps</h2>
-                <p className="text-sm text-[#94a3b8] leading-relaxed">{candidate.gap_note}</p>
-              </section>
-            )}
-            {candidate.interview_feedback && typeof candidate.interview_feedback === "object" && (
-              <section>
-                <h2 className="text-[10px] uppercase tracking-widest text-[#475569] mb-1.5">Interview Feedback</h2>
-                <p className="text-sm text-[#94a3b8] leading-relaxed whitespace-pre-wrap">
-                  {(candidate.interview_feedback as Record<string, string>).notes || JSON.stringify(candidate.interview_feedback)}
-                </p>
-              </section>
-            )}
+          <div className="grid grid-cols-1 lg:grid-cols-5 gap-4">
 
-            {/* Notes — editable */}
-            <section>
-              <div className="flex items-center justify-between mb-1.5">
-                <h2 className="text-[10px] uppercase tracking-widest text-[#475569]">Notes</h2>
-                {!editingNotes && (
-                  <button onClick={() => setEditingNotes(true)}
-                    className="flex items-center gap-1 text-[10px] text-[#334155] hover:text-[#81e4c4] transition-colors">
-                    <Pencil size={9} /> Edit
-                  </button>
-                )}
-              </div>
-              {editingNotes ? (
-                <div className="space-y-2">
-                  <textarea value={notesDraft} onChange={e => setNotesDraft(e.target.value)}
-                    rows={5}
-                    placeholder="Add notes about this candidate…"
-                    className="w-full text-sm text-[#94a3b8] leading-relaxed bg-transparent outline-none resize-none rounded-lg p-2"
-                    style={{ border: "1px solid rgba(129,228,196,0.2)", background: "rgba(129,228,196,0.03)" }} />
-                  <div className="flex gap-2">
-                    <button onClick={saveNotes} disabled={notesSaving}
-                      className="text-xs px-3 py-1 rounded-lg transition-colors"
-                      style={{ background: "rgba(129,228,196,0.12)", color: "#81e4c4" }}>
-                      {notesSaving ? "Saving…" : "Save"}
-                    </button>
-                    <button onClick={() => { setNotesDraft(candidate.notes || ""); setEditingNotes(false) }}
-                      className="text-xs px-3 py-1 rounded-lg text-[#475569] hover:text-[#64748b] transition-colors">
-                      Cancel
-                    </button>
-                  </div>
-                </div>
-              ) : (
-                <p className="text-sm text-[#94a3b8] leading-relaxed whitespace-pre-wrap cursor-pointer hover:text-[#64748b] transition-colors"
-                  onClick={() => setEditingNotes(true)}>
-                  {candidate.notes || <span className="text-[#334155] italic">No notes yet — click to add</span>}
-                </p>
+            {/* Left — 3/5 */}
+            <div className="lg:col-span-3 space-y-4">
+
+              {candidate.assessment && (
+                <Card>
+                  <SectionLabel>Assessment</SectionLabel>
+                  <p className="text-[13px] leading-relaxed" style={{ color: "#cbd5e1" }}>{candidate.assessment}</p>
+                </Card>
               )}
-            </section>
+
+              {candidate.gap_note && (
+                <Card>
+                  <SectionLabel>Gaps</SectionLabel>
+                  <p className="text-[13px] leading-relaxed" style={{ color: "#94a3b8" }}>{candidate.gap_note}</p>
+                </Card>
+              )}
+
+              <Card>
+                <div className="flex items-center justify-between mb-2.5">
+                  <SectionLabel>Notes</SectionLabel>
+                  {!editingNotes && (
+                    <button onClick={() => setEditingNotes(true)}
+                      className="flex items-center gap-1 text-[10px] transition-colors hover:text-[#81e4c4]"
+                      style={{ color: "#334155" }}>
+                      <Pencil size={9} /> Edit
+                    </button>
+                  )}
+                </div>
+                {editingNotes ? (
+                  <div className="space-y-2">
+                    <textarea value={notesDraft} onChange={e => setNotesDraft(e.target.value)}
+                      rows={4} placeholder="Add notes…"
+                      className="w-full text-[13px] leading-relaxed bg-transparent outline-none resize-none rounded-lg p-2.5"
+                      style={{ color: "#cbd5e1", border: "1px solid #2a2a2a", background: "#0e0e0e" }} />
+                    <div className="flex gap-2">
+                      <button onClick={saveNotes} disabled={notesSaving}
+                        className="text-[11px] px-3 py-1 rounded-lg font-medium transition-colors"
+                        style={{ background: "#0d2e22", color: "#81e4c4", border: "1px solid #1a5c40" }}>
+                        {notesSaving ? "Saving…" : "Save"}
+                      </button>
+                      <button onClick={() => { setNotesDraft(candidate.notes || ""); setEditingNotes(false) }}
+                        className="text-[11px] px-3 py-1 rounded-lg transition-colors"
+                        style={{ color: "#475569" }}>
+                        Cancel
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <p className="text-[13px] leading-relaxed whitespace-pre-wrap cursor-pointer transition-colors"
+                    style={{ color: candidate.notes ? "#94a3b8" : "#2a3a4a" }}
+                    onClick={() => setEditingNotes(true)}>
+                    {candidate.notes || "No notes yet — click to add"}
+                  </p>
+                )}
+              </Card>
+
+            </div>
+
+            {/* Right — 2/5 */}
+            <div className="lg:col-span-2 space-y-4">
+
+              {pitchBullets.length > 0 && (
+                <Card>
+                  <SectionLabel>Pitch</SectionLabel>
+                  <ul className="space-y-2.5">
+                    {pitchBullets.map((b, i) => (
+                      <li key={i} className="flex gap-2.5 text-[12px] leading-relaxed" style={{ color: "#cbd5e1" }}>
+                        <span className="flex-shrink-0 w-1 h-1 rounded-full mt-[7px]" style={{ background: "#81e4c4" }} />
+                        {b}
+                      </li>
+                    ))}
+                  </ul>
+                </Card>
+              )}
+
+              <Card>
+                <SectionLabel>Also In Projects</SectionLabel>
+                {crossProjects.length === 0 ? (
+                  <p className="text-[12px]" style={{ color: "#2a3a4a" }}>Only in this project</p>
+                ) : (
+                  <div className="space-y-2.5">
+                    {crossProjects.map((cp) => (
+                      <a key={cp.project_id} href={`/project/${cp.project_id}`}
+                        className="flex items-center justify-between gap-2 group">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <Briefcase size={11} className="flex-shrink-0" style={{ color: "#334155" }} />
+                          <span className="text-[12px] truncate transition-colors group-hover:text-white"
+                            style={{ color: "#94a3b8" }}>
+                            {cp.project_title}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-1.5 flex-shrink-0">
+                          {cp.score != null && (
+                            <span className="text-[11px] font-bold tabular-nums"
+                              style={{ color: (cp.score ?? 0) >= 75 ? "#81e4c4" : (cp.score ?? 0) >= 55 ? "#f59e0b" : "#f87171" }}>
+                              {cp.score}
+                            </span>
+                          )}
+                          <StagePill stage={cp.pipeline_stage} />
+                        </div>
+                      </a>
+                    ))}
+                  </div>
+                )}
+              </Card>
+
+            </div>
           </div>
         )}
 
         {tab === "market" && (
-          <div className="max-w-xl space-y-3">
+          <div className="max-w-2xl space-y-3">
             {!mmDone && !mmRunning && (
               <button onClick={runMarketMap}
-                className="w-full py-2 rounded-xl text-sm font-medium transition-all"
-                style={{ background: "rgba(129,228,196,0.08)", color: "#81e4c4", border: "1px solid rgba(129,228,196,0.2)" }}>
+                className="w-full py-2.5 rounded-xl text-[13px] font-semibold transition-all"
+                style={{ background: "#0d2e22", color: "#81e4c4", border: "1px solid #1a5c40" }}>
                 🗺 Run market map scan
               </button>
             )}
             {mmRunning && (
-              <div className="rounded-xl p-3 space-y-1" style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)" }}>
+              <Card>
                 {mmLog.map((l, i) => (
-                  <p key={i} className="text-[11px] text-[#475569] leading-snug">{l}</p>
+                  <p key={i} className="text-[11px] leading-snug mb-1" style={{ color: "#475569" }}>{l}</p>
                 ))}
-                <div className="flex items-center gap-2 mt-1">
+                <div className="flex items-center gap-2 mt-2">
                   <span className="w-1 h-1 rounded-full bg-[#81e4c4] animate-pulse" />
-                  <span className="text-[10px] text-[#334155]">Scanning…</span>
+                  <span className="text-[10px]" style={{ color: "#334155" }}>Scanning…</span>
                 </div>
-              </div>
+              </Card>
             )}
             {mmDone && mmResults.length === 0 && (
-              <p className="text-xs text-[#475569]">No matching roles found. Try again later.</p>
+              <p className="text-[12px]" style={{ color: "#475569" }}>No matching roles found.</p>
             )}
             {mmResults.map((job, i) => (
-              <div key={i} className="rounded-xl p-3 flex gap-3" style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.06)" }}>
-                <span className="flex-shrink-0 text-sm font-bold mt-0.5" style={{ color: job.fit_score >= 75 ? "#81e4c4" : job.fit_score >= 55 ? "#f59e0b" : "#f87171" }}>
+              <Card key={i} className="flex gap-3">
+                <span className="flex-shrink-0 text-[13px] font-bold tabular-nums mt-0.5"
+                  style={{ color: job.fit_score >= 75 ? "#81e4c4" : job.fit_score >= 55 ? "#f59e0b" : "#f87171" }}>
                   {job.fit_score}
                 </span>
                 <div className="flex-1 min-w-0">
-                  <p className="text-xs font-semibold text-[#e2e8f0]">{job.role}</p>
-                  <p className="text-[10px] text-[#475569]">{job.company}{job.salary ? <span className="text-[#81e4c4] ml-1">· {job.salary}</span> : null}</p>
-                  {job.reason && <p className="text-[10px] text-[#475569] mt-0.5 leading-snug">{job.reason}</p>}
+                  <p className="text-[13px] font-semibold text-white">{job.role}</p>
+                  <p className="text-[11px] mt-0.5" style={{ color: "#64748b" }}>
+                    {job.company}
+                    {job.salary && <span className="ml-1.5" style={{ color: "#81e4c4" }}>{job.salary}</span>}
+                  </p>
+                  {job.reason && <p className="text-[11px] mt-1 leading-snug" style={{ color: "#64748b" }}>{job.reason}</p>}
                   <a href={job.url} target="_blank" rel="noopener noreferrer"
-                    className="mt-1.5 inline-flex items-center gap-1 text-[10px] text-[#475569] hover:text-[#81e4c4] transition-colors">
+                    className="mt-1.5 inline-flex items-center gap-1 text-[11px] transition-colors hover:text-[#81e4c4]"
+                    style={{ color: "#334155" }}>
                     View job <ExternalLink size={9} />
                   </a>
                 </div>
-              </div>
+              </Card>
             ))}
             {mmDone && (
-              <button onClick={runMarketMap} className="text-[10px] text-[#334155] hover:text-[#475569] transition-colors">
+              <button onClick={runMarketMap} className="text-[11px] transition-colors hover:text-[#475569]"
+                style={{ color: "#2a3a4a" }}>
                 Re-run scan
               </button>
             )}
@@ -380,21 +467,23 @@ export default function CandidateProfile({ id }: { id: string }) {
         )}
       </div>
 
-      {/* CV Preview overlay */}
+      {/* ── CV overlay ── */}
       {cvOpen && candidate.cv_text && (
-        <div className="fixed inset-0 z-50 flex flex-col" style={{ background: "#0d0d0d" }}>
-          <div className="flex items-center justify-between px-4 py-3 flex-shrink-0" style={{ borderBottom: "1px solid rgba(255,255,255,0.07)" }}>
+        <div className="fixed inset-0 z-50 flex flex-col" style={{ background: "#0a0a0a" }}>
+          <div className="flex items-center justify-between px-5 py-3.5 flex-shrink-0"
+            style={{ borderBottom: "1px solid #1f1f1f" }}>
             <div>
-              <p className="text-sm font-semibold text-[#e2e8f0]">{candidate.name} — CV</p>
-              <p className="text-[10px] text-[#334155] mt-0.5">Sensitive data (DOB, ID numbers, home address) is hidden</p>
+              <p className="text-[14px] font-semibold text-white">{candidate.name} — CV</p>
+              <p className="text-[10px] mt-0.5" style={{ color: "#334155" }}>DOB, ID numbers and home address are hidden</p>
             </div>
-            <button onClick={() => setCvOpen(false)} className="p-1.5 rounded-lg hover:bg-white/5 transition-colors">
-              <X size={16} className="text-[#475569]" />
+            <button onClick={() => setCvOpen(false)}
+              className="w-8 h-8 flex items-center justify-center rounded-lg transition-colors hover:bg-white/5">
+              <X size={15} className="text-[#475569]" />
             </button>
           </div>
-          <div className="flex-1 overflow-y-auto px-4 py-4">
-            <pre className="text-xs text-[#64748b] whitespace-pre-wrap leading-relaxed font-mono max-w-2xl mx-auto"
-              style={{ background: "rgba(255,255,255,0.02)", border: "1px solid rgba(255,255,255,0.05)", borderRadius: 10, padding: 20 }}>
+          <div className="flex-1 overflow-y-auto p-5">
+            <pre className="text-[12px] whitespace-pre-wrap leading-relaxed font-mono max-w-2xl mx-auto rounded-xl p-5"
+              style={{ color: "#94a3b8", background: "#111111", border: "1px solid #1f1f1f" }}>
               {scrubPII(candidate.cv_text)}
             </pre>
           </div>

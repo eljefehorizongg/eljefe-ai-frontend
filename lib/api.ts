@@ -523,8 +523,25 @@ export interface CandidateDetail {
   market_map_share_token?: string | null
   last_activity_at?: string | null
   last_activity_label?: string | null
+  pitch_bullets?: string[] | null
   created_at?: string
   project_id?: string | null
+}
+
+export interface CrossProject {
+  candidate_id: string
+  project_id: string
+  project_title: string
+  pipeline_stage: string
+  score?: number | null
+  grade?: string | null
+}
+
+export async function getCrossProjects(candidateId: string): Promise<CrossProject[]> {
+  const headers = await authHeaders()
+  const res = await fetch(`${API}/api/candidates/${candidateId}/cross-projects`, { headers })
+  if (!res.ok) return []
+  return res.json()
 }
 
 export async function getCandidate(candidateId: string): Promise<CandidateDetail> {
