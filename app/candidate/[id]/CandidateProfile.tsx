@@ -196,6 +196,7 @@ export default function CandidateProfile({ id }: { id: string }) {
   const [mmLog, setMmLog]               = useState<string[]>([])
   const [mmResults, setMmResults]       = useState<MarketJob[]>([])
   const [mmDone, setMmDone]             = useState(false)
+  const [mmError, setMmError]           = useState("")
   const [pitchBullets, setPitchBullets] = useState<string[]>([])
   const [genPitch, setGenPitch]         = useState(false)
 
@@ -236,18 +237,28 @@ export default function CandidateProfile({ id }: { id: string }) {
 
   const runMarketMap = async () => {
     if (!candidate) return
-    setMmRunning(true); setMmLog(["Starting scan…"]); setMmResults([]); setMmDone(false); setTab("market")
+    setMmRunning(true); setMmLog(["Starting scan…"]); setMmResults([]); setMmDone(false); setMmError(""); setTab("market")
     try {
       const { job_id } = await startMarketMap(id, candidate.linkedin_url)
+      let misses = 0
       const poll = async () => {
-        const s = await pollMarketMap(job_id)
-        setMmLog(s.log)
-        if (s.status==="done") { setMmResults(s.results); setMmDone(true); setMmRunning(false) }
-        else if (s.status==="error") setMmRunning(false)
-        else setTimeout(poll, 3000)
+        try {
+          const s = await pollMarketMap(job_id)
+          misses = 0
+          setMmLog(s.log)
+          if (s.status==="done") { setMmResults(s.results); setMmDone(true); setMmRunning(false) }
+          else if (s.status==="error") { setMmError(s.error || "The scan failed."); setMmRunning(false) }
+          else setTimeout(poll, 3000)
+        } catch {
+          if (++misses < 20) setTimeout(poll, 3000)
+          else { setMmError("Lost contact with the server. Refresh the page in a few minutes to check for results."); setMmRunning(false) }
+        }
       }
       setTimeout(poll, 3000)
-    } catch { setMmRunning(false); setMmLog(["Scan failed."]) }
+    } catch (err: unknown) {
+      setMmError(err instanceof Error ? err.message : "The scan could not start.")
+      setMmRunning(false)
+    }
   }
 
   if (loading) return (
@@ -492,6 +503,7 @@ export default function CandidateProfile({ id }: { id: string }) {
 
         {tab === "market" && (
           <div className="max-w-2xl space-y-3">
+            {mmError && <p className="text-[12px]" style={{color:C.red}}>{mmError}</p>}
             {!mmDone && !mmRunning && (
               <button onClick={runMarketMap}
                 className="w-full py-3 rounded-xl text-[13px] font-semibold transition-all hover:opacity-80"
