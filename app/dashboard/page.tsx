@@ -837,13 +837,12 @@ export default function Dashboard() {
                       : n.type === "hm_interested" ? "#22c55e"
                       : n.type === "hm_rejected" ? "#ef4444"
                       : "#f59e0b"
-                    const shareToken = (n.payload as { share_token?: string } | null | undefined)?.share_token
                     return (
                       <div key={n.id}
                         onClick={() => {
-                          if (isMarketMap && shareToken) {
+                          if (isMarketMap && n.candidate_id) {
                             setShowNotifDrawer(false)
-                            router.push(`/market-map/${shareToken}`)
+                            router.push(`/candidate/${n.candidate_id}?tab=market`)
                           } else if (n.project_id) {
                             setShowNotifDrawer(false)
                             router.push(`/project/${n.project_id}`)

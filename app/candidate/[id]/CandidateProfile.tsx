@@ -209,6 +209,7 @@ export default function CandidateProfile({ id }: { id: string }) {
       setNoteEntries(parseNotes(c.candidate_notes ?? c.notes))
       setPitchBullets(Array.isArray(c.pitch_bullets) ? c.pitch_bullets : [])
       if (c.market_map_results?.length) { setMmResults(c.market_map_results); setMmDone(true) }
+      if (new URLSearchParams(window.location.search).get("tab") === "market") setTab("market")
     }).catch((e: Error) => setError(e.message)).finally(() => setLoading(false))
     getCrossProjects(id).then(setCrossProjects).catch(()=>{})
   }, [id])
