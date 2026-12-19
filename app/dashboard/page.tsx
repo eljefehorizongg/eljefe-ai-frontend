@@ -89,7 +89,7 @@ export default function Dashboard() {
 
   function copyReferral() {
     const code = credits?.referral_code || ""
-    navigator.clipboard.writeText(`https://eljefe.ai/signup?ref=${code}`)
+    navigator.clipboard.writeText(`${window.location.origin}/signup?ref=${code}`)
     setReferralCopied(true)
     setTimeout(() => setReferralCopied(false), 2000)
   }
@@ -999,7 +999,7 @@ export default function Dashboard() {
             <p className="text-[#64748b] text-[11px] mb-2">Your referral link</p>
             <div className="flex items-center gap-2 bg-[#1a1a1a] border border-[#2a2a2a] rounded-lg px-3 py-2 mb-4">
               <code className="flex-1 text-[11px] text-[#94a3b8] truncate">
-                {typeof window !== "undefined" ? `${window.location.origin}/signup?ref=${credits?.referral_code}` : `eljefe.ai/signup?ref=${credits?.referral_code}`}
+                {typeof window !== "undefined" ? `${window.location.origin}/signup?ref=${credits?.referral_code}` : `app.eljefe.tech/signup?ref=${credits?.referral_code}`}
               </code>
             </div>
             <button onClick={copyReferral}
