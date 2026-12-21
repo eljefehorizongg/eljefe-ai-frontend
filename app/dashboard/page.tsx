@@ -4,6 +4,8 @@ import { useRouter } from "next/navigation"
 import Link from "next/link"
 import { supabase } from "@/lib/supabase"
 import { isClosed, outcomeOf } from "@/lib/projectStatus"
+import { useAccountType } from "@/lib/accountType"
+import { allowanceFor, plansFor, planLabel, isPlanId, unitFor, TEAM_PLAN_MAILTO } from "@/lib/plans"
 import { CURRENCIES, PERIODS, EXTRAS, EMPLOYMENT_TYPES, WORK_ARRANGEMENTS, SENIORITIES, quickBands, digitsOnly, withCommas, salaryLabel, type Period } from "@/lib/pay"
 import { getProjects, createProject, getCredits, buyCredits, chatWithAI, getSubscription, createSubscription, getStats, suggestProjectMeta, getWhoToCall, WhoToCallData, CallTodayItem, getNotifications, markNotificationsRead, AppNotification } from "@/lib/api"
 import { Plus, LogOut, FolderOpen, ArrowRight, Sparkles, ArrowUp, ChevronDown, Coins, Gem, PartyPopper, CreditCard, Star, Map as MapIcon, Check, Home, Settings, ChevronUp, Zap, Users, BarChart2, HelpCircle, FileText, Shield, Inbox, RefreshCw, MessageCircle, Heart, Bell } from "lucide-react"
@@ -40,6 +42,9 @@ function Chip({ active, onClick, children, round }: { active: boolean; onClick: 
 
 export default function Dashboard() {
   const router = useRouter()
+  const accountType = useAccountType() ?? "agency"
+  const inhouse = accountType === "inhouse"
+  const unit = unitFor(accountType)
   const [projects, setProjects]   = useState<Project[]>([])
   const [projectFilter, setProjectFilter] = useState<"open" | "closed">("open")
   const [credits, setCredits]     = useState<Credits | null>(null)
@@ -108,7 +113,8 @@ export default function Dashboard() {
 
   const [whoToCall, setWhoToCall] = useState<WhoToCallData | null>(null)
   const [showPlansModal, setShowPlansModal] = useState(false)
-  const [selectedPlan, setSelectedPlan] = useState<"solo" | "team" | "agency">("team")
+  const [selectedPlan, setSelectedPlan] = useState<string>("team")
+  const [subscribeError, setSubscribeError] = useState("")
   const [showTopUp, setShowTopUp] = useState(false)
   const [plansBannerDismissed, setPlansBannerDismissed] = useState(false)
   const [notifications, setNotifications] = useState<AppNotification[]>([])
@@ -137,7 +143,7 @@ export default function Dashboard() {
       if (!data.session) { router.replace("/login"); return }
       // Arriving from Settings -> Upgrade: open the plans window with that plan chosen
       const wanted = new URLSearchParams(window.location.search).get("plan")
-      if (wanted === "solo" || wanted === "team" || wanted === "agency") {
+      if (wanted && isPlanId(wanted)) {
         setSelectedPlan(wanted)
         setShowPlansModal(true)
         window.history.replaceState(null, "", "/dashboard")
@@ -248,7 +254,7 @@ export default function Dashboard() {
       work_arrangement: workArrangement || undefined,
       seniority: seniority || undefined,
       company_name: newCompany || undefined,
-      disclose_company: discloseCo,
+      disclose_company: inhouse || discloseCo,
     })
     setProjects(prev => [p, ...prev])
     resetNewProjectForm()
@@ -410,7 +416,7 @@ export default function Dashboard() {
             )}
             {(() => {
               const plan = (subscription?.subscription_plan || credits?.subscription_plan || "").toLowerCase()
-              const allowance = ({ solo: 500, team: 1500, agency: 5000 } as Record<string, number>)[plan] || 0
+              const allowance = allowanceFor(plan)
               const left = credits?.credits ?? 0
               const pct = allowance ? Math.max(0, Math.min(100, (left / allowance) * 100)) : 0
               return (
@@ -425,13 +431,13 @@ export default function Dashboard() {
                     <div className="flex-1 min-w-0">
                       <p className="text-[12px] text-white truncate leading-tight">{userName}</p>
                       <p className="text-[11px] text-[#94a3b8] truncate leading-tight mt-0.5">
-                        {plan ? `${plan.charAt(0).toUpperCase()}${plan.slice(1)} plan` : "Pay as you go"}
+                        {plan ? `${planLabel(plan) || plan} plan` : "Pay as you go"}
                       </p>
                     </div>
                     <ChevronUp size={12} className={`text-[#7b8aa0] transition-transform flex-shrink-0 ${showUserMenu ? "" : "rotate-180"}`} />
                   </div>
                   <div className="flex justify-between text-[11px] text-[#94a3b8] mt-2.5">
-                    <span>Credits</span>
+                    <span>{inhouse ? "CVs" : "Credits"}</span>
                     <span className="text-[#81e4c4] tabular-nums">{left} left</span>
                   </div>
                   {allowance > 0 && (
@@ -663,9 +669,9 @@ export default function Dashboard() {
                     <input id="np-title" placeholder="e.g. Senior Product Manager" value={newTitle} onChange={e => setNewTitle(e.target.value)} className={FIELD} required />
                   </div>
                   <div>
-                    <label htmlFor="np-company" className={LABEL}>Hiring company <span className="text-[#7b8aa0]">(optional)</span></label>
+                    <label htmlFor="np-company" className={LABEL}>{inhouse ? "Company" : "Hiring company"} <span className="text-[#7b8aa0]">(optional)</span></label>
                     <input id="np-company" placeholder="e.g. Northbridge Capital" value={newCompany} onChange={e => setNewCompany(e.target.value)} className={FIELD} />
-                    {newCompany && (
+                    {newCompany && !inhouse && (
                       <label className="flex items-center gap-2 mt-2 cursor-pointer select-none">
                         <div onClick={() => setDiscloseCo(v => !v)}
                           className={`w-7 h-4 rounded-full transition-colors flex-shrink-0 ${discloseCo ? "bg-[#81e4c4]" : "bg-[#2a2a2a] border border-[#3a3a3a]"}`}>
@@ -1100,7 +1106,7 @@ export default function Dashboard() {
                   ? "Running low. A plan works out cheaper."
                   : "You're screening a lot. A plan could save you money."}
               </p>
-              <p className="text-[11px] text-[#94a3b8] mt-0.5">From $49 a month · 500 credits · cancel anytime</p>
+              <p className="text-[11px] text-[#94a3b8] mt-0.5">From ${plansFor(accountType)[0].price} a month · {plansFor(accountType)[0].credits.toLocaleString()} {unit} · cancel anytime</p>
             </div>
             <button onClick={() => setShowPlansModal(true)}
               className="flex-shrink-0 bg-[#81e4c4] text-black text-[12px] font-medium px-3.5 py-2 rounded-lg hover:bg-[#6dd4b4] transition whitespace-nowrap">
@@ -1113,62 +1119,77 @@ export default function Dashboard() {
       )}
 
       {/* ── Plans modal ── */}
-      {showPlansModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={() => setShowPlansModal(false)} />
-          <div className="relative rounded-2xl p-6 w-full max-w-md shadow-2xl" style={{ background: "#161616", border: "1px solid #2a2a2a" }}>
-            <div className="flex items-center justify-between mb-1">
-              <span className="text-[16px] font-medium text-white">Choose a plan</span>
-              <button onClick={() => setShowPlansModal(false)} aria-label="Close" className="text-[#7b8aa0] hover:text-white text-base leading-none">✕</button>
-            </div>
-            <p className="text-[12px] text-[#94a3b8] mb-4">Credits refresh every month. Cancel anytime.</p>
-            <div className="space-y-2">
-              {([
-                { id: "solo",   label: "Solo",   price: 49,  credits: 500,  line: "Chrome extension, unlimited projects, AI candidate chat" },
-                { id: "team",   label: "Team",   price: 99,  credits: 1500, line: "Everything in Solo, priority screening, team sharing", badge: "Popular" },
-                { id: "agency", label: "Agency", price: 249, credits: 5000, line: "Everything in Team, bulk screening, dedicated support" },
-              ] as const).map(({ id, label, price, credits: cr, line, ...rest }) => {
-                const badge = "badge" in rest ? rest.badge : undefined
-                const on = selectedPlan === id
-                return (
-                  <button key={id} type="button" onClick={() => setSelectedPlan(id)}
-                    className="w-full flex items-center gap-3 rounded-xl px-4 py-3 text-left transition"
-                    style={{ background: "#131313", border: `1px solid ${on ? "#1a5c40" : "#202020"}` }}>
-                    <span className="w-4 h-4 rounded-full flex-shrink-0 flex items-center justify-center"
-                      style={{ border: `1px solid ${on ? "#81e4c4" : "#3a3a3a"}`, background: on ? "#0d2e22" : "transparent" }}>
-                      {on && <span className="w-2 h-2 rounded-full bg-[#81e4c4]" />}
-                    </span>
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2">
-                        <span className="text-[14px] text-white">{label}</span>
-                        {badge && <span className="text-[10px] uppercase tracking-[0.06em] text-[#81e4c4] rounded-full px-2 py-px" style={{ background: "#0d2e22", border: "1px solid #1a5c40" }}>{badge}</span>}
+      {showPlansModal && (() => {
+        const plans = plansFor(accountType)
+        const chosen = plans.some(p => p.id === selectedPlan) ? selectedPlan : (plans.find(p => p.badge) ?? plans[0]).id
+        return (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+            <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={() => { setShowPlansModal(false); setSubscribeError("") }} />
+            <div className="relative rounded-2xl p-6 w-full max-w-md shadow-2xl" style={{ background: "#161616", border: "1px solid #2a2a2a" }}>
+              <div className="flex items-center justify-between mb-1">
+                <span className="text-[16px] font-medium text-white">Choose a plan</span>
+                <button onClick={() => { setShowPlansModal(false); setSubscribeError("") }} aria-label="Close" className="text-[#7b8aa0] hover:text-white text-base leading-none">✕</button>
+              </div>
+              <p className="text-[12px] text-[#94a3b8] mb-4">
+                {inhouse ? "Your CV allowance refreshes every month. Cancel anytime." : "Credits refresh every month. Cancel anytime."}
+              </p>
+              <div className="space-y-2">
+                {plans.map(({ id, label, price, credits: cr, line, badge }) => {
+                  const on = chosen === id
+                  return (
+                    <button key={id} type="button" onClick={() => { setSelectedPlan(id); setSubscribeError("") }}
+                      className="w-full flex items-center gap-3 rounded-xl px-4 py-3 text-left transition"
+                      style={{ background: "#131313", border: `1px solid ${on ? "#1a5c40" : "#202020"}` }}>
+                      <span className="w-4 h-4 rounded-full flex-shrink-0 flex items-center justify-center"
+                        style={{ border: `1px solid ${on ? "#81e4c4" : "#3a3a3a"}`, background: on ? "#0d2e22" : "transparent" }}>
+                        {on && <span className="w-2 h-2 rounded-full bg-[#81e4c4]" />}
+                      </span>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2">
+                          <span className="text-[14px] text-white">{label}</span>
+                          {badge && <span className="text-[10px] uppercase tracking-[0.06em] text-[#81e4c4] rounded-full px-2 py-px" style={{ background: "#0d2e22", border: "1px solid #1a5c40" }}>{badge}</span>}
+                        </div>
+                        <p className="text-[12px] text-[#94a3b8]">{cr.toLocaleString()} {unit} a month</p>
+                        <p className="text-[11px] text-[#7b8aa0] mt-0.5">{line}</p>
                       </div>
-                      <p className="text-[12px] text-[#94a3b8]">{cr.toLocaleString()} credits a month</p>
-                      <p className="text-[11px] text-[#7b8aa0] mt-0.5">{line}</p>
+                      <div className="text-[16px] font-medium text-white flex-shrink-0">${price}<span className="text-[11px] font-normal text-[#94a3b8]">/mo</span></div>
+                    </button>
+                  )
+                })}
+                {inhouse && (
+                  <a href={TEAM_PLAN_MAILTO}
+                    className="w-full flex items-center gap-3 rounded-xl px-4 py-3 transition hover:border-[#2f2f2f]"
+                    style={{ background: "#131313", border: "1px solid #202020" }}>
+                    <div className="flex-1 min-w-0">
+                      <span className="text-[14px] text-white">Team</span>
+                      <p className="text-[11px] text-[#7b8aa0] mt-0.5">Several people on one account, shared projects and a single invoice.</p>
                     </div>
-                    <div className="text-[16px] font-medium text-white flex-shrink-0">${price}<span className="text-[11px] font-normal text-[#94a3b8]">/mo</span></div>
-                  </button>
-                )
-              })}
+                    <span className="text-[12px] text-[#81e4c4] flex-shrink-0">Talk to us</span>
+                  </a>
+                )}
+              </div>
+              {subscribeError && <p className="text-[12px] text-[#f87171] mt-3">{subscribeError}</p>}
+              <button
+                disabled={subscribing !== null}
+                onClick={async () => {
+                  setSubscribeError("")
+                  setSubscribing(chosen)
+                  try { const { url } = await createSubscription(chosen); window.location.href = url }
+                  catch (e: unknown) { setSubscribeError(e instanceof Error ? e.message : "Checkout failed. Please try again.") }
+                  finally { setSubscribing(null) }
+                }}
+                className="w-full mt-4 bg-[#81e4c4] hover:bg-[#6dd4b4] disabled:opacity-50 text-black text-[13px] font-medium py-2.5 rounded-[10px] transition">
+                {subscribing ? "Redirecting…" : `Continue with ${planLabel(chosen)}`}
+              </button>
+              <p className="text-center text-[12px] text-[#94a3b8] mt-3">
+                Need credits once?{" "}
+                <button type="button" onClick={() => { setShowPlansModal(false); openTopUp() }}
+                  className="text-[#81e4c4] hover:opacity-80">Top up instead</button>
+              </p>
             </div>
-            <button
-              disabled={subscribing !== null}
-              onClick={async () => {
-                setSubscribing(selectedPlan)
-                try { const { url } = await createSubscription(selectedPlan); window.location.href = url }
-                finally { setSubscribing(null) }
-              }}
-              className="w-full mt-4 bg-[#81e4c4] hover:bg-[#6dd4b4] disabled:opacity-50 text-black text-[13px] font-medium py-2.5 rounded-[10px] transition">
-              {subscribing ? "Redirecting…" : `Continue with ${selectedPlan.charAt(0).toUpperCase()}${selectedPlan.slice(1)}`}
-            </button>
-            <p className="text-center text-[12px] text-[#94a3b8] mt-3">
-              Need credits once?{" "}
-              <button type="button" onClick={() => { setShowPlansModal(false); openTopUp() }}
-                className="text-[#81e4c4] hover:opacity-80">Top up instead</button>
-            </p>
           </div>
-        </div>
-      )}
+        )
+      })()}
 
       {/* ── Referral modal ── */}
       {showReferral && (

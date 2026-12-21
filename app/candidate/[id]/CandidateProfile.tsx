@@ -9,6 +9,7 @@ import {
   shareMarketMap, draftCandidateMarketEmail,
 } from "@/lib/api"
 import FormatCV from "./FormatCV"
+import { useAccountType } from "@/lib/accountType"
 import { ArrowLeft, Mail, Phone, ExternalLink, FileText, X, Pencil, Check, Briefcase, Zap, Link2, RefreshCw } from "lucide-react"
 
 // ── Design tokens ──────────────────────────────────────────────────────────
@@ -178,6 +179,7 @@ function Label({ children, color = C.teal }: { children: React.ReactNode; color?
 // ── Main component ────────────────────────────────────────────────────────────
 export default function CandidateProfile({ id }: { id: string }) {
   const router = useRouter()
+  const inhouse = useAccountType() === "inhouse"   // in-house teams do not see Market Map or the agency CV format
   const [candidate, setCandidate]       = useState<CandidateDetail | null>(null)
   const [crossProjects, setCrossProjects] = useState<CrossProject[]>([])
   const [loading, setLoading]           = useState(true)
@@ -380,7 +382,7 @@ export default function CandidateProfile({ id }: { id: string }) {
       </div>
 
       {/* ═══ TABS ═══ */}
-      <div className="flex gap-6 px-6" style={{ borderBottom: `1px solid ${C.border}` }}>
+      {!inhouse && <div className="flex gap-6 px-6" style={{ borderBottom: `1px solid ${C.border}` }}>
         {(["overview","market"] as const).map(t => (
           <button key={t} onClick={() => setTab(t)}
             className="py-3 text-[13px] font-medium outline-none transition-colors focus-visible:text-white"
@@ -392,7 +394,7 @@ export default function CandidateProfile({ id }: { id: string }) {
             {t==="market" ? "Market map" : "Overview"}
           </button>
         ))}
-      </div>
+      </div>}
 
       {/* ═══ CONTENT ═══ */}
       <div className="px-6 pt-5 pb-12">
@@ -493,7 +495,7 @@ export default function CandidateProfile({ id }: { id: string }) {
 
               {/* Client CV */}
               <Card className="p-4">
-                <Label>Client CV</Label>
+                <Label>{inhouse ? "Hiring manager CV" : "Client CV"}</Label>
                 <FormatCV candidateId={id}
                   hasCV={(candidate.cv_text || "").trim().length >= 50}
                   projectId={candidate.project_id} />
@@ -562,7 +564,7 @@ export default function CandidateProfile({ id }: { id: string }) {
           </div>
         )}
 
-        {tab === "market" && (
+        {tab === "market" && !inhouse && (
           <div className="max-w-3xl">
             {mmError && <p className="text-[12px] mb-3" style={{ color: C.red }}>{mmError}</p>}
 

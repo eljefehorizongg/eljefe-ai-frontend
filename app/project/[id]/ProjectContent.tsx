@@ -6,6 +6,7 @@ import { supabase } from "@/lib/supabase"
 import { getProject, screenCV, getSuggestions, rescreenSuggestion, Suggestion, updateProject, closeProject, reopenProject, markCandidateStatus, moveCandidateStage, updateCandidateFeedback, updateCandidateNotes, updateCandidateContactInfo, previewSimilarCandidates, PreviewCandidate, screenTalentPoolEntry, createShareLink, getShareComments, ShareComment, ShareLink } from "@/lib/api"
 import { ArrowLeft, FileText, Share2, Copy, Check, MessageSquare, MapPin, Upload, History, X as XIcon } from "lucide-react"
 import Link from "next/link"
+import { useAccountType } from "@/lib/accountType"
 import { isClosed, outcomeOf, OUTCOMES, type CloseOutcome } from "@/lib/projectStatus"
 
 interface InterviewFeedback {
@@ -88,6 +89,7 @@ function ScoreRing({ score, color, size = 46, stroke = 3.5, fontSize = 15 }:
 }
 
 export default function ProjectContent() {
+  const inhouse = useAccountType() === "inhouse"
   const { id }  = useParams<{ id: string }>()
   const router  = useRouter()
 
@@ -985,7 +987,7 @@ export default function ProjectContent() {
                 return (
                   <div className="px-5 py-4" style={{ borderTop: "1px solid rgba(255,255,255,0.07)" }}>
                     <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#81e4c4] mb-2.5 flex items-center gap-1.5">
-                      <MessageSquare size={9} /> Client Feedback
+                      <MessageSquare size={9} /> {inhouse ? "Hiring manager feedback" : "Client Feedback"}
                     </p>
                     <div className="space-y-2">
                       {candidateComments.map(c => (

@@ -3,6 +3,8 @@ import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import { supabase } from "@/lib/supabase"
 import AppSidebar from "@/components/AppSidebar"
+import { useAccountType } from "@/lib/accountType"
+import { allowanceFor, plansFor, planLabel, unitFor, TEAM_PLAN_MAILTO } from "@/lib/plans"
 import { getCredits, getSubscription, getTemplates, saveTemplate, uploadCVTemplate, getPreferences, savePreferences } from "@/lib/api"
 import {
   User, CreditCard, FileText, Mail, MessageSquare, FileCheck, Briefcase, Check, Save, Upload, X, Globe, ChevronDown
@@ -13,7 +15,6 @@ const LABEL = "block text-[12px] text-[#94a3b8] mb-1.5"
 const CARD  = "rounded-2xl p-6 space-y-5"
 const cardStyle = { background: "#131313", border: "1px solid #202020" }
 const PRIMARY = "flex items-center gap-2 bg-[#81e4c4] hover:bg-[#6dd4b4] text-black text-[13px] font-medium px-5 py-2.5 rounded-[10px] transition disabled:opacity-50"
-const ALLOWANCE: Record<string, number> = { solo: 500, team: 1500, agency: 5000 }
 
 function SelectBox({ value, onChange, children }: { value: string; onChange: (v: string) => void; children: React.ReactNode }) {
   return (
@@ -135,6 +136,7 @@ const TABS = [
 
 export default function SettingsPage() {
   const router = useRouter()
+  const accountType = useAccountType() ?? "agency"
   const [tab, setTab] = useState("profile")
   const [credits, setCredits] = useState<Credits | null>(null)
   const [userEmail, setUserEmail] = useState("")
@@ -265,7 +267,9 @@ export default function SettingsPage() {
   )
 
   const plan = subscription?.subscription_plan || ""
-  const allowance = ALLOWANCE[plan.toLowerCase()] || 0
+  const inhouse = accountType === "inhouse"
+  const unit = unitFor(accountType)
+  const allowance = allowanceFor(plan)
   const creditsLeft = credits?.credits ?? 0
   const pct = allowance ? Math.max(0, Math.min(100, (creditsLeft / allowance) * 100)) : 0
 
@@ -366,9 +370,9 @@ export default function SettingsPage() {
                   <div className="flex items-start justify-between gap-4">
                     <div>
                       <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#81e4c4] mb-1.5">Current plan</p>
-                      <p className="text-[20px] font-medium text-white capitalize">{plan ? `${plan} plan` : "Free"}</p>
+                      <p className="text-[20px] font-medium text-white">{plan ? `${planLabel(plan) || plan} plan` : "Free"}</p>
                       <p className="text-[13px] text-[#94a3b8] mt-0.5">
-                        <span className="text-[#81e4c4] tabular-nums">{creditsLeft}</span> credits remaining
+                        <span className="text-[#81e4c4] tabular-nums">{creditsLeft}</span> {unit} remaining
                       </p>
                     </div>
                     {!plan && (
@@ -382,19 +386,15 @@ export default function SettingsPage() {
                       <div className="h-1.5 rounded-full overflow-hidden" style={{ background: "#202020" }}>
                         <div className="h-full" style={{ width: `${pct}%`, background: "#81e4c4" }} />
                       </div>
-                      <p className="text-[11px] text-[#7b8aa0] mt-1.5">of {allowance.toLocaleString()} credits a month</p>
+                      <p className="text-[11px] text-[#7b8aa0] mt-1.5">of {allowance.toLocaleString()} {unit} a month</p>
                     </div>
                   )}
                 </div>
 
                 <div>
                   <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#81e4c4] mb-3">Subscription plans</p>
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    {[
-                      { id: "solo", label: "Solo", credits: 500, price: "$49", period: "/mo" },
-                      { id: "team", label: "Team", credits: 1500, price: "$99", period: "/mo" },
-                      { id: "agency", label: "Agency", credits: 5000, price: "$249", period: "/mo" },
-                    ].map(p => {
+                  <div className={`grid grid-cols-1 gap-3 ${inhouse ? "sm:grid-cols-2" : "sm:grid-cols-3"}`}>
+                    {plansFor(accountType).map(p => {
                       const active = subscription?.subscription_plan === p.id
                       return (
                         <div key={p.id} className="rounded-xl p-5 flex flex-col gap-3"
@@ -404,10 +404,10 @@ export default function SettingsPage() {
                             {active && <span className="text-[10px] uppercase tracking-[0.06em] text-[#81e4c4] rounded-full px-2 py-px" style={{ background: "#0d2e22", border: "1px solid #1a5c40" }}>Active</span>}
                           </div>
                           <div>
-                            <span className="text-[24px] font-medium text-white">{p.price}</span>
-                            <span className="text-[12px] text-[#94a3b8]">{p.period}</span>
+                            <span className="text-[24px] font-medium text-white">${p.price}</span>
+                            <span className="text-[12px] text-[#94a3b8]">/mo</span>
                           </div>
-                          <p className="text-[12px] text-[#94a3b8]">{p.credits.toLocaleString()} credits a month</p>
+                          <p className="text-[12px] text-[#94a3b8]">{p.credits.toLocaleString()} {unit} a month</p>
                           {!active && (
                             <button onClick={() => router.push(`/dashboard?plan=${p.id}`)}
                               className="mt-auto w-full text-[12px] font-medium text-[#cbd5e1] bg-[#161616] hover:bg-[#81e4c4] hover:text-black border border-[#262626] hover:border-[#81e4c4] py-2 rounded-lg transition">
@@ -417,6 +417,16 @@ export default function SettingsPage() {
                         </div>
                       )
                     })}
+                    {inhouse && (
+                      <div className="rounded-xl p-5 flex flex-col gap-3" style={{ background: "#131313", border: "1px solid #202020" }}>
+                        <span className="text-[14px] text-white">Team</span>
+                        <p className="text-[12px] text-[#94a3b8]">Several people on one account, shared projects and a single invoice.</p>
+                        <a href={TEAM_PLAN_MAILTO}
+                          className="mt-auto w-full text-center text-[12px] font-medium text-[#cbd5e1] bg-[#161616] hover:bg-[#81e4c4] hover:text-black border border-[#262626] hover:border-[#81e4c4] py-2 rounded-lg transition">
+                          Talk to us
+                        </a>
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>
@@ -429,7 +439,7 @@ export default function SettingsPage() {
                   Your templates teach El Jefe your style, so every email, InMail and CV sounds like you.
                 </p>
 
-                {TEMPLATE_DEFS.map(def => {
+                {TEMPLATE_DEFS.filter(d => !(inhouse && d.type === "client_sellin_email")).map(def => {
                   const value = templates[def.type] || ""
                   return (
                     <div key={def.type} className={CARD} style={cardStyle}>
@@ -460,7 +470,7 @@ export default function SettingsPage() {
                   )
                 })}
 
-                {CV_TEMPLATE_DEFS.map(def => {
+                {CV_TEMPLATE_DEFS.filter(d => !(inhouse && d.type === "sellin_cv")).map(def => {
                   const filename = templates[`${def.type}_filename`]
                   const chars = templates[`${def.type}_chars`]
                   const uploading = cvUploading[def.type]

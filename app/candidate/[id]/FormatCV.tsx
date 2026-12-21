@@ -1,6 +1,7 @@
 "use client"
 import { useState } from "react"
 import { formatCV, renderCV, screenCV, CVData } from "@/lib/api"
+import { useAccountType } from "@/lib/accountType"
 import { EyeOff, FileText } from "lucide-react"
 
 // Sell-in / Full CV formatting for one candidate — lives on the candidate profile page.
@@ -9,6 +10,7 @@ export default function FormatCV({ candidateId, hasCV, projectId }: {
   hasCV: boolean            // false → candidate has no CV text yet (e.g. LinkedIn-only): ask for an upload first
   projectId?: string | null
 }) {
+  const inhouse = useAccountType() === "inhouse"
   const [showCVUpload,        setShowCVUpload]        = useState(false)
   const [cvUploadFile,        setCVUploadFile]        = useState<File | null>(null)
   const [formatCVLoading,     setFormatCVLoading]     = useState(false)
@@ -45,7 +47,7 @@ export default function FormatCV({ candidateId, hasCV, projectId }: {
       {!formatCVLoading && !formatCVData && (
         <>
           <div className="flex flex-col gap-2">
-            {(["sellin", "full"] as const).map(m => {
+            {(inhouse ? (["full"] as const) : (["sellin", "full"] as const)).map(m => {
               const sellin = m === "sellin"
               return (
                 <button key={m} onClick={() => start(m)}

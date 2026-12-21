@@ -1,7 +1,7 @@
 "use client"
 import { useState } from "react"
 import Link from "next/link"
-import { Mail } from "lucide-react"
+import { Mail, Briefcase, Building2 } from "lucide-react"
 import { supabase } from "@/lib/supabase"
 import { isFreeEmail } from "@/lib/workEmail"
 import { LEGAL } from "@/lib/legal"
@@ -13,12 +13,17 @@ export default function Signup() {
   const [loading, setLoading] = useState(false)
   const [done, setDone] = useState(false)
   const [agreed, setAgreed] = useState(false)
+  const [kind, setKind] = useState<"" | "agency" | "inhouse">("")
 
   async function handleSignup(e: React.FormEvent) {
     e.preventDefault()
     setError("")
     if (isFreeEmail(email)) {
       setError("Please use your company email address. Personal addresses like Gmail or Outlook can't be used to sign up.")
+      return
+    }
+    if (!kind) {
+      setError("Choose whether you are an agency recruiter or part of an in-house talent team.")
       return
     }
     if (!agreed) {
@@ -31,7 +36,7 @@ export default function Signup() {
       options: {
         emailRedirectTo: `${window.location.origin}/dashboard`,
         // Record what was accepted and when, on the user's account
-        data: { accepted_terms_at: new Date().toISOString(), accepted_terms_version: LEGAL.termsVersion },
+        data: { accepted_terms_at: new Date().toISOString(), accepted_terms_version: LEGAL.termsVersion, account_type: kind },
       },
     })
     if (error) { setError(error.message); setLoading(false) }
@@ -66,6 +71,27 @@ export default function Signup() {
         </div>
 
         <form onSubmit={handleSignup} className="space-y-4">
+          <fieldset>
+            <legend className="block text-[12px] text-[#94a3b8] mb-1.5">I am</legend>
+            <div className="grid grid-cols-2 gap-2">
+              {([
+                { id: "agency",  icon: <Briefcase size={16} />, title: "Agency recruiter", sub: "I place candidates with clients" },
+                { id: "inhouse", icon: <Building2 size={16} />, title: "In-house talent team", sub: "I hire for my own company" },
+              ] as const).map(o => {
+                const on = kind === o.id
+                return (
+                  <label key={o.id} htmlFor={`kind-${o.id}`}
+                    className="cursor-pointer rounded-[10px] px-3 py-2.5 transition"
+                    style={{ background: on ? "#0d2e22" : "#0a0a0a", border: `1px solid ${on ? "#1a5c40" : "#2a2a2a"}` }}>
+                    <input id={`kind-${o.id}`} type="radio" name="kind" value={o.id} checked={on}
+                      onChange={() => { setKind(o.id); if (error) setError("") }} className="sr-only" />
+                    <span className="flex items-center gap-1.5 text-[13px]" style={{ color: on ? "#81e4c4" : "#e2e8f0" }}>{o.icon}{o.title}</span>
+                    <span className="block text-[11px] text-[#94a3b8] mt-1 leading-snug">{o.sub}</span>
+                  </label>
+                )
+              })}
+            </div>
+          </fieldset>
           <div>
             <label htmlFor="email" className="block text-[12px] text-[#94a3b8] mb-1.5">Company email</label>
             <input id="email" type="email" autoComplete="email" placeholder="you@yourcompany.com"

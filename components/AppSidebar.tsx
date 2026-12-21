@@ -5,15 +5,15 @@ import { useRouter } from "next/navigation"
 import { supabase } from "@/lib/supabase"
 import { getProjects, getCredits, getSubscription } from "@/lib/api"
 import { isClosed } from "@/lib/projectStatus"
+import { useAccountType } from "@/lib/accountType"
+import { allowanceFor, planLabel } from "@/lib/plans"
 import { Home, Inbox, Settings, FolderOpen, LogOut, ChevronUp } from "lucide-react"
-
-// Monthly credit allowance per plan, used for the credits bar.
-const ALLOWANCE: Record<string, number> = { solo: 500, team: 1500, agency: 5000 }
 
 interface Project { id: string; title: string; status?: string | null }
 
 export default function AppSidebar({ active }: { active: "settings" | "cv-inbox" }) {
   const router = useRouter()
+  const accountType = useAccountType() ?? "agency"
   const [projects, setProjects] = useState<Project[]>([])
   const [credits, setCredits] = useState<number>(0)
   const [plan, setPlan] = useState("")
@@ -42,7 +42,7 @@ export default function AppSidebar({ active }: { active: "settings" | "cv-inbox"
     router.replace("/login")
   }
 
-  const allowance = ALLOWANCE[plan] || 0
+  const allowance = allowanceFor(plan)
   const pct = allowance ? Math.max(0, Math.min(100, (credits / allowance) * 100)) : 0
 
   const navItem = (isActive: boolean) =>
@@ -109,13 +109,13 @@ export default function AppSidebar({ active }: { active: "settings" | "cv-inbox"
               <div className="flex-1 min-w-0">
                 <p className="text-[12px] text-white truncate leading-tight">{userName}</p>
                 <p className="text-[11px] text-[#94a3b8] truncate leading-tight mt-0.5">
-                  {plan ? `${plan.charAt(0).toUpperCase()}${plan.slice(1)} plan` : "Pay as you go"}
+                  {plan ? `${planLabel(plan) || plan} plan` : "Pay as you go"}
                 </p>
               </div>
               <ChevronUp size={12} className={`text-[#7b8aa0] transition-transform flex-shrink-0 ${showUserMenu ? "" : "rotate-180"}`} />
             </div>
             <div className="flex justify-between text-[11px] text-[#94a3b8] mt-2.5">
-              <span>Credits</span>
+              <span>{accountType === "inhouse" ? "CVs" : "Credits"}</span>
               <span className="text-[#81e4c4] tabular-nums">{credits} left</span>
             </div>
             {allowance > 0 && (
