@@ -474,7 +474,7 @@ export default function CandidateProfile({ id }: { id: string }) {
             {/* Client CV: Sell-in / Full */}
             <Card className="p-4 col-span-2">
               <Label>Client CV</Label>
-              <FormatCV candidateId={id} candidateName={candidate.name}
+              <FormatCV candidateId={id}
                 hasCV={(candidate.cv_text || "").trim().length >= 50}
                 projectId={candidate.project_id} />
             </Card>

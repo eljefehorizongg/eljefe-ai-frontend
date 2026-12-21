@@ -213,7 +213,22 @@ export async function formatCV(candidateId: string, mode: "sellin" | "full" = "s
     const err = await res.json().catch(() => ({}))
     throw new Error((err as { error?: string }).error || "Format CV failed")
   }
-  return res.json() as Promise<{ cv_data: CVData; pitch_bullets: string[]; used_template: boolean; header_image: string | null; footer_image: string | null }>
+  return res.json() as Promise<{ cv_data: CVData; pitch_bullets: string[]; used_template: boolean }>
+}
+
+export async function renderCV(cv: CVData): Promise<{ blob: Blob; filename: string }> {
+  const headers = await authHeaders()
+  const res = await fetch(`${API}/api/cv/render`, {
+    method: "POST", headers: { ...headers, "Content-Type": "application/json" },
+    body: JSON.stringify({ cv }),
+  })
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}))
+    throw new Error((err as { error?: string }).error || "Could not build the PDF")
+  }
+  const { pdf, filename } = await res.json() as { pdf: string; filename: string }
+  const bytes = Uint8Array.from(atob(pdf), c => c.charCodeAt(0))
+  return { blob: new Blob([bytes], { type: "application/pdf" }), filename }
 }
 
 export async function markCandidateStatus(candidateId: string, type: "inmail" | "placed") {

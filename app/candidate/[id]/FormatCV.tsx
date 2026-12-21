@@ -1,11 +1,10 @@
 "use client"
 import { useState } from "react"
-import { formatCV, screenCV, CVData } from "@/lib/api"
+import { formatCV, renderCV, screenCV, CVData } from "@/lib/api"
 
 // Sell-in / Full CV formatting for one candidate — lives on the candidate profile page.
-export default function FormatCV({ candidateId, candidateName, hasCV, projectId }: {
+export default function FormatCV({ candidateId, hasCV, projectId }: {
   candidateId: string
-  candidateName: string
   hasCV: boolean            // false → candidate has no CV text yet (e.g. LinkedIn-only): ask for an upload first
   projectId?: string | null
 }) {
@@ -18,8 +17,7 @@ export default function FormatCV({ candidateId, candidateName, hasCV, projectId 
   const [formatCVNoTemplate,  setFormatCVNoTemplate]  = useState(false)
   const [formatCVBullets,     setFormatCVBullets]     = useState<string[]>(["", "", ""])
   const [formatCVMode,        setFormatCVMode]        = useState<"sellin" | "full">("sellin")
-  const [formatCVHeaderImage, setFormatCVHeaderImage] = useState<string | null>(null)
-  const [formatCVFooterImage, setFormatCVFooterImage] = useState<string | null>(null)
+  const [pdfLoading,          setPdfLoading]          = useState(false)
 
   const runFormat = async (m: "sellin" | "full", beforeFormat?: () => Promise<void>) => {
     setFormatCVLoading(true); setFormatCVData(null); setFormatCVCopied(false); setFormatCVError(""); setFormatCVMode(m)
@@ -29,8 +27,6 @@ export default function FormatCV({ candidateId, candidateName, hasCV, projectId 
       setFormatCVData(res.cv_data)
       setFormatCVBullets(res.pitch_bullets?.length ? [...res.pitch_bullets, "", ""].slice(0, 3) : ["", "", ""])
       setFormatCVNoTemplate(!res.used_template)
-      setFormatCVHeaderImage(res.header_image ?? null)
-      setFormatCVFooterImage(res.footer_image ?? null)
     } catch (e: unknown) {
       setFormatCVData(null)
       setFormatCVError(e instanceof Error ? e.message : "Could not format this CV.")
@@ -104,55 +100,20 @@ export default function FormatCV({ candidateId, candidateName, hasCV, projectId 
       {/* Format CV result panel */}
                             {formatCVData && (() => {
                               const d = formatCVData
-                              const esc = (s: string) => s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")
-                              const openPDF = () => {
-                                const activeBullets = formatCVBullets.filter(b => b.trim())
-                                // Summary: bold inline bullet divs (no table)
-                                const summaryHtml = activeBullets.map(b =>
-                                  `<div style="display:flex;align-items:flex-start;gap:8px;margin:5px 0;font-size:10pt;font-weight:700;line-height:1.5;"><span style="flex-shrink:0;">•</span><span>${esc(b)}</span></div>`
-                                ).join("")
-                                // Experience: company dates LEFT only; role dates inline after title
-                                const expHtml = (d.experience||[]).map(job => {
-                                  const rolesHtml = (job.roles||[]).map(r =>
-                                    `<tr><td style="border:none;padding:0;"></td><td style="border:none;font-weight:700;font-size:9.5pt;padding:4px 0 1px 0;">${esc(r.title)}${r.dates?`<span style="font-weight:400;font-size:8.5pt;color:#666;margin-left:8px;">${esc(r.dates)}</span>`:""}</td></tr>`+
-                                    (r.bullets||[]).map(b=>`<tr><td style="border:none;padding:0;"></td><td style="border:none;font-size:9pt;padding:2px 0;line-height:1.5;">• ${esc(b)}</td></tr>`).join("")
-                                  ).join("")
-                                  return `<tr><td style="border:none;color:#666;font-size:9pt;padding-top:14px;white-space:nowrap;vertical-align:top;">${esc(job.dates||"")}</td><td style="border:none;font-weight:700;font-size:10pt;padding-top:14px;">${esc(job.company)}</td></tr>${rolesHtml}`
-                                }).join("")
-                                const eduHtml = (d.education||[]).filter(e=>e.qualification).map(e=>
-                                  `<tr><td style="border:none;color:#666;font-size:9pt;padding-top:8px;white-space:nowrap;">${esc(e.dates||"")}</td><td style="border:none;padding-top:8px;"><div style="font-weight:700;font-size:9.5pt;">${esc(e.qualification)}</div>${e.institution?`<div style="font-size:9pt;color:#555;">${esc(e.institution)}</div>`:""}</td></tr>`
-                                ).join("")
-                                const hdr = formatCVHeaderImage
-                                const ftr = formatCVFooterImage
-                                const topPad = hdr ? "90px" : "16mm"
-                                const botPad = ftr ? "80px" : "16mm"
-                                const detailRows = [["Candidate Name", d.name||""], ["Position", d.position||""], ["Location", d.location||""], ...(d.availability?[["Availability", d.availability]]:[])].map(([lbl,val])=>`<tr><td style="background:#D4FF85;font-weight:700;font-size:9pt;padding:6px 10px;width:30%;border:1px solid #b8d435;">${esc(lbl)}</td><td style="padding:6px 10px;font-size:9.5pt;border:1px solid #b8d435;">${esc(val)}</td></tr>`).join("")
-                                const html=`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(d.name||candidateName)} — CV</title><style>
-      *{box-sizing:border-box;margin:0;padding:0}
-      body{font-family:Arial,Helvetica,sans-serif;font-size:10pt;line-height:1.5;color:#111;padding:${topPad} 18mm ${botPad}}
-      table{width:100%;border-collapse:collapse}
-      td{vertical-align:top}
-      td:first-child{width:170px;min-width:170px}
-      .section-title{font-size:10pt;font-weight:700;text-decoration:underline;margin:16px 0 6px}
-      .sub-title{font-size:9pt;font-weight:700;margin:8px 0 3px}
-      ${hdr?`.cv-header{position:fixed;top:0;left:0;right:0;width:100%;z-index:100}`:""}
-      ${ftr?`.cv-footer{position:fixed;bottom:0;left:0;right:0;width:100%;z-index:100}`:""}
-      @media print{@page{margin:0}body{padding:${topPad} 18mm ${botPad}}}
-      </style></head><body>
-      ${hdr?`<img class="cv-header" src="${hdr}" style="width:100%;display:block;" />`:""}
-      ${ftr?`<img class="cv-footer" src="${ftr}" style="width:100%;display:block;" />`:""}
-      <table style="margin-bottom:18px;">${detailRows}</table>
-      ${activeBullets.length?`<div class="section-title">Professional Summary</div><div style="margin:0;">${summaryHtml}</div>`:""}
-      ${expHtml?`<div class="section-title">Professional Experience</div><table>${expHtml}</table>`:""}
-      ${eduHtml?`<div class="section-title">Education</div><table>${eduHtml}</table>`:""}
-      ${(d.languages?.length||d.certifications?.length||d.competencies?.length)?`<div class="section-title">Skills</div>${d.languages?.length?`<div class="sub-title">Languages</div><div style="font-size:9pt;line-height:1.7;">${d.languages.map(s=>"• "+esc(s)).join("<br>")}</div>`:""} ${d.certifications?.length?`<div class="sub-title">Certifications</div><div style="font-size:9pt;line-height:1.7;">${d.certifications.map(s=>"• "+esc(s)).join("<br>")}</div>`:""} ${d.competencies?.length?`<div class="sub-title">Competencies</div><div style="font-size:9pt;line-height:1.7;">${d.competencies.map(s=>"• "+esc(s)).join("<br>")}</div>`:""}`:""}
-      </body></html>`
-                                const w = window.open("","_blank","width=820,height=960")
-                                if (!w) return
-                                w.document.write(html); w.document.close(); w.focus()
-                                setTimeout(()=>w.print(), 400)
-                              }
-                              const copyText = () => {
+                              const downloadPDF = async () => {
+          setPdfLoading(true); setFormatCVError("")
+          try {
+            const activeBullets = formatCVBullets.filter(b => b.trim())
+            const { blob, filename } = await renderCV({ ...d, pitch_bullets: activeBullets })
+            const url = URL.createObjectURL(blob)
+            const a = document.createElement("a")
+            a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove()
+            setTimeout(() => URL.revokeObjectURL(url), 10000)
+          } catch (e: unknown) {
+            setFormatCVError(e instanceof Error ? e.message : "Could not build the PDF.")
+          } finally { setPdfLoading(false) }
+        }
+        const copyText = () => {
                                 const lines: string[] = []
                                 lines.push(`${d.name} | ${d.position} | ${d.location}${d.availability ? " | " + d.availability : ""}`, "")
                                 if (formatCVBullets.some(b=>b.trim())) { lines.push("PROFESSIONAL SUMMARY"); formatCVBullets.filter(b=>b.trim()).forEach(b=>lines.push("• " + b)); lines.push("") }
@@ -171,7 +132,7 @@ export default function FormatCV({ candidateId, candidateName, hasCV, projectId 
                                       Formatted CV · {formatCVMode === "sellin" ? "Sell-in" : "Full"}
                                     </span>
                                     <div className="flex items-center gap-2.5">
-                                      <button onClick={openPDF} className="text-[10px] font-semibold transition-all" style={{ color: "#81e4c4" }}>↓ PDF</button>
+                                      <button onClick={downloadPDF} disabled={pdfLoading} className="text-[10px] font-semibold transition-all disabled:opacity-50" style={{ color: "#81e4c4" }}>{pdfLoading ? "Building…" : "↓ PDF"}</button>
                                       <button onClick={copyText} className="text-[10px] font-semibold transition-all" style={{ color: formatCVCopied ? "#4ade80" : "#81e4c4" }}>{formatCVCopied ? "✓ Copied!" : "Copy"}</button>
                                       <button onClick={() => { setFormatCVData(null) }} className="text-[10px] text-[#475569] hover:text-[#94a3b8] transition-all leading-none">✕</button>
                                     </div>
