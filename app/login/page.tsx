@@ -20,44 +20,36 @@ export default function Login() {
     else router.replace("/dashboard")
   }
 
-  async function handleGoogle() {
-    await supabase.auth.signInWithOAuth({ provider: "google", options: { redirectTo: `${window.location.origin}/dashboard` } })
-  }
+  const field = "w-full bg-[#0a0a0a] border border-[#2a2a2a] rounded-[10px] px-3.5 py-2.5 text-[14px] text-[#e2e8f0] placeholder:text-[#7b8aa0] focus:outline-none focus:border-[#81e4c4] transition"
 
   return (
-    <div className="min-h-screen flex items-center justify-center px-4">
-      <div className="w-full max-w-sm">
-        <div className="mb-8 text-center">
-          <img src="/logo.png" alt="El Jefe" className="h-8 mx-auto mb-3" />
-          <p className="text-[#94a3b8] text-sm">Sign in to your account</p>
+    <div className="min-h-screen flex items-center justify-center px-4 py-10">
+      <div className="w-full max-w-sm rounded-2xl px-7 py-8" style={{ background: "#111111", border: "1px solid #202020" }}>
+        <div className="text-center mb-7">
+          <img src="/logo.png" alt="El Jefe" className="h-8 mx-auto mb-5" />
+          <h1 className="text-[20px] font-medium text-white">Welcome back</h1>
+          <p className="text-[13px] text-[#94a3b8] mt-1">Sign in with your company email</p>
         </div>
+
         <form onSubmit={handleLogin} className="space-y-4">
-          <input
-            type="email" placeholder="Email" value={email} onChange={e => setEmail(e.target.value)}
-            className="w-full bg-[#2a2a2a] border border-[#3a3a3a] rounded-lg px-4 py-3 text-sm focus:outline-none focus:border-[#81e4c4] text-[#e2e8f0] placeholder:text-[#475569]"
-            required
-          />
-          <input
-            type="password" placeholder="Password" value={password} onChange={e => setPassword(e.target.value)}
-            className="w-full bg-[#2a2a2a] border border-[#3a3a3a] rounded-lg px-4 py-3 text-sm focus:outline-none focus:border-[#81e4c4] text-[#e2e8f0] placeholder:text-[#475569]"
-            required
-          />
-          {error && <p className="text-[#f87171] text-sm">{error}</p>}
+          <div>
+            <label htmlFor="email" className="block text-[12px] text-[#94a3b8] mb-1.5">Email</label>
+            <input id="email" type="email" autoComplete="email" placeholder="you@company.com"
+              value={email} onChange={e => setEmail(e.target.value)} className={field} required />
+          </div>
+          <div>
+            <label htmlFor="password" className="block text-[12px] text-[#94a3b8] mb-1.5">Password</label>
+            <input id="password" type="password" autoComplete="current-password" placeholder="Your password"
+              value={password} onChange={e => setPassword(e.target.value)} className={field} required />
+          </div>
+          {error && <p className="text-[13px] text-[#f87171]">{error}</p>}
           <button type="submit" disabled={loading}
-            className="w-full bg-[#81e4c4] hover:bg-[#6dd4b4] text-black font-semibold py-3 rounded-lg text-sm transition disabled:opacity-50">
+            className="w-full bg-[#81e4c4] hover:bg-[#6dd4b4] text-black text-[14px] font-medium py-2.5 rounded-[10px] transition disabled:opacity-50">
             {loading ? "Signing in…" : "Sign in"}
           </button>
         </form>
-        <div className="my-4 flex items-center gap-3">
-          <div className="flex-1 h-px bg-[#3a3a3a]" />
-          <span className="text-[#475569] text-xs">or</span>
-          <div className="flex-1 h-px bg-[#3a3a3a]" />
-        </div>
-        <button onClick={handleGoogle}
-          className="w-full bg-[#2a2a2a] border border-[#3a3a3a] hover:border-[#81e4c4] text-[#e2e8f0] font-medium py-3 rounded-lg text-sm transition">
-          Continue with Google
-        </button>
-        <p className="text-center text-[#94a3b8] text-sm mt-6">
+
+        <p className="text-center text-[13px] text-[#94a3b8] mt-6">
           No account? <Link href="/signup" className="text-[#81e4c4] hover:opacity-80">Sign up free</Link>
         </p>
       </div>
