@@ -2,7 +2,7 @@
 // Whether this account is an agency recruiter or an in-house talent team.
 // The API is the source of truth; the last answer is kept in the browser so pages draw the right
 // features straight away and don't flash the wrong ones while the answer loads.
-import { useEffect, useMemo, useSyncExternalStore } from "react"
+import { useEffect, useSyncExternalStore } from "react"
 import { getCredits } from "@/lib/api"
 import type { AccountType } from "@/lib/plans"
 
@@ -28,8 +28,8 @@ function write(v: AccountType) {
   listeners.forEach(l => l())
 }
 
-function writeAccess(hasPlan: boolean, left: Record<string, number> | undefined) {
-  try { localStorage.setItem(ACCESS_KEY, JSON.stringify({ hasPlan, left: left ?? null })) } catch { /* private mode: fine */ }
+function writeAccess(locked: boolean) {
+  try { localStorage.setItem(ACCESS_KEY, locked ? "locked" : "open") } catch { /* private mode: fine */ }
   listeners.forEach(l => l())
 }
 
@@ -38,7 +38,7 @@ function refresh() {
     refreshing = getCredits()
       .then(c => {
         if (c?.account_type === "agency" || c?.account_type === "inhouse") write(c.account_type)
-        if (typeof c?.has_plan === "boolean") writeAccess(c.has_plan, c.free_tries_left)
+        if (typeof c?.plan_features_locked === "boolean") writeAccess(c.plan_features_locked)
       })
       .catch(() => {})
       .finally(() => { refreshing = null })
@@ -55,20 +55,11 @@ export function useAccountType(): AccountType | null {
 
 export type Feature = "format_cv" | "market_map"
 
-// Whether Format CV and Market Map are open to this account: on a monthly plan, or free tries left.
-// While the answer is unknown nothing is locked; the server has the final say.
+// Whether Format CV and Market Map need a monthly plan for this account (it has paid for credits or had a plan,
+// and has no plan now). While the answer is unknown nothing is locked; the server has the final say.
 export function useFeatureAccess() {
   const raw = useSyncExternalStore(subscribe, () => { try { return localStorage.getItem(ACCESS_KEY) } catch { return null } }, () => null)
   useEffect(() => { refresh() }, [])
-  return useMemo(() => {
-    let parsed: { hasPlan?: boolean; left?: Record<string, number> | null } = {}
-    try { parsed = raw ? JSON.parse(raw) : {} } catch { /* treat as unknown */ }
-    const hasPlan = parsed.hasPlan === true
-    const triesLeft = (f: Feature): number | null => (hasPlan || !parsed.left ? null : parsed.left[f] ?? null)
-    return {
-      hasPlan,
-      triesLeft,                                   // null = not limited (or not known yet)
-      locked: (f: Feature) => triesLeft(f) === 0,
-    }
-  }, [raw])
+  const locked = raw === "locked"
+  return { locked }
 }

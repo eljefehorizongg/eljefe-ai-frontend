@@ -41,7 +41,7 @@ export default function FormatCV({ candidateId, hasCV, projectId }: {
   }
 
   const start = (m: "sellin" | "full") => {
-    if (access.locked("format_cv")) { setShowUpgrade(true); return }
+    if (access.locked) { setShowUpgrade(true); return }
     setFormatCVMode(m); setFormatCVError("")
     if (!hasCV) { setShowCVUpload(v => !v); setCVUploadFile(null); return }
     runFormat(m)
@@ -79,12 +79,8 @@ export default function FormatCV({ candidateId, hasCV, projectId }: {
               )
             })}
           </div>
-          {!access.hasPlan && access.triesLeft("format_cv") !== null && (
-            <p className="text-[11px]" style={{ color: "#7b8aa0" }}>
-              {access.locked("format_cv")
-                ? "Part of the monthly plans."
-                : `${access.triesLeft("format_cv")} free ${access.triesLeft("format_cv") === 1 ? "try" : "tries"} left, then a monthly plan.`}
-            </p>
+          {access.locked && (
+            <p className="text-[11px]" style={{ color: "#7b8aa0" }}>Part of the monthly plans.</p>
           )}
         </>
       )}

@@ -31,7 +31,7 @@ export default function UpgradeModal({ feature, onClose }: { feature: Feature | 
         </div>
         <h2 id="upgrade-title" className="text-[16px] font-medium text-white">Upgrade to a monthly plan</h2>
         <p className="text-[13px] text-[#94a3b8] mt-2 leading-relaxed">
-          To use {name}, you need a monthly plan. You have used your free tries.
+          To use {name}, you need a monthly plan. Free credits and credit top-ups don&apos;t include it.
         </p>
         <div className="flex gap-2 mt-5">
           <button onClick={() => router.push(`/dashboard?plan=${plan}`)}

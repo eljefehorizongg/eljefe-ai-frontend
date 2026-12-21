@@ -262,7 +262,7 @@ export default function CandidateProfile({ id }: { id: string }) {
 
   const runMarketMap = async () => {
     if (!candidate) return
-    if (access.locked("market_map")) { setShowUpgrade(true); return }
+    if (access.locked) { setShowUpgrade(true); return }
     setMmRunning(true); setMmLog(["Starting scan…"]); setMmResults([]); setMmDone(false); setMmError(""); setTab("market")
     try {
       const { job_id } = await startMarketMap(id, candidate.linkedin_url)
@@ -584,12 +584,8 @@ export default function CandidateProfile({ id }: { id: string }) {
                   style={{ background: C.tealDim, color: C.teal, border: `1px solid ${C.tealBd}` }}>
                   Run market map scan
                 </button>
-                {!access.hasPlan && access.triesLeft("market_map") !== null && (
-                  <p className="text-[11px] mt-3" style={{ color: C.lo }}>
-                    {access.locked("market_map")
-                      ? "Part of the monthly plans."
-                      : `${access.triesLeft("market_map")} free ${access.triesLeft("market_map") === 1 ? "try" : "tries"} left, then a monthly plan.`}
-                  </p>
+                {access.locked && (
+                  <p className="text-[11px] mt-3" style={{ color: C.lo }}>Part of the monthly plans.</p>
                 )}
               </Card>
             )}
