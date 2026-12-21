@@ -375,7 +375,7 @@ export default function ProjectContent() {
 
   if (!project) return (
     <div className="min-h-screen flex items-center justify-center">
-      <div className="flex items-center gap-2 text-[#475569] text-sm">
+      <div className="flex items-center gap-2 text-[#7b8aa0] text-sm">
         <span className="w-1.5 h-1.5 rounded-full bg-[#81e4c4] animate-pulse" />Loading
       </div>
     </div>
@@ -389,7 +389,7 @@ export default function ProjectContent() {
       <header className="border-b border-white/[0.05] bg-black/60 backdrop-blur-sm sticky top-0 z-10">
         <div className="max-w-6xl mx-auto px-6 h-16 flex items-center gap-4">
           <Link href="/dashboard"
-            className="w-7 h-7 rounded-lg flex items-center justify-center text-[#475569] hover:text-[#94a3b8] hover:bg-white/[0.04] transition-all">
+            className="w-7 h-7 rounded-lg flex items-center justify-center text-[#7b8aa0] hover:text-[#94a3b8] hover:bg-white/[0.04] transition-all">
             <ArrowLeft size={14} />
           </Link>
           <div className="flex-1 min-w-0 flex items-center gap-3">
@@ -436,7 +436,7 @@ export default function ProjectContent() {
                 <h3 className="text-[#e2e8f0] font-semibold text-sm">Share with hiring manager</h3>
                 <p className="text-xs text-[#64748b] mt-0.5">A & B candidates only · fit labels, no scores</p>
               </div>
-              <button onClick={() => setShowShareModal(false)} className="text-[#475569] hover:text-[#e2e8f0] transition">
+              <button onClick={() => setShowShareModal(false)} className="text-[#7b8aa0] hover:text-[#e2e8f0] transition">
                 <XIcon size={16} />
               </button>
             </div>
@@ -448,7 +448,7 @@ export default function ProjectContent() {
                 {shareCopied ? <><Check size={12} /> Copied</> : <><Copy size={12} /> Copy</>}
               </button>
             </div>
-            <p className="text-[10px] text-[#475569] mt-3">
+            <p className="text-[10px] text-[#7b8aa0] mt-3">
               Expires {new Date(shareLink.expires_at).toLocaleDateString()} · hiring manager can comment without logging in
             </p>
             {shareComments.length > 0 && (
@@ -749,36 +749,36 @@ export default function ProjectContent() {
                       )}
                     </div>
                     <div className="mt-1.5 flex flex-wrap gap-1.5">
-                      <span className="text-[9px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full"
+                      <span className="text-[10px] font-semibold uppercase tracking-[0.06em] px-2 py-px rounded-full"
                         style={{ background: g(selected.grade).bg, color: g(selected.grade).color, border: `1px solid ${g(selected.grade).border}` }}>
                         {g(selected.grade).label}
                       </span>
                       {selectedStage === "placed" && (
-                        <span className="text-[9px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full bg-[rgba(129,228,196,0.12)] text-[#81e4c4] border border-[rgba(129,228,196,0.25)]">Placed ✓</span>
+                        <span className="text-[10px] font-semibold uppercase tracking-[0.06em] px-2 py-px rounded-full bg-[rgba(129,228,196,0.12)] text-[#81e4c4] border border-[rgba(129,228,196,0.25)]">Placed ✓</span>
                       )}
                       {selectedStage === "interview" && (
-                        <span className="text-[9px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full bg-[rgba(167,139,250,0.12)] text-[#a78bfa] border border-[rgba(167,139,250,0.25)]">Interview</span>
+                        <span className="text-[10px] font-semibold uppercase tracking-[0.06em] px-2 py-px rounded-full bg-[#1a1a1a] text-[#94a3b8] border border-[#262626]">Interview</span>
                       )}
                       {selectedStage === "offer" && (
-                        <span className="text-[9px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full bg-[rgba(251,146,60,0.12)] text-[#fb923c] border border-[rgba(251,146,60,0.25)]">Offer</span>
+                        <span className="text-[10px] font-semibold uppercase tracking-[0.06em] px-2 py-px rounded-full bg-[#1a1a1a] text-[#94a3b8] border border-[#262626]">Offer</span>
                       )}
                       {selectedStage === "contacted" && (
-                        <span className="text-[9px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full bg-[rgba(56,189,248,0.1)] text-[#38bdf8] border border-[rgba(56,189,248,0.2)]">Contacted</span>
+                        <span className="text-[10px] font-semibold uppercase tracking-[0.06em] px-2 py-px rounded-full bg-[#1a1a1a] text-[#94a3b8] border border-[#262626]">Contacted</span>
                       )}
                       {selected.flagged_inactive && (
-                        <span className="text-[9px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full bg-[rgba(251,191,36,0.1)] text-[#fbbf24] border border-[rgba(251,191,36,0.2)]" title="No activity in 12+ months">⚠ Inactive 12m+</span>
+                        <span className="text-[10px] font-semibold uppercase tracking-[0.06em] px-2 py-px rounded-full bg-[rgba(251,191,36,0.1)] text-[#fbbf24] border border-[rgba(251,191,36,0.2)]" title="No activity in 12+ months">⚠ Inactive 12m+</span>
                       )}
                     </div>
                     {/* Last activity */}
                     {timeAgo(selected.last_activity_at) && (
-                      <span className="text-[10px] font-medium mt-1.5 block" style={{ color: "#81e4c4", opacity: 0.75 }}>
+                      <span className="text-[11px] mt-2 block" style={{ color: "#64748b" }}>
                         {selected.last_activity_label ? `${selected.last_activity_label} · ${timeAgo(selected.last_activity_at)}` : timeAgo(selected.last_activity_at)}
                       </span>
                     )}
                     {/* Editable contact details */}
-                    <div className="flex flex-col gap-1 mt-2">
-                      <div className="flex items-center gap-1.5">
-                        <svg className="flex-shrink-0 text-[#64748b]" width="10" height="10" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+                    <div className="flex flex-col gap-1.5 mt-3">
+                      <div className="flex items-center gap-2 rounded-full px-3 py-1" style={{ background: "#0a0a0a", border: "1px solid #262626" }}>
+                        <svg className="flex-shrink-0 text-[#81e4c4]" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
                         <input
                           type="text"
                           value={editEmail}
@@ -792,11 +792,11 @@ export default function ProjectContent() {
                             }
                           }}
                           placeholder="add email"
-                          className="flex-1 min-w-0 text-[10px] bg-transparent text-[#94a3b8] focus:text-[#cbd5e1] placeholder-[#64748b] focus:outline-none border-b border-transparent focus:border-[rgba(129,228,196,0.3)] transition-colors"
+                          className="flex-1 min-w-0 text-[12px] bg-transparent text-[#e2e8f0] placeholder-[#64748b] focus:outline-none"
                         />
                       </div>
-                      <div className="flex items-center gap-1.5">
-                        <svg className="flex-shrink-0 text-[#64748b]" width="10" height="10" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07A19.5 19.5 0 013.07 9.8 19.79 19.79 0 01.08 1.18 2 2 0 012.07 0h3a2 2 0 012 1.72 12.84 12.84 0 00.7 2.81 2 2 0 01-.45 2.11L6.21 7.54a16 16 0 006.29 6.29l1.42-1.42a2 2 0 012.11-.45 12.84 12.84 0 002.81.7A2 2 0 0122 14.92z" strokeLinecap="round" strokeLinejoin="round"/></svg>
+                      <div className="flex items-center gap-2 rounded-full px-3 py-1" style={{ background: "#0a0a0a", border: "1px solid #262626" }}>
+                        <svg className="flex-shrink-0 text-[#81e4c4]" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07A19.5 19.5 0 013.07 9.8 19.79 19.79 0 01.08 1.18 2 2 0 012.07 0h3a2 2 0 012 1.72 12.84 12.84 0 00.7 2.81 2 2 0 01-.45 2.11L6.21 7.54a16 16 0 006.29 6.29l1.42-1.42a2 2 0 012.11-.45 12.84 12.84 0 002.81.7A2 2 0 0122 14.92z" strokeLinecap="round" strokeLinejoin="round"/></svg>
                         <input
                           type="text"
                           value={editPhone}
@@ -810,7 +810,7 @@ export default function ProjectContent() {
                             }
                           }}
                           placeholder="add phone"
-                          className="flex-1 min-w-0 text-[10px] bg-transparent text-[#94a3b8] focus:text-[#cbd5e1] placeholder-[#64748b] focus:outline-none border-b border-transparent focus:border-[rgba(129,228,196,0.3)] transition-colors"
+                          className="flex-1 min-w-0 text-[12px] bg-transparent text-[#e2e8f0] placeholder-[#64748b] focus:outline-none"
                         />
                       </div>
                     </div>
@@ -821,29 +821,22 @@ export default function ProjectContent() {
               {/* Sections */}
               <div className="divide-y divide-white/[0.06]">
                 <div className="px-5 py-4">
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#81e4c4] mb-2.5">Assessment</p>
-                  <p className="text-sm text-[#94a3b8] leading-relaxed">{selected.assessment}</p>
-                </div>
-
-                {selected.skills && selected.skills.length > 0 && (
-                  <div className="px-5 py-4">
-                    <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#81e4c4] mb-2.5">Matched Skills</p>
-                    <div className="flex flex-wrap gap-1.5">
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#81e4c4] mb-2.5">Why they fit</p>
+                  <p className="text-[14px] text-[#e2e8f0] leading-relaxed">{selected.assessment}</p>
+                  {selected.skills && selected.skills.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5 mt-3">
                       {selected.skills.map((s, i) => (
-                        <span key={i} className="text-xs font-medium rounded-md px-2 py-0.5"
-                          style={{ color: "#3dd47a", background: "rgba(61,212,122,0.08)", border: "1px solid rgba(61,212,122,0.22)" }}>{s}</span>
+                        <span key={i} className="text-[11px] rounded-md px-2 py-0.5"
+                          style={{ color: "#94a3b8", background: "#1a1a1a", border: "1px solid #262626" }}>{s}</span>
                       ))}
                     </div>
-                  </div>
-                )}
+                  )}
+                </div>
 
                 {selected.gap_note && (
-                  <div className="px-5 py-4">
-                    <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#81e4c4] mb-2.5">Gap</p>
-                    <div className="text-sm rounded-lg px-3 py-2 leading-relaxed"
-                      style={{ color: "#fbbf24", background: "rgba(251,191,36,0.07)", border: "1px solid rgba(251,191,36,0.15)" }}>
-                      {selected.gap_note}
-                    </div>
+                  <div className="px-5 py-3" style={{ background: "#1a1500", borderLeft: "3px solid #f59e0b" }}>
+                    <p className="text-[11px] font-semibold uppercase tracking-[0.08em] mb-1" style={{ color: "#f59e0b" }}>Watch-out</p>
+                    <p className="text-[13px] leading-relaxed" style={{ color: "#e8d9b0" }}>{selected.gap_note}</p>
                   </div>
                 )}
 
@@ -874,7 +867,7 @@ export default function ProjectContent() {
                         <div key={c.id} className="bg-[#1a1a1a] rounded-lg px-3 py-2">
                           <span className="text-[10px] font-semibold text-[#81e4c4]">{c.commenter_name}</span>
                           <p className="text-xs text-[#94a3b8] mt-0.5 leading-relaxed">{c.body}</p>
-                          <p className="text-[9px] text-[#475569] mt-1">{new Date(c.created_at).toLocaleDateString()}</p>
+                          <p className="text-[9px] text-[#7b8aa0] mt-1">{new Date(c.created_at).toLocaleDateString()}</p>
                         </div>
                       ))}
                     </div>
@@ -891,6 +884,7 @@ export default function ProjectContent() {
 
                   return (
                     <div className="space-y-2">
+                      {!isInterview && <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#81e4c4] px-0.5">Reach out</p>}
                       {/* Top row buttons */}
                       <div className={`grid gap-2 ${isInterview ? "grid-cols-2" : "grid-cols-4"}`}>
                         {isInterview ? (
@@ -899,10 +893,10 @@ export default function ProjectContent() {
                             <button onClick={() => { setShowFeedback(v => !v); setShowNotes(false) }}
                               className="text-xs font-semibold rounded-xl py-2.5 transition-all"
                               style={showFeedback
-                                ? { background: "rgba(167,139,250,0.12)", color: "#a78bfa", border: "1px solid rgba(167,139,250,0.3)" }
-                                : { background: "rgba(255,255,255,0.03)", color: "#475569", border: "1px solid rgba(255,255,255,0.07)" }}
-                              onMouseEnter={e => { if (!showFeedback) { e.currentTarget.style.color="#a78bfa"; e.currentTarget.style.borderColor="rgba(167,139,250,0.25)"; e.currentTarget.style.background="rgba(167,139,250,0.08)" }}}
-                              onMouseLeave={e => { if (!showFeedback) { e.currentTarget.style.color="#475569"; e.currentTarget.style.borderColor="rgba(255,255,255,0.07)"; e.currentTarget.style.background="rgba(255,255,255,0.03)" }}}>
+                                ? { background: "rgba(129,228,196,0.12)", color: "#81e4c4", border: "1px solid rgba(129,228,196,0.3)" }
+                                : { background: "#161616", color: "#cbd5e1", border: "1px solid #262626" }}
+                              onMouseEnter={e => { if (!showFeedback) { e.currentTarget.style.color="#81e4c4"; e.currentTarget.style.borderColor="rgba(129,228,196,0.25)"; e.currentTarget.style.background="rgba(129,228,196,0.08)" }}}
+                              onMouseLeave={e => { if (!showFeedback) { e.currentTarget.style.color="#cbd5e1"; e.currentTarget.style.borderColor="#262626"; e.currentTarget.style.background="#161616" }}}>
                               Feedback
                             </button>
                             {/* Notes button */}
@@ -910,9 +904,9 @@ export default function ProjectContent() {
                               className="text-xs font-semibold rounded-xl py-2.5 transition-all"
                               style={showNotes
                                 ? { background: "rgba(129,228,196,0.12)", color: "#81e4c4", border: "1px solid rgba(129,228,196,0.3)" }
-                                : { background: "rgba(255,255,255,0.03)", color: "#475569", border: "1px solid rgba(255,255,255,0.07)" }}
+                                : { background: "#161616", color: "#cbd5e1", border: "1px solid #262626" }}
                               onMouseEnter={e => { if (!showNotes) { e.currentTarget.style.color="#81e4c4"; e.currentTarget.style.borderColor="rgba(129,228,196,0.25)"; e.currentTarget.style.background="rgba(129,228,196,0.05)" }}}
-                              onMouseLeave={e => { if (!showNotes) { e.currentTarget.style.color="#475569"; e.currentTarget.style.borderColor="rgba(255,255,255,0.07)"; e.currentTarget.style.background="rgba(255,255,255,0.03)" }}}>
+                              onMouseLeave={e => { if (!showNotes) { e.currentTarget.style.color="#cbd5e1"; e.currentTarget.style.borderColor="#262626"; e.currentTarget.style.background="#161616" }}}>
                               Notes
                             </button>
                           </>
@@ -923,56 +917,56 @@ export default function ProjectContent() {
                               disabled={inmailLoading && inmailCandidateId === selected.id}
                               title={inmailLoading && inmailCandidateId === selected.id ? "Drafting…" : "Draft LinkedIn InMail"}
                               className="flex flex-col items-center justify-center gap-1.5 rounded-xl py-2.5 transition-all disabled:opacity-50"
-                              style={{ background: "rgba(10,102,194,0.08)", color: "#0a66c2", border: "1px solid rgba(10,102,194,0.2)" }}
-                              onMouseEnter={e => { const el = e.currentTarget; el.style.background="rgba(10,102,194,0.15)"; el.style.borderColor="rgba(10,102,194,0.4)" }}
-                              onMouseLeave={e => { const el = e.currentTarget; el.style.background="rgba(10,102,194,0.08)"; el.style.borderColor="rgba(10,102,194,0.2)" }}>
+                              style={{ background: "#161616", color: "#3b82d6", border: "1px solid #262626" }}
+                              onMouseEnter={e => { const el = e.currentTarget; el.style.background="#1c1c1c"; el.style.borderColor="#3a3a3a" }}
+                              onMouseLeave={e => { const el = e.currentTarget; el.style.background="#161616"; el.style.borderColor="#262626" }}>
                               {inmailLoading && inmailCandidateId === selected.id
                                 ? <span className="w-1.5 h-1.5 rounded-full bg-current animate-pulse" />
                                 : <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg>
                               }
-                              <span className="text-[9px] font-semibold leading-none">InMail</span>
+                              <span className="text-[11px] font-medium leading-none" style={{ color: "#cbd5e1" }}>InMail</span>
                             </button>
                             {/* WhatsApp icon button */}
                             <button onClick={() => handleDraftWhatsapp(selected.id)}
                               disabled={whatsappLoading && whatsappCandidateId === selected.id}
                               title="Draft WhatsApp message"
                               className="flex flex-col items-center justify-center gap-1.5 rounded-xl py-2.5 transition-all disabled:opacity-50"
-                              style={{ background: "rgba(37,211,102,0.08)", color: "#25D366", border: "1px solid rgba(37,211,102,0.2)" }}
-                              onMouseEnter={e => { const el = e.currentTarget; el.style.background="rgba(37,211,102,0.14)"; el.style.borderColor="rgba(37,211,102,0.4)" }}
-                              onMouseLeave={e => { const el = e.currentTarget; el.style.background="rgba(37,211,102,0.08)"; el.style.borderColor="rgba(37,211,102,0.2)" }}>
+                              style={{ background: "#161616", color: "#25D366", border: "1px solid #262626" }}
+                              onMouseEnter={e => { const el = e.currentTarget; el.style.background="#1c1c1c"; el.style.borderColor="#3a3a3a" }}
+                              onMouseLeave={e => { const el = e.currentTarget; el.style.background="#161616"; el.style.borderColor="#262626" }}>
                               {whatsappLoading && whatsappCandidateId === selected.id
                                 ? <span className="w-1.5 h-1.5 rounded-full bg-current animate-pulse" />
                                 : <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
                               }
-                              <span className="text-[9px] font-semibold leading-none">WhatsApp</span>
+                              <span className="text-[11px] font-medium leading-none" style={{ color: "#cbd5e1" }}>WhatsApp</span>
                             </button>
                             {/* Email button */}
                             <button onClick={() => handleDraftEmail(selected.id)}
                               disabled={emailLoading && emailCandidateId === selected.id}
                               title="Draft email"
                               className="flex flex-col items-center justify-center gap-1.5 rounded-xl py-2.5 transition-all disabled:opacity-50"
-                              style={{ background: "rgba(99,102,241,0.08)", color: "#818cf8", border: "1px solid rgba(99,102,241,0.2)" }}
-                              onMouseEnter={e => { const el = e.currentTarget; el.style.background="rgba(99,102,241,0.15)"; el.style.borderColor="rgba(99,102,241,0.4)" }}
-                              onMouseLeave={e => { const el = e.currentTarget; el.style.background="rgba(99,102,241,0.08)"; el.style.borderColor="rgba(99,102,241,0.2)" }}>
+                              style={{ background: "#161616", color: "#cbd5e1", border: "1px solid #262626" }}
+                              onMouseEnter={e => { const el = e.currentTarget; el.style.background="#1c1c1c"; el.style.borderColor="#3a3a3a" }}
+                              onMouseLeave={e => { const el = e.currentTarget; el.style.background="#161616"; el.style.borderColor="#262626" }}>
                               {emailLoading && emailCandidateId === selected.id
                                 ? <span className="w-1.5 h-1.5 rounded-full bg-current animate-pulse" />
                                 : <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
                               }
-                              <span className="text-[9px] font-semibold leading-none">Email</span>
+                              <span className="text-[11px] font-medium leading-none" style={{ color: "#cbd5e1" }}>Email</span>
                             </button>
                             {/* Line button */}
                             <button onClick={() => handleDraftLine(selected.id)}
                               disabled={lineLoading && lineCandidateId === selected.id}
                               title="Draft Line message"
                               className="flex flex-col items-center justify-center gap-1.5 rounded-xl py-2.5 transition-all disabled:opacity-50"
-                              style={{ background: "rgba(0,185,0,0.08)", color: "#00B900", border: "1px solid rgba(0,185,0,0.2)" }}
-                              onMouseEnter={e => { const el = e.currentTarget; el.style.background="rgba(0,185,0,0.15)"; el.style.borderColor="rgba(0,185,0,0.4)" }}
-                              onMouseLeave={e => { const el = e.currentTarget; el.style.background="rgba(0,185,0,0.08)"; el.style.borderColor="rgba(0,185,0,0.2)" }}>
+                              style={{ background: "#161616", color: "#00B900", border: "1px solid #262626" }}
+                              onMouseEnter={e => { const el = e.currentTarget; el.style.background="#1c1c1c"; el.style.borderColor="#3a3a3a" }}
+                              onMouseLeave={e => { const el = e.currentTarget; el.style.background="#161616"; el.style.borderColor="#262626" }}>
                               {lineLoading && lineCandidateId === selected.id
                                 ? <span className="w-1.5 h-1.5 rounded-full bg-current animate-pulse" />
                                 : <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M19.365 9.863c.349 0 .63.285.63.631 0 .345-.281.63-.63.63H17.61v1.125h1.755c.349 0 .63.283.63.63 0 .344-.281.629-.63.629h-2.386c-.345 0-.627-.285-.627-.629V8.108c0-.345.282-.63.63-.63h2.386c.346 0 .627.285.627.63 0 .349-.281.63-.63.63H17.61v1.125h1.755zm-3.855 3.016c0 .27-.174.51-.432.596-.064.021-.133.031-.199.031-.211 0-.391-.09-.51-.25l-2.443-3.317v2.94c0 .344-.279.629-.631.629-.346 0-.626-.285-.626-.629V8.108c0-.27.173-.51.43-.595.06-.023.136-.033.194-.033.195 0 .375.104.495.254l2.462 3.33V8.108c0-.345.282-.63.63-.63.345 0 .63.285.63.63v4.771zm-5.741 0c0 .344-.282.629-.631.629-.345 0-.627-.285-.627-.629V8.108c0-.345.282-.63.63-.63.346 0 .628.285.628.63v4.771zm-2.466.629H4.917c-.345 0-.63-.285-.63-.629V8.108c0-.345.285-.63.63-.63.348 0 .63.285.63.63v4.141h1.756c.348 0 .629.283.629.63 0 .344-.281.629-.629.629M24 10.314C24 4.943 18.615.572 12 .572S0 4.943 0 10.314c0 4.811 4.27 8.842 10.035 9.608.391.082.923.258 1.058.59.12.301.079.766.038 1.08l-.164 1.02c-.045.301-.24 1.186 1.049.645 1.291-.539 6.916-4.078 9.436-6.975C23.176 14.393 24 12.458 24 10.314"/></svg>
                               }
-                              <span className="text-[9px] font-semibold leading-none">Line</span>
+                              <span className="text-[11px] font-medium leading-none" style={{ color: "#cbd5e1" }}>Line</span>
                             </button>
                           </>
                         )}
@@ -983,10 +977,10 @@ export default function ProjectContent() {
                           className="w-full text-xs font-semibold rounded-xl py-2 transition-all"
                           style={showNotes
                             ? { background: "rgba(129,228,196,0.12)", color: "#81e4c4", border: "1px solid rgba(129,228,196,0.3)" }
-                            : { background: "rgba(255,255,255,0.03)", color: "#475569", border: "1px solid rgba(255,255,255,0.07)" }}
+                            : { background: "#161616", color: "#cbd5e1", border: "1px solid #262626" }}
                           onMouseEnter={e => { if (!showNotes) { e.currentTarget.style.color="#81e4c4"; e.currentTarget.style.borderColor="rgba(129,228,196,0.25)"; e.currentTarget.style.background="rgba(129,228,196,0.05)" }}}
-                          onMouseLeave={e => { if (!showNotes) { e.currentTarget.style.color="#475569"; e.currentTarget.style.borderColor="rgba(255,255,255,0.07)"; e.currentTarget.style.background="rgba(255,255,255,0.03)" }}}>
-                          Notes
+                          onMouseLeave={e => { if (!showNotes) { e.currentTarget.style.color="#cbd5e1"; e.currentTarget.style.borderColor="#262626"; e.currentTarget.style.background="#161616" }}}>
+                          Add a note
                         </button>
                       )}
                       {/* InMail draft (non-interview) */}
@@ -1002,7 +996,7 @@ export default function ProjectContent() {
                                 </button>
                               )}
                               <button onClick={() => { setInmailCandidateId(null); setInmailDraft("") }}
-                                className="text-[10px] text-[#475569] hover:text-[#94a3b8] transition-all leading-none">✕</button>
+                                className="text-[10px] text-[#7b8aa0] hover:text-[#94a3b8] transition-all leading-none">✕</button>
                             </div>
                           </div>
                           {inmailLoading ? (
@@ -1030,7 +1024,7 @@ export default function ProjectContent() {
                                 </button>
                               )}
                               <button onClick={() => { setWhatsappCandidateId(null); setWhatsappDraft(""); setWhatsappPhone("") }}
-                                className="text-[10px] text-[#475569] hover:text-[#94a3b8] transition-all leading-none">✕</button>
+                                className="text-[10px] text-[#7b8aa0] hover:text-[#94a3b8] transition-all leading-none">✕</button>
                             </div>
                           </div>
                           {whatsappLoading ? (
@@ -1058,7 +1052,7 @@ export default function ProjectContent() {
                                   className="text-[10px] font-semibold rounded-lg px-2.5 py-2 transition-all whitespace-nowrap flex-shrink-0"
                                   style={whatsappPhone
                                     ? { background: "#81e4c4", color: "#000" }
-                                    : { background: "rgba(129,228,196,0.1)", color: "#475569", cursor: "not-allowed" }}>
+                                    : { background: "rgba(129,228,196,0.1)", color: "#7b8aa0", cursor: "not-allowed" }}>
                                   Open in WhatsApp ↗
                                 </a>
                               </div>
@@ -1071,22 +1065,22 @@ export default function ProjectContent() {
                       {!isInterview && emailCandidateId === selected.id && (emailLoading || emailSubject || emailBody) && (
                         <div className="rounded-xl overflow-hidden" style={{ border: "1px solid rgba(99,102,241,0.2)", background: "rgba(99,102,241,0.04)" }}>
                           <div className="flex items-center justify-between px-3 py-2" style={{ borderBottom: "1px solid rgba(99,102,241,0.12)" }}>
-                            <span className="text-[9px] font-bold uppercase tracking-widest" style={{ color: "#818cf8" }}>Email Draft</span>
+                            <span className="text-[9px] font-bold uppercase tracking-widest" style={{ color: "#81e4c4" }}>Email Draft</span>
                             <div className="flex items-center gap-2">
                               {(emailSubject || emailBody) && (
                                 <button onClick={() => { navigator.clipboard.writeText(`Subject: ${emailSubject}\n\n${emailBody}`); setEmailCopied(true); setTimeout(() => setEmailCopied(false), 2000) }}
-                                  className="text-[10px] font-semibold transition-all" style={{ color: emailCopied ? "#4ade80" : "#818cf8" }}>
+                                  className="text-[10px] font-semibold transition-all" style={{ color: emailCopied ? "#4ade80" : "#81e4c4" }}>
                                   {emailCopied ? "✓ Copied!" : "Copy all"}
                                 </button>
                               )}
                               <button onClick={() => { setEmailCandidateId(null); setEmailSubject(""); setEmailBody("") }}
-                                className="text-[10px] text-[#475569] hover:text-[#94a3b8] transition-all leading-none">✕</button>
+                                className="text-[10px] text-[#7b8aa0] hover:text-[#94a3b8] transition-all leading-none">✕</button>
                             </div>
                           </div>
                           {emailLoading ? (
                             <div className="px-3 py-4 flex items-center gap-2">
-                              <span className="w-1.5 h-1.5 rounded-full animate-pulse" style={{ background: "#818cf8" }} />
-                              <span className="text-xs" style={{ color: "#818cf8" }}>Drafting…</span>
+                              <span className="w-1.5 h-1.5 rounded-full animate-pulse" style={{ background: "#81e4c4" }} />
+                              <span className="text-xs" style={{ color: "#81e4c4" }}>Drafting…</span>
                             </div>
                           ) : (
                             <>
@@ -1117,7 +1111,7 @@ export default function ProjectContent() {
                                 </button>
                               )}
                               <button onClick={() => { setLineCandidateId(null); setLineDraft("") }}
-                                className="text-[10px] text-[#475569] hover:text-[#94a3b8] transition-all leading-none">✕</button>
+                                className="text-[10px] text-[#7b8aa0] hover:text-[#94a3b8] transition-all leading-none">✕</button>
                             </div>
                           </div>
                           {lineLoading ? (
@@ -1145,8 +1139,8 @@ export default function ProjectContent() {
 
                       {/* Feedback form (interview pool) */}
                       {isInterview && showFeedback && (
-                        <div className="rounded-xl overflow-hidden" style={{ border: "1px solid rgba(167,139,250,0.2)", background: "rgba(167,139,250,0.04)" }}>
-                          <div className="px-3 py-2.5 space-y-3" style={{ borderBottom: "1px solid rgba(167,139,250,0.12)" }}>
+                        <div className="rounded-xl overflow-hidden" style={{ border: "1px solid rgba(129,228,196,0.2)", background: "rgba(129,228,196,0.04)" }}>
+                          <div className="px-3 py-2.5 space-y-3" style={{ borderBottom: "1px solid rgba(129,228,196,0.12)" }}>
                             {/* Round */}
                             <div>
                               <p className="text-[9px] font-bold uppercase tracking-widest text-[#64748b] mb-1.5">Interview Round</p>
@@ -1155,8 +1149,8 @@ export default function ProjectContent() {
                                   <button key={r} onClick={() => setFbRound(r)}
                                     className="text-[10px] font-semibold px-2.5 py-1 rounded-lg transition-all"
                                     style={fbRound === r
-                                      ? { background: "rgba(167,139,250,0.2)", color: "#a78bfa", border: "1px solid rgba(167,139,250,0.4)" }
-                                      : { background: "rgba(255,255,255,0.03)", color: "#475569", border: "1px solid rgba(255,255,255,0.07)" }}>
+                                      ? { background: "rgba(129,228,196,0.2)", color: "#81e4c4", border: "1px solid rgba(129,228,196,0.4)" }
+                                      : { background: "#161616", color: "#cbd5e1", border: "1px solid #262626" }}>
                                     {r}
                                   </button>
                                 ))}
@@ -1175,7 +1169,7 @@ export default function ProjectContent() {
                                     className="text-[10px] font-semibold px-2.5 py-1 rounded-lg transition-all flex-1"
                                     style={fbOutcome === key
                                       ? { background: active, color, border: `1px solid ${border}` }
-                                      : { background: "rgba(255,255,255,0.03)", color: "#475569", border: "1px solid rgba(255,255,255,0.07)" }}>
+                                      : { background: "#161616", color: "#cbd5e1", border: "1px solid #262626" }}>
                                     {label}
                                   </button>
                                 ))}
@@ -1187,7 +1181,7 @@ export default function ProjectContent() {
                                 <p className="text-[9px] font-bold uppercase tracking-widest text-[#64748b] mb-1.5">Reason</p>
                                 <select value={fbReason} onChange={e => setFbReason(e.target.value)}
                                   className="w-full text-xs rounded-lg px-2.5 py-2 focus:outline-none transition appearance-none"
-                                  style={{ background: "rgba(0,0,0,0.3)", border: "1px solid rgba(255,255,255,0.1)", color: fbReason ? "#94a3b8" : "#475569" }}>
+                                  style={{ background: "rgba(0,0,0,0.3)", border: "1px solid rgba(255,255,255,0.1)", color: fbReason ? "#94a3b8" : "#7b8aa0" }}>
                                   <option value="">Select reason…</option>
                                   <option>Overqualified</option>
                                   <option>Underqualified</option>
@@ -1206,7 +1200,7 @@ export default function ProjectContent() {
                                 placeholder="Any additional context…"
                                 rows={2}
                                 className="w-full text-xs rounded-lg px-2.5 py-2 focus:outline-none resize-none transition placeholder:text-[#2a2a2a]"
-                                style={{ background: "rgba(0,0,0,0.3)", border: "1px solid rgba(255,255,255,0.1)", color: "#94a3b8", caretColor: "#a78bfa" }} />
+                                style={{ background: "rgba(0,0,0,0.3)", border: "1px solid rgba(255,255,255,0.1)", color: "#94a3b8", caretColor: "#81e4c4" }} />
                             </div>
                           </div>
                           <div className="px-3 py-2.5 flex items-center gap-2">
@@ -1226,7 +1220,7 @@ export default function ProjectContent() {
                                 setSavingFeedback(false)
                               }}
                               className="flex-1 text-xs font-semibold rounded-lg py-2 transition-all disabled:opacity-40"
-                              style={{ background: savedFeedback ? "rgba(74,222,128,0.15)" : "rgba(167,139,250,0.15)", color: savedFeedback ? "#4ade80" : "#a78bfa", border: `1px solid ${savedFeedback ? "rgba(74,222,128,0.3)" : "rgba(167,139,250,0.3)"}` }}>
+                              style={{ background: savedFeedback ? "rgba(74,222,128,0.15)" : "rgba(129,228,196,0.15)", color: savedFeedback ? "#4ade80" : "#81e4c4", border: `1px solid ${savedFeedback ? "rgba(74,222,128,0.3)" : "rgba(129,228,196,0.3)"}` }}>
                               {savedFeedback ? "✓ Saved" : savingFeedback ? "Saving…" : fbOutcome === "passed" ? "Save & Move to Offer →" : fbOutcome === "rejected" ? "Save & Move to Pool ←" : "Save Feedback"}
                             </button>
                           </div>
@@ -1264,57 +1258,49 @@ export default function ProjectContent() {
                   )
                 })()}
 
-                {/* Pipeline stage buttons */}
-                <div className="space-y-1.5 pt-1">
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#81e4c4] px-0.5">Move to pipeline</p>
-                  <div className="grid grid-cols-2 gap-1.5">
-                    {selectedStage !== "contacted" && selectedStage !== "interview" && selectedStage !== "offer" && selectedStage !== "placed" && (
-                      <button
-                        onClick={() => handleMoveStage(selected.id, "contacted")}
-                        disabled={movingStageId === selected.id}
-                        className="text-xs font-semibold rounded-xl py-2.5 transition-all disabled:opacity-40"
-                        style={{ background: "rgba(56,189,248,0.08)", color: "#38bdf8", border: "1px solid rgba(56,189,248,0.2)" }}>
-                        {movingStageId === selected.id ? "…" : "→ Contacted"}
-                      </button>
-                    )}
-                    {selectedStage !== "interview" && selectedStage !== "offer" && selectedStage !== "placed" && (
-                      <button
-                        onClick={() => handleMoveStage(selected.id, "interview")}
-                        disabled={movingStageId === selected.id}
-                        className="text-xs font-semibold rounded-xl py-2.5 transition-all disabled:opacity-40"
-                        style={{ background: "rgba(167,139,250,0.08)", color: "#a78bfa", border: "1px solid rgba(167,139,250,0.2)" }}>
-                        {movingStageId === selected.id ? "…" : "→ Interview"}
-                      </button>
-                    )}
-                    {selectedStage !== "offer" && selectedStage !== "placed" && (
-                      <button
-                        onClick={() => handleMoveStage(selected.id, "offer")}
-                        disabled={movingStageId === selected.id}
-                        className="text-xs font-semibold rounded-xl py-2.5 transition-all disabled:opacity-40"
-                        style={{ background: "rgba(251,146,60,0.08)", color: "#fb923c", border: "1px solid rgba(251,146,60,0.2)" }}>
-                        {movingStageId === selected.id ? "…" : "→ Offer"}
-                      </button>
-                    )}
-                    {selectedStage !== "placed" && (
-                      <button
-                        onClick={() => handleMoveStage(selected.id, "placed")}
-                        disabled={movingStageId === selected.id}
-                        className="text-xs font-semibold rounded-xl py-2.5 transition-all disabled:opacity-40"
-                        style={{ background: "rgba(129,228,196,0.08)", color: "#81e4c4", border: "1px solid rgba(129,228,196,0.18)" }}>
-                        {movingStageId === selected.id ? "…" : "✓ Placed"}
-                      </button>
-                    )}
-                    {selectedStage !== "screening" && (
-                      <button
-                        onClick={() => handleMoveStage(selected.id, "screening")}
-                        disabled={movingStageId === selected.id}
-                        className="text-xs font-semibold rounded-xl py-2.5 transition-all disabled:opacity-40"
-                        style={{ background: "rgba(255,255,255,0.03)", color: "#475569", border: "1px solid rgba(255,255,255,0.07)" }}>
-                        {movingStageId === selected.id ? "…" : "← Back to Pool"}
-                      </button>
-                    )}
-                  </div>
-                </div>
+                {/* Move to pipeline */}
+                {(() => {
+                  const order = ["contacted", "interview", "offer", "placed"] as const
+                  const label = { contacted: "Contacted", interview: "Interview", offer: "Offer", placed: "Placed" } as const
+                  const cur = order.indexOf(selectedStage as typeof order[number])
+                  const available = order.filter((_, i) => i > cur)
+                  const next = available[0]
+                  const busy = movingStageId === selected.id
+                  const validId = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(selected.id || "")
+                  return (
+                    <div className="space-y-2.5 pt-2">
+                      {available.length > 0 && (
+                        <>
+                          <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#81e4c4] px-0.5">Move to</p>
+                          <div className="flex gap-1.5">
+                            {available.map(s => (
+                              <button key={s} onClick={() => handleMoveStage(selected.id, s)} disabled={busy}
+                                className="flex-1 text-[12px] rounded-xl py-2.5 transition-all disabled:opacity-40 hover:brightness-125"
+                                style={s === next
+                                  ? { background: "#0d2e22", color: "#81e4c4", border: "1px solid #1a5c40", fontWeight: 500 }
+                                  : { background: "#161616", color: "#cbd5e1", border: "1px solid #262626" }}>
+                                {busy ? "…" : label[s]}
+                              </button>
+                            ))}
+                          </div>
+                        </>
+                      )}
+                      <div className="flex items-center justify-between text-[12px]">
+                        {selectedStage !== "screening" ? (
+                          <button onClick={() => handleMoveStage(selected.id, "screening")} disabled={busy}
+                            className="transition-colors hover:text-white disabled:opacity-40" style={{ color: "#94a3b8" }}>
+                            {busy ? "…" : "← Back to pool"}
+                          </button>
+                        ) : <span />}
+                        {validId && (
+                          <a href={`/candidate/${selected.id}`} className="transition-opacity hover:opacity-70" style={{ color: "#81e4c4" }}>
+                            Open full profile →
+                          </a>
+                        )}
+                      </div>
+                    </div>
+                  )
+                })()}
               </div>
             </div>
           ) : (
@@ -1344,7 +1330,7 @@ export default function ProjectContent() {
                         disabled={saving} className="flex-1 text-xs rounded-lg py-2 font-semibold transition disabled:opacity-50"
                         style={{ background: "#81e4c4", color: "#000" }}>{saving ? "Saving…" : "Save"}</button>
                       <button onClick={() => { setJdDraft(project.jd_text || ""); setEditingJd(false) }}
-                        className="text-xs text-[#475569] hover:text-[#94a3b8] transition px-3">Cancel</button>
+                        className="text-xs text-[#7b8aa0] hover:text-[#94a3b8] transition px-3">Cancel</button>
                     </div>
                   </>
                 ) : (
@@ -1467,7 +1453,7 @@ export default function ProjectContent() {
                     </div>
                   ))}
                   {previewNotif.length > 3 && (
-                    <p className="text-[10px] text-[#475569] pl-1">+{previewNotif.length - 3} more</p>
+                    <p className="text-[10px] text-[#7b8aa0] pl-1">+{previewNotif.length - 3} more</p>
                   )}
                 </div>
                 <div className="flex items-center gap-2 mt-3">
@@ -1500,12 +1486,12 @@ export default function ProjectContent() {
                     {previewRescreening ? "Adding…" : `Re-screen all — ${previewNotif.length} credit${previewNotif.length > 1 ? "s" : ""}`}
                   </button>
                   <button onClick={() => setPreviewNotif(null)}
-                    className="text-[11px] text-[#475569] hover:text-[#94a3b8] transition px-2">
+                    className="text-[11px] text-[#7b8aa0] hover:text-[#94a3b8] transition px-2">
                     Dismiss
                   </button>
                 </div>
               </div>
-              <button onClick={() => setPreviewNotif(null)} className="text-[#475569] hover:text-[#94a3b8] text-xs mt-0.5 flex-shrink-0">✕</button>
+              <button onClick={() => setPreviewNotif(null)} className="text-[#7b8aa0] hover:text-[#94a3b8] text-xs mt-0.5 flex-shrink-0">✕</button>
             </div>
           </div>
         </div>
