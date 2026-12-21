@@ -409,7 +409,8 @@ export default function SettingsPage() {
                           </div>
                           <p className="text-[12px] text-[#94a3b8]">{p.credits.toLocaleString()} credits a month</p>
                           {!active && (
-                            <button className="mt-auto w-full text-[12px] font-medium text-[#cbd5e1] bg-[#161616] hover:bg-[#81e4c4] hover:text-black border border-[#262626] hover:border-[#81e4c4] py-2 rounded-lg transition">
+                            <button onClick={() => router.push(`/dashboard?plan=${p.id}`)}
+                              className="mt-auto w-full text-[12px] font-medium text-[#cbd5e1] bg-[#161616] hover:bg-[#81e4c4] hover:text-black border border-[#262626] hover:border-[#81e4c4] py-2 rounded-lg transition">
                               Upgrade
                             </button>
                           )}

@@ -135,6 +135,13 @@ export default function Dashboard() {
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
       if (!data.session) { router.replace("/login"); return }
+      // Arriving from Settings -> Upgrade: open the plans window with that plan chosen
+      const wanted = new URLSearchParams(window.location.search).get("plan")
+      if (wanted === "solo" || wanted === "team" || wanted === "agency") {
+        setSelectedPlan(wanted)
+        setShowPlansModal(true)
+        window.history.replaceState(null, "", "/dashboard")
+      }
       const meta = data.session.user.user_metadata
       const email = data.session.user.email || ""
       const emailFirst = email.split("@")[0].split(/\d/)[0]
@@ -375,7 +382,7 @@ export default function Dashboard() {
                   </div>
                   {[
                     { icon: <Settings size={12} />, label: "Settings", action: () => { setShowUserMenu(false); router.push("/settings") } },
-                    { icon: <Zap size={12} />, label: "View plans", action: () => { setShowUserMenu(false) } },
+                    { icon: <Zap size={12} />, label: "View plans", action: () => { setShowUserMenu(false); setShowPlansModal(true) } },
                     { icon: <Users size={12} />, label: "Invite member", action: () => {}, soon: true },
                     { icon: <BarChart2 size={12} />, label: "Analytics", action: () => {}, soon: true },
                   ].map(({ icon, label, action, soon }) => (
