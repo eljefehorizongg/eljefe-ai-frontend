@@ -11,7 +11,5 @@
 body {
   background: #111111;
   color: #e2e8f0;
-  font-family: var(--font-alata), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  /* Alata ships one weight (regular): never fake bold or italic */
-  font-synthesis: none;
+  font-family: var(--font-geist), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 }
