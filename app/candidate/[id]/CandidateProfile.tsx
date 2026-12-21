@@ -742,7 +742,7 @@ export default function CandidateProfile({ id }: { id: string }) {
             </button>
           </div>
           <div className="flex-1 overflow-y-auto p-6">
-            <pre className="text-[12px] whitespace-pre-wrap leading-[1.7] font-mono max-w-2xl mx-auto rounded-xl p-6"
+            <pre className="text-[12px] whitespace-pre-wrap leading-[1.7] max-w-2xl mx-auto rounded-xl p-6"
               style={{ color: C.mid, background: C.surface, border: `1px solid ${C.border}` }}>
               {scrubPII(candidate.cv_text)}
             </pre>

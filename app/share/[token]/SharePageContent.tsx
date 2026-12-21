@@ -247,7 +247,7 @@ export default function SharePageContent({ token }: { token: string }) {
 
                 {/* Right side */}
                 <div className="flex items-center gap-2 flex-shrink-0">
-                  <span className="text-[10px] text-[#2a2a2a] font-mono tabular-nums">
+                  <span className="text-[10px] text-[#2a2a2a] tabular-nums">
                     {String(idx + 1).padStart(2, "0")}
                   </span>
                   {comment.submitted && (
@@ -468,7 +468,7 @@ export default function SharePageContent({ token }: { token: string }) {
 
               {/* CV content */}
               <div className="flex-1 overflow-y-auto px-8 py-7"
-                style={{ fontFamily: "Arial, Helvetica, sans-serif", color: "#111" }}>
+                style={{ color: "#111" }}>
                 {cand.cv_text ? renderCVText(cand.cv_text) : (
                   <div className="flex flex-col items-center justify-center h-40 text-center">
                     <p className="text-gray-400 text-sm font-medium">CV not available</p>

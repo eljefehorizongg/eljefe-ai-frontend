@@ -523,7 +523,7 @@ export default function SettingsPage() {
                       onChange={e => setTemplates(prev => ({ ...prev, [def.type]: e.target.value }))}
                       rows={10}
                       placeholder={def.placeholder}
-                      className="w-full bg-[#0d0d0d] border border-[#2a2a2a] rounded-xl px-4 py-3 text-sm text-[#cbd5e1] placeholder:text-[#2a2a2a] focus:outline-none focus:border-[#81e4c4]/50 resize-none font-mono leading-relaxed transition"
+                      className="w-full bg-[#0d0d0d] border border-[#2a2a2a] rounded-xl px-4 py-3 text-sm text-[#cbd5e1] placeholder:text-[#2a2a2a] focus:outline-none focus:border-[#81e4c4]/50 resize-none leading-relaxed transition"
                     />
                     <div className="flex items-center justify-between">
                       <p className="text-[11px] text-[#475569]">

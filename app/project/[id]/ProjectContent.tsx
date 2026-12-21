@@ -441,7 +441,7 @@ export default function ProjectContent() {
               </button>
             </div>
             <div className="bg-[#0d0d0d] border border-[#2a2a2a] rounded-xl px-4 py-3 flex items-center gap-3">
-              <span className="text-xs text-[#64748b] flex-1 truncate font-mono">{shareLink.url}</span>
+              <span className="text-xs text-[#64748b] flex-1 truncate">{shareLink.url}</span>
               <button
                 onClick={() => { navigator.clipboard.writeText(shareLink.url); setShareCopied(true); setTimeout(() => setShareCopied(false), 2000) }}
                 className="flex items-center gap-1.5 text-xs text-[#81e4c4] hover:text-[#6dd4b2] transition flex-shrink-0">
