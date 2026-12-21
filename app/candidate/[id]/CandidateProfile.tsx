@@ -9,7 +9,7 @@ import {
   shareMarketMap, draftCandidateMarketEmail,
 } from "@/lib/api"
 import FormatCV from "./FormatCV"
-import { ArrowLeft, Mail, Phone, ExternalLink, FileText, X, Pencil, Check, Briefcase, Zap } from "lucide-react"
+import { ArrowLeft, Mail, Phone, ExternalLink, FileText, X, Pencil, Check, Briefcase, Zap, Link2, RefreshCw } from "lucide-react"
 
 // ── Design tokens ──────────────────────────────────────────────────────────
 const C = {
@@ -78,6 +78,25 @@ function scrubPII(text: string) {
 }
 
 // ── Sub-components ───────────────────────────────────────────────────────────
+function ScoreRing({ score, size = 72, stroke = 5, fontSize = 24 }:
+  { score: number; size?: number; stroke?: number; fontSize?: number }) {
+  const r = (size - stroke) / 2
+  const circ = 2 * Math.PI * r
+  const pct = Math.max(0, Math.min(100, score))
+  const col = scoreColor(score)
+  return (
+    <div className="relative flex-shrink-0" style={{ width: size, height: size }}>
+      <svg width={size} height={size} style={{ transform: "rotate(-90deg)" }} aria-hidden="true">
+        <circle cx={size/2} cy={size/2} r={r} fill="none" stroke={C.borderUp} strokeWidth={stroke} />
+        <circle cx={size/2} cy={size/2} r={r} fill="none" stroke={col} strokeWidth={stroke}
+          strokeLinecap="round" strokeDasharray={circ} strokeDashoffset={circ * (1 - pct / 100)} />
+      </svg>
+      <span className="absolute inset-0 flex items-center justify-center font-medium tabular-nums"
+        style={{ color: col, fontSize }}>{Math.round(score)}</span>
+    </div>
+  )
+}
+
 function StageTracker({ stage }: { stage: string }) {
   const idx = STAGES.indexOf(stage?.toLowerCase())
   return (
@@ -276,6 +295,7 @@ export default function CandidateProfile({ id }: { id: string }) {
   const grade   = candidate.grade || ""
   const gc      = gradeColors(grade)
   const notesNewestFirst = [...noteEntries].reverse()
+  const lastNoteAt = [...noteEntries].reverse().find(n => n.created_at)?.created_at || ""
 
   return (
     <div className="min-h-screen" style={{ background: C.bg, color: C.hi, fontFamily: "system-ui,-apple-system,sans-serif" }}>
@@ -341,17 +361,15 @@ export default function CandidateProfile({ id }: { id: string }) {
             </div>
           </div>
           {(score !== null || grade) && (
-            <div className="text-right flex-shrink-0">
-              <div className="flex items-baseline justify-end gap-2">
-                {score !== null && (
-                  <span className="text-[40px] font-medium leading-none tabular-nums" style={{ color: scoreColor(score) }}>{score}</span>
-                )}
+            <div className="flex items-center gap-3 flex-shrink-0">
+              {score !== null && <ScoreRing score={score} size={76} stroke={5} fontSize={26} />}
+              <div className="flex flex-col items-start gap-1.5">
                 {grade && (
-                  <span className="text-[16px] font-semibold rounded-md px-2 py-0.5"
+                  <span className="text-[16px] font-semibold rounded-md px-2.5 py-0.5"
                     style={{ color: gc.text, background: gc.bg, border: `1px solid ${gc.border}` }}>{grade}</span>
                 )}
+                <span className="text-[11px]" style={{ color: C.mid, letterSpacing: "0.08em" }}>FIT SCORE</span>
               </div>
-              <p className="text-[11px] mt-1.5" style={{ color: C.mid, letterSpacing: "0.08em" }}>FIT SCORE</p>
             </div>
           )}
         </div>
@@ -403,8 +421,11 @@ export default function CandidateProfile({ id }: { id: string }) {
                 <div className="flex items-center justify-between mb-3">
                   <p className="text-[11px] font-semibold uppercase" style={{ color: C.teal, letterSpacing: "0.08em" }}>Notes</p>
                   {noteEntries.length > 0 && (
-                    <span className="text-[12px]" style={{ color: C.lo }}>
+                    <span className="text-[12px]" style={{ color: C.mid }}>
                       {noteEntries.length} {noteEntries.length === 1 ? "entry" : "entries"}
+                      {lastNoteAt
+                        ? ` · last added ${timeAgo(lastNoteAt)}`
+                        : " · no dates recorded yet"}
                     </span>
                   )}
                 </div>
@@ -449,9 +470,11 @@ export default function CandidateProfile({ id }: { id: string }) {
                             {!last && <span className="w-px flex-1 mt-1.5" style={{ background: C.borderUp }} />}
                           </div>
                           <div className={`min-w-0 ${last ? "" : "pb-5"}`}>
-                            {dateStr && (
-                              <p className="text-[11px] mb-1" style={{ color: C.mid }}>{dateStr} · {timeStr}</p>
-                            )}
+                            <p className="text-[11px] mb-1" style={{ color: C.mid }}>
+                              {dateStr
+                                ? <>{dateStr} · {timeStr} <span style={{ color: C.lo }}>· {timeAgo(entry.created_at)}</span></>
+                                : <span style={{ color: C.lo }}>Earlier note · saved before dates were recorded</span>}
+                            </p>
                             <p className="text-[14px] leading-relaxed whitespace-pre-wrap" style={{ color: C.hi }}>{entry.text}</p>
                           </div>
                         </div>
@@ -537,95 +560,165 @@ export default function CandidateProfile({ id }: { id: string }) {
         )}
 
         {tab === "market" && (
-          <div className="max-w-2xl space-y-3">
-            {mmError && <p className="text-[12px]" style={{color:C.red}}>{mmError}</p>}
+          <div className="max-w-3xl">
+            {mmError && <p className="text-[12px] mb-3" style={{ color: C.red }}>{mmError}</p>}
+
             {!mmDone && !mmRunning && (
-              <button onClick={runMarketMap}
-                className="w-full py-3 rounded-xl text-[13px] font-semibold transition-all hover:opacity-80"
-                style={{ background: C.tealDim, color: C.teal, border: `1px solid ${C.tealBd}` }}>
-                🗺 Run market map scan
-              </button>
+              <Card className="p-8 text-center">
+                <p className="text-[11px] font-semibold uppercase mb-2" style={{ color: C.teal, letterSpacing: "0.08em" }}>Market map</p>
+                <p className="text-[18px] font-medium text-white">See which live roles fit this candidate</p>
+                <p className="text-[13px] mt-1.5 mb-5" style={{ color: C.mid }}>Scans job boards and scores each role against their CV.</p>
+                <button onClick={runMarketMap}
+                  className="text-[13px] font-semibold px-5 py-2.5 rounded-lg transition-all hover:opacity-80"
+                  style={{ background: C.tealDim, color: C.teal, border: `1px solid ${C.tealBd}` }}>
+                  Run market map scan
+                </button>
+              </Card>
             )}
+
             {mmRunning && (
-              <Card className="p-4">
-                {mmLog.map((l,i) => <p key={i} className="text-[11px] mb-1 leading-snug" style={{color:C.lo}}>{l}</p>)}
-                <div className="flex items-center gap-2 mt-2">
-                  <span className="w-1 h-1 rounded-full animate-pulse" style={{background:C.teal}} />
-                  <span className="text-[10px]" style={{color:C.mute}}>Scanning…</span>
+              <Card className="p-5">
+                <p className="text-[11px] font-semibold uppercase mb-3" style={{ color: C.teal, letterSpacing: "0.08em" }}>Scanning</p>
+                {mmLog.map((l, i) => <p key={i} className="text-[12px] mb-1.5 leading-snug" style={{ color: C.mid }}>{l}</p>)}
+                <div className="flex items-center gap-2 mt-3">
+                  <span className="w-1.5 h-1.5 rounded-full animate-pulse" style={{ background: C.teal }} />
+                  <span className="text-[12px]" style={{ color: C.lo }}>This can take a few minutes. You&apos;ll get a notification when it&apos;s ready.</span>
                 </div>
               </Card>
             )}
-            {mmDone && mmResults.length===0 && <p className="text-[12px]" style={{color:C.lo}}>No matching roles found.</p>}
-            {mmResults.map((job,i) => (
-              <Card key={i} className="p-4 flex gap-3">
-                <span className="flex-shrink-0 text-[14px] font-black tabular-nums mt-0.5"
-                  style={{ color: scoreColor(job.fit_score) }}>{job.fit_score}</span>
-                <div className="flex-1 min-w-0">
-                  <p className="text-[13px] font-semibold" style={{color:C.white}}>{job.role}</p>
-                  <p className="text-[11px] mt-0.5" style={{color:C.lo}}>
-                    {job.company}
-                    {job.salary && <span className="ml-1.5" style={{color:C.teal}}>{job.salary}</span>}
-                  </p>
-                  {job.reason && <p className="text-[11px] mt-1 leading-snug" style={{color:C.lo}}>{job.reason}</p>}
-                  <a href={job.url} target="_blank" rel="noopener noreferrer"
-                    className="mt-1.5 inline-flex items-center gap-1 text-[10px] transition-colors hover:opacity-80"
-                    style={{color:C.mute}}>
-                    View job <ExternalLink size={9} />
-                  </a>
-                  <button onClick={() => draftEmail(i)}
-                    className="mt-1.5 ml-3 inline-flex items-center text-[10px] transition-colors hover:opacity-80"
-                    style={{color:C.teal}}>
-                    Draft email
-                  </button>
-                  {mmEmailIdx === i && (
-                    <div className="mt-2 rounded-lg p-3" style={{ background: C.bg, border: `1px solid ${C.borderUp}` }}>
-                      {mmEmailLoading
-                        ? <span className="text-[10px]" style={{color:C.lo}}>Drafting…</span>
-                        : <>
-                            <p className="text-[11px] whitespace-pre-wrap leading-relaxed" style={{color:C.mid}}>{mmEmail}</p>
-                            <div className="mt-2 flex gap-2">
-                              <button onClick={() => { navigator.clipboard.writeText(mmEmail); setMmEmailCopied(true); setTimeout(() => setMmEmailCopied(false), 2000) }}
-                                className="text-[10px] px-2 py-1 rounded-lg"
-                                style={{ background: C.tealDim, color: mmEmailCopied ? C.teal : C.mid, border: `1px solid ${C.tealBd}` }}>
-                                {mmEmailCopied ? "Copied!" : "Copy"}
-                              </button>
-                              <a href={`mailto:${encodeURIComponent(candidate.email || "")}?subject=${encodeURIComponent(`${job.role || "Opportunity"} at ${job.company || ""}`)}&body=${encodeURIComponent(mmEmail)}`}
-                                className="text-[10px] px-2 py-1 rounded-lg"
-                                style={{ background: C.tealDim, color: C.teal, border: `1px solid ${C.tealBd}`, textDecoration: "none" }}>
-                                Send ↗
-                              </a>
-                            </div>
-                          </>}
+
+            {mmDone && mmResults.length === 0 && (
+              <Card className="p-6">
+                <p className="text-[14px] text-white font-medium">No matching roles found</p>
+                <p className="text-[12px] mt-1" style={{ color: C.mid }}>Try running the scan again.</p>
+              </Card>
+            )}
+
+            {mmResults.length > 0 && (() => {
+              const ranked = mmResults.map((job, i) => ({ job, i })).sort((a, b) => (b.job.fit_score ?? 0) - (a.job.fit_score ?? 0))
+              const strong = mmResults.filter(j => (j.fit_score ?? 0) >= 75).length
+              const good   = mmResults.filter(j => (j.fit_score ?? 0) >= 55 && (j.fit_score ?? 0) < 75).length
+              const companies = new Set(mmResults.map(j => (j.company || "").trim().toLowerCase()).filter(Boolean)).size
+              const scanned = candidate.market_map_updated_at
+                ? new Date(candidate.market_map_updated_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })
+                : ""
+              return (
+                <>
+                  {/* Summary header */}
+                  <div className="flex items-end justify-between gap-4 mb-4 flex-wrap">
+                    <div>
+                      <p className="text-[11px] font-semibold uppercase mb-1.5" style={{ color: C.teal, letterSpacing: "0.08em" }}>Market map</p>
+                      <p className="text-[20px] font-medium text-white leading-tight">
+                        {mmResults.length} live {mmResults.length === 1 ? "role matches" : "roles match"} this candidate
+                      </p>
+                      {scanned && <p className="text-[12px] mt-1" style={{ color: C.mid }}>Scanned {scanned}</p>}
                     </div>
-                  )}
-                </div>
-              </Card>
-            ))}
-            {mmResults.length > 0 && (
-              <Card className="p-3">
-                {mmShareUrl ? (
-                  <div className="flex items-center gap-2">
-                    <input readOnly value={mmShareUrl} className="flex-1 text-[11px] bg-transparent truncate outline-none" style={{color:C.lo}} />
-                    <button onClick={() => { navigator.clipboard.writeText(mmShareUrl); setMmShareCopied(true); setTimeout(() => setMmShareCopied(false), 2000) }}
-                      className="text-[10px] px-2 py-1 rounded-lg flex-shrink-0"
-                      style={{ background: C.tealDim, color: mmShareCopied ? C.teal : C.mid, border: `1px solid ${C.tealBd}` }}>
-                      {mmShareCopied ? "Copied!" : "Copy link"}
-                    </button>
+                    <div className="flex items-center gap-2 flex-shrink-0">
+                      {mmShareUrl ? (
+                        <>
+                          <span className="text-[12px] truncate max-w-[180px] rounded-lg px-3 py-1.5"
+                            style={{ color: C.mid, background: C.surface, border: `1px solid ${C.borderUp}` }}>{mmShareUrl}</span>
+                          <button onClick={() => { navigator.clipboard.writeText(mmShareUrl); setMmShareCopied(true); setTimeout(() => setMmShareCopied(false), 2000) }}
+                            className="text-[12px] font-medium px-3 py-1.5 rounded-lg"
+                            style={{ background: C.tealDim, color: C.teal, border: `1px solid ${C.tealBd}` }}>
+                            {mmShareCopied ? "Copied" : "Copy link"}
+                          </button>
+                        </>
+                      ) : (
+                        <button onClick={shareResults} disabled={mmSharing}
+                          className="flex items-center gap-1.5 text-[12px] font-medium px-3 py-1.5 rounded-lg transition-all hover:opacity-80 disabled:opacity-50"
+                          style={{ background: C.tealDim, color: C.teal, border: `1px solid ${C.tealBd}` }}>
+                          <Link2 size={13} /> {mmSharing ? "Creating link…" : "Share results"}
+                        </button>
+                      )}
+                      <button onClick={runMarketMap} disabled={mmRunning}
+                        className="flex items-center gap-1.5 text-[12px] font-medium px-3 py-1.5 rounded-lg transition-all hover:bg-white/5"
+                        style={{ color: C.hi, border: `1px solid ${C.borderUp}` }}>
+                        <RefreshCw size={13} /> Re-run
+                      </button>
+                    </div>
                   </div>
-                ) : (
-                  <button onClick={shareResults} disabled={mmSharing}
-                    className="w-full text-[11px] py-1.5 rounded-lg font-semibold transition-all hover:opacity-80 disabled:opacity-50"
-                    style={{ background: C.tealDim, color: C.teal, border: `1px solid ${C.tealBd}` }}>
-                    {mmSharing ? "Creating link…" : "🔗 Share results (emails you a link)"}
-                  </button>
-                )}
-                {mmShareError && <p className="text-[10px] mt-1.5" style={{color:C.red}}>{mmShareError}</p>}
-              </Card>
-            )}
-            {mmDone && (
-              <button onClick={runMarketMap} className="text-[11px] transition-colors hover:opacity-70"
-                style={{color:C.mute}}>Re-run scan</button>
-            )}
+                  {mmShareError && <p className="text-[12px] mb-3" style={{ color: C.red }}>{mmShareError}</p>}
+                  {mmShareUrl && <p className="text-[11px] mb-3" style={{ color: C.lo }}>A copy of this link was emailed to you.</p>}
+
+                  {/* Counts */}
+                  <div className="grid grid-cols-3 gap-2.5 mb-4">
+                    {[
+                      { label: "STRONG MATCHES", value: strong, note: "Score 75 and above", color: C.teal },
+                      { label: "GOOD MATCHES", value: good, note: "Score 55 to 74", color: C.hi },
+                      { label: "COMPANIES", value: companies, note: "Hiring right now", color: C.hi },
+                    ].map(s => (
+                      <div key={s.label} className="rounded-xl px-3.5 py-3" style={{ background: C.surface, border: `1px solid ${C.border}` }}>
+                        <p className="text-[11px]" style={{ color: C.mid, letterSpacing: "0.06em" }}>{s.label}</p>
+                        <p className="text-[26px] font-medium leading-tight mt-0.5 tabular-nums" style={{ color: s.color }}>{s.value}</p>
+                        <p className="text-[11px]" style={{ color: C.lo }}>{s.note}</p>
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Ranked roles */}
+                  <div className="flex flex-col gap-2.5">
+                    {ranked.map(({ job, i }, rank) => {
+                      const top = rank === 0 && (job.fit_score ?? 0) >= 75
+                      return (
+                        <div key={i} className="rounded-xl overflow-hidden"
+                          style={{ background: C.surface, border: `1px solid ${top ? C.tealBd : C.border}` }}>
+                          <div className="flex gap-4 px-4 py-3.5">
+                            <ScoreRing score={job.fit_score ?? 0} size={52} stroke={4} fontSize={16} />
+                            <div className="flex-1 min-w-0">
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <span className="text-[15px] font-medium text-white">{job.role}</span>
+                                {top && (
+                                  <span className="text-[10px] rounded-full px-2 py-0.5"
+                                    style={{ color: C.teal, background: C.tealDim, border: `1px solid ${C.tealBd}`, letterSpacing: "0.06em" }}>TOP MATCH</span>
+                                )}
+                              </div>
+                              <p className="text-[12px] mt-0.5" style={{ color: C.mid }}>
+                                {job.company}
+                                {job.salary && <span className="ml-2" style={{ color: C.teal }}>{job.salary}</span>}
+                              </p>
+                              {job.reason && <p className="text-[13px] leading-relaxed mt-2" style={{ color: "#cbd5e1" }}>{job.reason}</p>}
+                              <div className="flex items-center gap-4 mt-2.5 text-[12px]">
+                                <a href={job.url} target="_blank" rel="noopener noreferrer"
+                                  className="inline-flex items-center gap-1 transition-colors hover:text-white" style={{ color: C.mid }}>
+                                  <ExternalLink size={12} /> View job
+                                </a>
+                                <button onClick={() => draftEmail(i)}
+                                  className="inline-flex items-center gap-1 transition-opacity hover:opacity-70" style={{ color: C.teal }}>
+                                  <Mail size={12} /> Draft email
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+                          {mmEmailIdx === i && (
+                            <div className="px-4 py-3" style={{ background: C.bg, borderTop: `1px solid ${C.border}` }}>
+                              <p className="text-[11px] mb-1.5" style={{ color: C.mid, letterSpacing: "0.06em" }}>EMAIL DRAFT</p>
+                              {mmEmailLoading
+                                ? <span className="text-[12px]" style={{ color: C.lo }}>Drafting…</span>
+                                : <>
+                                    <p className="text-[13px] whitespace-pre-wrap leading-relaxed" style={{ color: "#cbd5e1" }}>{mmEmail}</p>
+                                    <div className="mt-3 flex gap-2">
+                                      <button onClick={() => { navigator.clipboard.writeText(mmEmail); setMmEmailCopied(true); setTimeout(() => setMmEmailCopied(false), 2000) }}
+                                        className="text-[12px] px-3 py-1.5 rounded-lg"
+                                        style={{ background: C.tealDim, color: C.teal, border: `1px solid ${C.tealBd}` }}>
+                                        {mmEmailCopied ? "Copied" : "Copy"}
+                                      </button>
+                                      <a href={`mailto:${encodeURIComponent(candidate.email || "")}?subject=${encodeURIComponent(`${job.role || "Opportunity"} at ${job.company || ""}`)}&body=${encodeURIComponent(mmEmail)}`}
+                                        className="text-[12px] px-3 py-1.5 rounded-lg"
+                                        style={{ background: C.surfaceUp, color: C.hi, border: `1px solid ${C.borderUp}`, textDecoration: "none" }}>
+                                        Open in mail
+                                      </a>
+                                    </div>
+                                  </>}
+                            </div>
+                          )}
+                        </div>
+                      )
+                    })}
+                  </div>
+                </>
+              )
+            })()}
           </div>
         )}
       </div>
