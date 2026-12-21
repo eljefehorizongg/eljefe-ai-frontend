@@ -1,6 +1,7 @@
 "use client"
 import { useState } from "react"
 import { formatCV, renderCV, screenCV, CVData } from "@/lib/api"
+import { EyeOff, FileText } from "lucide-react"
 
 // Sell-in / Full CV formatting for one candidate — lives on the candidate profile page.
 export default function FormatCV({ candidateId, hasCV, projectId }: {
@@ -43,20 +44,33 @@ export default function FormatCV({ candidateId, hasCV, projectId }: {
     <div className="space-y-2">
       {!formatCVLoading && !formatCVData && (
         <>
-          <div className="flex gap-2">
-            {(["sellin", "full"] as const).map(m => (
-              <button key={m} onClick={() => start(m)}
-                className="flex-1 text-xs font-semibold rounded-xl py-2.5 transition-all"
-                style={{ background: "rgba(255,255,255,0.03)", color: "#94a3b8", border: "1px solid rgba(255,255,255,0.09)" }}
-                onMouseEnter={e => { const el = e.currentTarget; el.style.color="#81e4c4"; el.style.borderColor="rgba(129,228,196,0.25)"; el.style.background="rgba(129,228,196,0.05)" }}
-                onMouseLeave={e => { const el = e.currentTarget; el.style.color="#94a3b8"; el.style.borderColor="rgba(255,255,255,0.09)"; el.style.background="rgba(255,255,255,0.03)" }}>
-                {m === "sellin" ? "Sell-in CV" : "Full CV"}
-              </button>
-            ))}
+          <div className="flex flex-col gap-2">
+            {(["sellin", "full"] as const).map(m => {
+              const sellin = m === "sellin"
+              return (
+                <button key={m} onClick={() => start(m)}
+                  className="flex items-center gap-3 text-left rounded-[10px] px-3 py-2.5 transition-all hover:brightness-125"
+                  style={{
+                    background: sellin ? "#0d2e22" : "#161616",
+                    border: `1px solid ${sellin ? "#1a5c40" : "#262626"}`,
+                  }}>
+                  <span className="flex-shrink-0" style={{ color: sellin ? "#81e4c4" : "#cbd5e1" }}>
+                    {sellin
+                      ? <EyeOff size={18} />
+                      : <FileText size={18} />}
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block text-[13px] font-medium" style={{ color: sellin ? "#81e4c4" : "#e2e8f0" }}>
+                      {sellin ? "Sell-in CV" : "Full CV"}
+                    </span>
+                    <span className="block text-[11px]" style={{ color: "#94a3b8" }}>
+                      {sellin ? "Name and employers hidden" : "Name and employers shown"}
+                    </span>
+                  </span>
+                </button>
+              )
+            })}
           </div>
-          <p className="text-[10px]" style={{ color: "#475569" }}>
-            Sell-in hides the name and employers. Full keeps them.
-          </p>
         </>
       )}
 

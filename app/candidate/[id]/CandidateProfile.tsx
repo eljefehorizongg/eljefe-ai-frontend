@@ -21,8 +21,8 @@ const C = {
   white:     "#ffffff",
   hi:        "#e2e8f0",
   mid:       "#94a3b8",
-  lo:        "#475569",
-  mute:      "#2a3a4a",
+  lo:        "#64748b",
+  mute:      "#566478",
   teal:      "#81e4c4",
   tealDim:   "#0d2e22",
   tealBd:    "#1a5c40",
@@ -78,48 +78,24 @@ function scrubPII(text: string) {
 }
 
 // ── Sub-components ───────────────────────────────────────────────────────────
-function ScoreRing({ score }: { score: number }) {
-  const size = 52, stroke = 5, r = (size - stroke) / 2
-  const circ = 2 * Math.PI * r
-  const pct  = Math.min(100, Math.max(0, score)) / 100
-  const col  = scoreColor(score)
-  return (
-    <div className="relative flex-shrink-0" style={{ width: size, height: size }}>
-      <svg width={size} height={size} style={{ transform: "rotate(-90deg)" }}>
-        <circle cx={size/2} cy={size/2} r={r} fill="none" stroke={C.border} strokeWidth={stroke} />
-        <circle cx={size/2} cy={size/2} r={r} fill="none" stroke={col} strokeWidth={stroke}
-          strokeDasharray={circ} strokeDashoffset={circ * (1 - pct)} strokeLinecap="round" />
-      </svg>
-      <span className="absolute inset-0 flex items-center justify-center text-[13px] font-bold tabular-nums"
-        style={{ color: col }}>{score}</span>
-    </div>
-  )
-}
-
-function PipelineStepper({ stage }: { stage: string }) {
+function StageTracker({ stage }: { stage: string }) {
   const idx = STAGES.indexOf(stage?.toLowerCase())
   return (
-    <div className="flex w-full" style={{ gap: 2 }}>
-      {STAGES.map((s, i) => {
-        const isActive = i === idx
-        const isPast   = i < idx
-        const arrow    = "12px"
-        const clipPath = i === 0
-          ? `polygon(0 0, calc(100% - ${arrow}) 0, 100% 50%, calc(100% - ${arrow}) 100%, 0 100%)`
-          : `polygon(0 0, calc(100% - ${arrow}) 0, 100% 50%, calc(100% - ${arrow}) 100%, 0 100%, ${arrow} 50%)`
-        const bg    = isActive ? C.teal : isPast ? "#0d2e22" : C.surface
-        const color = isActive ? "#0a0a0a" : isPast ? C.teal : C.lo
-        const border = isActive ? "none" : `1px solid ${isPast ? C.tealBd : C.border}`
-        return (
-          <div key={s} className="flex-1 flex items-center justify-center transition-all"
-            style={{ clipPath, background: bg, border, height: 32, minWidth: 0 }}>
-            <span className="text-[10px] font-bold tracking-wide capitalize truncate px-2"
-              style={{ color }}>
-              {STAGE_LABEL[s]}
-            </span>
+    <div>
+      <div className="flex gap-1">
+        {STAGES.map((s, i) => (
+          <div key={s} className="flex-1 h-1 rounded-full transition-colors"
+            style={{ background: i === idx ? C.teal : i < idx ? C.tealBd : C.borderUp }} />
+        ))}
+      </div>
+      <div className="flex gap-1 mt-2">
+        {STAGES.map((s, i) => (
+          <div key={s} className="flex-1 min-w-0 truncate text-[11px] uppercase tracking-[0.05em]"
+            style={{ color: i === idx ? C.teal : C.lo, fontWeight: i === idx ? 600 : 400 }}>
+            {STAGE_LABEL[s]}
           </div>
-        )
-      })}
+        ))}
+      </div>
     </div>
   )
 }
@@ -170,15 +146,11 @@ function Card({ children, accentColor, className = "" }:
   )
 }
 
-function Label({ children }: { children: React.ReactNode }) {
+function Label({ children, color = C.teal }: { children: React.ReactNode; color?: string }) {
   return (
-    <p className="text-[9px] font-black tracking-[0.2em] uppercase mb-3"
-      style={{ color: C.teal, letterSpacing: "0.18em" }}>{children}</p>
+    <p className="text-[11px] font-semibold uppercase mb-2.5"
+      style={{ color, letterSpacing: "0.08em" }}>{children}</p>
   )
-}
-
-function Body({ children, secondary = false }: { children: React.ReactNode; secondary?: boolean }) {
-  return <p className="text-[13px] leading-relaxed" style={{ color: secondary ? C.mid : C.hi }}>{children}</p>
 }
 
 // ── Main component ────────────────────────────────────────────────────────────
@@ -194,6 +166,7 @@ export default function CandidateProfile({ id }: { id: string }) {
   const [newNote, setNewNote]           = useState("")
   const [noteSaving, setNoteSaving]     = useState(false)
   const [noteError, setNoteError]       = useState("")
+  const [noteFocus, setNoteFocus]       = useState(false)
   const [mmRunning, setMmRunning]       = useState(false)
   const [mmLog, setMmLog]               = useState<string[]>([])
   const [mmResults, setMmResults]       = useState<MarketJob[]>([])
@@ -302,235 +275,264 @@ export default function CandidateProfile({ id }: { id: string }) {
   const score   = candidate.score ?? null
   const grade   = candidate.grade || ""
   const gc      = gradeColors(grade)
-  const stageIdx = STAGES.indexOf((candidate.pipeline_stage||"screening").toLowerCase())
+  const notesNewestFirst = [...noteEntries].reverse()
 
   return (
     <div className="min-h-screen" style={{ background: C.bg, color: C.hi, fontFamily: "system-ui,-apple-system,sans-serif" }}>
 
-      {/* ═══ TOP NAV ═══ */}
+      {/* ═══ TOP BAR ═══ */}
       <div className="sticky top-0 z-20 flex items-center gap-3 px-6 py-3"
         style={{ background: `${C.bg}f0`, backdropFilter:"blur(12px)", borderBottom:`1px solid ${C.border}` }}>
-        <button onClick={() => router.back()}
+        <button onClick={() => router.back()} aria-label="Back"
           className="w-8 h-8 flex items-center justify-center rounded-lg transition-all hover:bg-white/5 flex-shrink-0">
-          <ArrowLeft size={15} style={{ color: C.lo }} />
+          <ArrowLeft size={16} style={{ color: C.mid }} />
         </button>
-        <div className="flex-1 min-w-0 flex items-center gap-3">
-          {/* Avatar */}
-          <div className="w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0 text-[12px] font-bold"
-            style={{ background: `linear-gradient(135deg, ${C.tealDim}, #0a1f30)`,
-              border: `1px solid ${C.tealBd}`, color: C.teal }}>
+        <div className="flex-1" />
+        {candidate.cv_text && (
+          <button onClick={() => setCvOpen(true)}
+            className="flex items-center gap-1.5 text-[12px] font-medium px-3 py-1.5 rounded-lg transition-all hover:bg-white/5"
+            style={{ color: C.mid, border: `1px solid ${C.borderUp}` }}>
+            <FileText size={13} /> View CV
+          </button>
+        )}
+      </div>
+
+      <div className="mx-auto w-full max-w-[1180px]">
+
+      {/* ═══ HERO ═══ */}
+      <div className="px-6 pt-7 pb-5">
+        <div className="flex items-center gap-4 mb-6">
+          <div className="w-14 h-14 rounded-full flex items-center justify-center flex-shrink-0 text-[16px] font-semibold"
+            style={{ background: C.tealDim, border: `1px solid ${C.tealBd}`, color: C.teal }}>
             {initials(candidate.name)}
           </div>
-          <div className="min-w-0">
+          <div className="flex-1 min-w-0">
             <EditableField value={candidate.name} placeholder="Candidate name"
-              className="text-[16px] font-semibold text-white"
+              className="text-[24px] font-medium text-white leading-tight"
               onSave={async v => { await updateCandidateName(id, v); setCandidate(c => c ? {...c, name:v} : c) }}
             />
+            <div className="flex flex-wrap items-center gap-2 mt-3">
+              <span className="inline-flex items-center gap-1.5 text-[12px] rounded-full px-3 py-1"
+                style={{ color: C.hi, background: C.surface, border: `1px solid ${C.borderUp}` }}>
+                <Mail size={12} style={{ color: C.teal }} />
+                <EditableField value={candidate.email||""} placeholder="Add email" className="text-[12px]"
+                  onSave={async v => { await updateCandidateContactInfo(id, v||null, candidate.phone||null); setCandidate(c => c?{...c,email:v||null}:c) }} />
+              </span>
+              <span className="inline-flex items-center gap-1.5 text-[12px] rounded-full px-3 py-1"
+                style={{ color: C.hi, background: C.surface, border: `1px solid ${C.borderUp}` }}>
+                <Phone size={12} style={{ color: C.teal }} />
+                <EditableField value={candidate.phone||""} placeholder="Add phone" className="text-[12px]"
+                  onSave={async v => { await updateCandidateContactInfo(id, candidate.email||null, v||null); setCandidate(c => c?{...c,phone:v||null}:c) }} />
+              </span>
+              {candidate.linkedin_url && (
+                <a href={candidate.linkedin_url} target="_blank" rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 text-[12px] rounded-full px-3 py-1 transition-colors hover:text-white"
+                  style={{ color: C.mid, background: C.surface, border: `1px solid ${C.borderUp}` }}>
+                  <ExternalLink size={11} /> LinkedIn
+                </a>
+              )}
+              {candidate.last_activity_at && (
+                <span className="inline-flex items-center gap-1.5 text-[12px] rounded-full px-3 py-1"
+                  style={{ color: C.mid, background: C.surface, border: `1px solid ${C.borderUp}` }}>
+                  <span className="w-1.5 h-1.5 rounded-full" style={{ background: C.teal }} />
+                  {candidate.last_activity_label || "Last activity"} · {timeAgo(candidate.last_activity_at)}
+                </span>
+              )}
+            </div>
           </div>
-        </div>
-        {/* Score ring + grade + CV */}
-        <div className="flex items-center gap-3 flex-shrink-0">
-          {candidate.cv_text && (
-            <button onClick={() => setCvOpen(true)} title="Preview CV"
-              className="w-8 h-8 flex items-center justify-center rounded-lg transition-all hover:bg-white/5">
-              <FileText size={14} style={{ color: C.lo }} />
-            </button>
-          )}
-          {score !== null && <ScoreRing score={score} />}
-          {grade && (
-            <div className="text-center">
-              <span className="text-[20px] font-black leading-none" style={{ color: gc.text }}>{grade}</span>
+          {(score !== null || grade) && (
+            <div className="text-right flex-shrink-0">
+              <div className="flex items-baseline justify-end gap-2">
+                {score !== null && (
+                  <span className="text-[40px] font-medium leading-none tabular-nums" style={{ color: scoreColor(score) }}>{score}</span>
+                )}
+                {grade && (
+                  <span className="text-[16px] font-semibold rounded-md px-2 py-0.5"
+                    style={{ color: gc.text, background: gc.bg, border: `1px solid ${gc.border}` }}>{grade}</span>
+                )}
+              </div>
+              <p className="text-[11px] mt-1.5" style={{ color: C.mid, letterSpacing: "0.08em" }}>FIT SCORE</p>
             </div>
           )}
         </div>
-      </div>
-
-      {/* ═══ IDENTITY STRIP ═══ */}
-      <div className="px-6 py-4" style={{ borderBottom: `1px solid ${C.border}` }}>
-        {/* Contact row */}
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-2 mb-4">
-          <span className="flex items-center gap-1.5 text-[12px]" style={{ color: C.mid }}>
-            <Mail size={11} style={{ color: C.lo }} />
-            <EditableField value={candidate.email||""} placeholder="Add email" className="text-[12px]"
-              onSave={async v => { await updateCandidateContactInfo(id, v||null, candidate.phone||null); setCandidate(c => c?{...c,email:v||null}:c) }} />
-          </span>
-          <span className="flex items-center gap-1.5 text-[12px]" style={{ color: C.mid }}>
-            <Phone size={11} style={{ color: C.lo }} />
-            <EditableField value={candidate.phone||""} placeholder="Add phone" className="text-[12px]"
-              onSave={async v => { await updateCandidateContactInfo(id, candidate.email||null, v||null); setCandidate(c => c?{...c,phone:v||null}:c) }} />
-          </span>
-          {candidate.linkedin_url && (
-            <a href={candidate.linkedin_url} target="_blank" rel="noopener noreferrer"
-              className="flex items-center gap-1 text-[12px] transition-colors hover:opacity-80"
-              style={{ color: C.lo }}>
-              <ExternalLink size={10} /> LinkedIn
-            </a>
-          )}
-          {candidate.last_activity_at && (
-            <span className="flex items-center gap-1.5 text-[11px]" style={{ color: C.mute }}>
-              <span className="w-1.5 h-1.5 rounded-full" style={{ background: C.tealBd }} />
-              {candidate.last_activity_label || "Last activity"} · {timeAgo(candidate.last_activity_at)}
-            </span>
-          )}
-        </div>
-        {/* Pipeline stepper */}
-        <PipelineStepper stage={candidate.pipeline_stage || "screening"} />
+        <StageTracker stage={candidate.pipeline_stage || "screening"} />
       </div>
 
       {/* ═══ TABS ═══ */}
-      <div className="flex px-6 mt-0.5" style={{ borderBottom: `1px solid ${C.border}` }}>
+      <div className="flex gap-6 px-6" style={{ borderBottom: `1px solid ${C.border}` }}>
         {(["overview","market"] as const).map(t => (
           <button key={t} onClick={() => setTab(t)}
-            className="px-4 py-3 text-[12px] font-semibold capitalize transition-colors"
+            className="py-3 text-[13px] font-medium outline-none transition-colors focus-visible:text-white"
             style={{
               color: tab===t ? C.white : C.lo,
               borderBottom: tab===t ? `2px solid ${C.teal}` : "2px solid transparent",
+              marginBottom: -1,
             }}>
-            {t==="market" ? "Market Map" : "Overview"}
+            {t==="market" ? "Market map" : "Overview"}
           </button>
         ))}
       </div>
 
       {/* ═══ CONTENT ═══ */}
-      <div className="p-6">
+      <div className="px-6 pt-5 pb-12">
         {tab === "overview" && (
-          <div className="grid gap-4" style={{ gridTemplateColumns: "1fr 1fr", gridTemplateRows: "auto auto auto" }}>
+          <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)] gap-3 items-start">
 
-            {/* Row 1 left: Assessment */}
-            <Card accentColor={C.teal} className="p-4">
-              <Label>Assessment</Label>
-              <Body>{candidate.assessment || <span style={{color:C.mute}}>No assessment yet.</span>}</Body>
-            </Card>
+            {/* ── Left: the read ── */}
+            <div className="flex flex-col gap-3 min-w-0">
 
-            {/* Row 1 right: Pitch */}
-            <Card accentColor={pitchBullets.length ? C.teal : C.border} className="p-4 flex flex-col">
-              <Label>Pitch Bullets</Label>
-              {pitchBullets.length > 0 ? (
-                <ul className="space-y-3 flex-1">
-                  {pitchBullets.map((b,i) => (
-                    <li key={i} className="flex gap-2.5 text-[12px] leading-relaxed" style={{ color: C.hi }}>
-                      <span className="flex-shrink-0 w-[5px] h-[5px] rounded-full mt-[7px]"
-                        style={{ background: C.teal }} />
-                      {b}
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <div className="flex-1 flex flex-col items-center justify-center gap-3 py-6"
-                  style={{ border: `1px dashed ${C.border}`, borderRadius: 8 }}>
-                  <p className="text-[11px] text-center" style={{ color: C.lo }}>
-                    Generate 3 tailored pitch bullets<br />from this candidate&apos;s CV
+              {/* Why they fit + watch-out */}
+              <div className="rounded-xl overflow-hidden" style={{ background: C.surface, border: `1px solid ${C.border}` }}>
+                <div className="px-[18px] py-4">
+                  <Label>Why they fit</Label>
+                  <p className="text-[15px] leading-relaxed" style={{ color: C.hi }}>
+                    {candidate.assessment || <span style={{ color: C.lo }}>No assessment yet.</span>}
                   </p>
-                  <button onClick={handleGenPitch} disabled={genPitch}
-                    className="flex items-center gap-1.5 text-[11px] font-semibold px-3 py-1.5 rounded-lg transition-all hover:opacity-80"
-                    style={{ background: C.tealDim, color: C.teal, border: `1px solid ${C.tealBd}` }}>
-                    <Zap size={11} />
-                    {genPitch ? "Generating…" : "Generate pitch"}
-                  </button>
                 </div>
-              )}
-            </Card>
-
-            {/* Row 2 left: Gaps */}
-            <Card accentColor={C.amber} className="p-4">
-              <Label>Gaps</Label>
-              <Body secondary>{candidate.gap_note || <span style={{color:C.mute}}>No gaps noted.</span>}</Body>
-            </Card>
-
-            {/* Row 2 right: In Other Projects */}
-            <Card className="p-4">
-              <Label>Also In Projects</Label>
-              {crossProjects.length === 0 ? (
-                <p className="text-[12px]" style={{ color: C.mute }}>Only in this project</p>
-              ) : (
-                <div className="space-y-2.5">
-                  {crossProjects.map(cp => {
-                    const cpStageColors = { screening:"#7dd3fc", contacted:"#a5b4fc", interview:"#fcd34d", offer:"#86efac", placed:C.teal }
-                    const stColor = cpStageColors[cp.pipeline_stage as keyof typeof cpStageColors] || C.mid
-                    return (
-                      <a key={cp.project_id} href={`/project/${cp.project_id}`}
-                        className="flex items-center gap-2 group py-1.5 px-2 rounded-lg transition-colors hover:bg-white/4"
-                        style={{ marginLeft: -8, marginRight: -8 }}>
-                        <Briefcase size={11} style={{ color: C.lo, flexShrink: 0 }} />
-                        <span className="flex-1 min-w-0 text-[12px] truncate transition-colors group-hover:text-white"
-                          style={{ color: C.mid }}>{cp.project_title}</span>
-                        <div className="flex items-center gap-1.5 flex-shrink-0">
-                          {cp.score != null && (
-                            <span className="text-[11px] font-bold tabular-nums"
-                              style={{ color: scoreColor(cp.score) }}>{cp.score}</span>
-                          )}
-                          <span className="text-[9px] font-bold uppercase tracking-wide px-1.5 py-0.5 rounded-full"
-                            style={{ color: stColor, background: `${stColor}18` }}>
-                            {cp.pipeline_stage}
-                          </span>
-                        </div>
-                      </a>
-                    )
-                  })}
-                </div>
-              )}
-            </Card>
-
-            {/* Client CV: Sell-in / Full */}
-            <Card className="p-4 col-span-2">
-              <Label>Client CV</Label>
-              <FormatCV candidateId={id}
-                hasCV={(candidate.cv_text || "").trim().length >= 50}
-                projectId={candidate.project_id} />
-            </Card>
-
-            {/* Row 3: Notes full width */}
-            <Card className="p-4 col-span-2">
-              <Label>Notes</Label>
-
-              {/* Feed of existing notes — newest first */}
-              {noteEntries.length > 0 && (
-                <div className="mb-4 space-y-0">
-                  {[...noteEntries].reverse().map((entry, i) => {
-                    const dt = entry.created_at ? new Date(entry.created_at) : null
-                    const dateStr = dt ? dt.toLocaleDateString("en-GB", { day:"numeric", month:"short", year:"numeric" }) : ""
-                    const timeStr = dt ? dt.toLocaleTimeString("en-GB", { hour:"2-digit", minute:"2-digit" }) : ""
-                    return (
-                      <div key={i} className={i < noteEntries.length - 1 ? "pb-3 mb-3" : ""}
-                        style={{ borderBottom: i < noteEntries.length - 1 ? `1px solid ${C.border}` : "none" }}>
-                        {dateStr && (
-                          <p className="text-[10px] font-semibold mb-1" style={{ color: C.lo }}>
-                            {dateStr} · {timeStr}
-                          </p>
-                        )}
-                        <p className="text-[13px] leading-relaxed whitespace-pre-wrap" style={{ color: C.hi }}>
-                          {entry.text}
-                        </p>
-                      </div>
-                    )
-                  })}
-                </div>
-              )}
-
-              {/* Add new note */}
-              <div className="rounded-lg overflow-hidden" style={{ border: `1px solid ${C.borderUp}` }}>
-                <textarea
-                  value={newNote}
-                  onChange={e => setNewNote(e.target.value)}
-                  onKeyDown={e => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) submitNote() }}
-                  rows={3}
-                  placeholder={noteEntries.length ? "Add another note…" : "Add a note…"}
-                  className="w-full text-[13px] leading-relaxed bg-transparent outline-none resize-none p-3"
-                  style={{ color: C.hi, background: C.bg }} />
-                <div className="flex items-center justify-between px-3 py-2"
-                  style={{ borderTop: `1px solid ${C.border}`, background: C.surface }}>
-                  <span className="text-[10px]" style={{ color: noteError ? C.red : C.mute }}>
-                    {noteError || "⌘ + Enter to save"}
-                  </span>
-                  <button onClick={submitNote} disabled={noteSaving || !newNote.trim()}
-                    className="text-[11px] px-3 py-1 rounded-lg font-semibold transition-all hover:opacity-80 disabled:opacity-30"
-                    style={{ background: C.tealDim, color: C.teal, border: `1px solid ${C.tealBd}` }}>
-                    {noteSaving ? "Saving…" : "Add note"}
-                  </button>
-                </div>
+                {candidate.gap_note && (
+                  <div className="px-[18px] py-3"
+                    style={{ background: "#1a1500", borderTop: `1px solid ${C.amberBd}`, borderLeft: `3px solid ${C.amber}` }}>
+                    <Label color={C.amber}>Watch-out</Label>
+                    <p className="text-[13px] leading-relaxed" style={{ color: "#e8d9b0" }}>{candidate.gap_note}</p>
+                  </div>
+                )}
               </div>
-            </Card>
 
+              {/* Notes */}
+              <Card className="px-[18px] py-4">
+                <div className="flex items-center justify-between mb-3">
+                  <p className="text-[11px] font-semibold uppercase" style={{ color: C.teal, letterSpacing: "0.08em" }}>Notes</p>
+                  {noteEntries.length > 0 && (
+                    <span className="text-[12px]" style={{ color: C.lo }}>
+                      {noteEntries.length} {noteEntries.length === 1 ? "entry" : "entries"}
+                    </span>
+                  )}
+                </div>
+
+                {/* Composer */}
+                <div className="flex items-end gap-2 rounded-[10px] p-1.5 pl-3 transition-colors"
+                  style={{ background: C.bg, border: `1px solid ${noteFocus || newNote ? C.tealBd : C.borderUp}` }}>
+                  <textarea
+                    value={newNote}
+                    onChange={e => setNewNote(e.target.value)}
+                    onFocus={() => setNoteFocus(true)}
+                    onBlur={() => setNoteFocus(false)}
+                    onKeyDown={e => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) submitNote() }}
+                    rows={noteFocus || newNote ? 3 : 1}
+                    placeholder={noteEntries.length ? "Add another note…" : "Add a note…"}
+                    className="flex-1 min-w-0 text-[13px] leading-relaxed bg-transparent outline-none resize-none py-1.5"
+                    style={{ color: C.hi }} />
+                  <button onClick={submitNote} disabled={noteSaving || !newNote.trim()}
+                    className="text-[12px] px-3.5 py-1.5 rounded-lg font-semibold transition-all hover:opacity-80 disabled:opacity-40 flex-shrink-0"
+                    style={{ background: C.tealDim, color: C.teal, border: `1px solid ${C.tealBd}` }}>
+                    {noteSaving ? "Saving…" : "Add"}
+                  </button>
+                </div>
+                {(noteError || noteFocus) && (
+                  <p className="text-[11px] mt-1.5" style={{ color: noteError ? C.red : C.lo }}>
+                    {noteError || "⌘ + Enter to save"}
+                  </p>
+                )}
+
+                {/* Timeline — newest first */}
+                {notesNewestFirst.length > 0 && (
+                  <div className="mt-5">
+                    {notesNewestFirst.map((entry, i) => {
+                      const dt = entry.created_at ? new Date(entry.created_at) : null
+                      const dateStr = dt ? dt.toLocaleDateString("en-GB", { day:"numeric", month:"short", year:"numeric" }) : ""
+                      const timeStr = dt ? dt.toLocaleTimeString("en-GB", { hour:"2-digit", minute:"2-digit" }) : ""
+                      const last = i === notesNewestFirst.length - 1
+                      return (
+                        <div key={i} className="flex gap-3">
+                          <div className="flex flex-col items-center pt-[5px] flex-shrink-0">
+                            <span className="w-2 h-2 rounded-full" style={{ background: i === 0 ? C.teal : C.tealBd }} />
+                            {!last && <span className="w-px flex-1 mt-1.5" style={{ background: C.borderUp }} />}
+                          </div>
+                          <div className={`min-w-0 ${last ? "" : "pb-5"}`}>
+                            {dateStr && (
+                              <p className="text-[11px] mb-1" style={{ color: C.mid }}>{dateStr} · {timeStr}</p>
+                            )}
+                            <p className="text-[14px] leading-relaxed whitespace-pre-wrap" style={{ color: C.hi }}>{entry.text}</p>
+                          </div>
+                        </div>
+                      )
+                    })}
+                  </div>
+                )}
+              </Card>
+            </div>
+
+            {/* ── Right: actions ── */}
+            <div className="flex flex-col gap-3 min-w-0">
+
+              {/* Client CV */}
+              <Card className="p-4">
+                <Label>Client CV</Label>
+                <FormatCV candidateId={id}
+                  hasCV={(candidate.cv_text || "").trim().length >= 50}
+                  projectId={candidate.project_id} />
+              </Card>
+
+              {/* Pitch bullets */}
+              <Card className="p-4">
+                <div className="flex items-center justify-between">
+                  <p className="text-[11px] font-semibold uppercase" style={{ color: C.teal, letterSpacing: "0.08em" }}>Pitch bullets</p>
+                  <button onClick={handleGenPitch} disabled={genPitch}
+                    className="flex items-center gap-1 text-[12px] font-medium transition-opacity hover:opacity-70 disabled:opacity-50"
+                    style={{ color: C.teal }}>
+                    <Zap size={12} />
+                    {genPitch ? "Generating…" : pitchBullets.length ? "Regenerate" : "Generate"}
+                  </button>
+                </div>
+                {pitchBullets.length > 0 ? (
+                  <ul className="space-y-3 mt-3">
+                    {pitchBullets.map((b,i) => (
+                      <li key={i} className="flex gap-2.5 text-[13px] leading-relaxed" style={{ color: C.hi }}>
+                        <span className="flex-shrink-0 w-[5px] h-[5px] rounded-full mt-[8px]" style={{ background: C.teal }} />
+                        {b}
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="text-[12px] mt-1.5 leading-relaxed" style={{ color: C.mid }}>Three tailored bullets from the CV.</p>
+                )}
+              </Card>
+
+              {/* Other projects */}
+              <Card className="p-4">
+                <div className="flex items-center justify-between">
+                  <p className="text-[11px] font-semibold uppercase" style={{ color: C.teal, letterSpacing: "0.08em" }}>Other projects</p>
+                  {crossProjects.length === 0 && <span className="text-[12px]" style={{ color: C.mid }}>Only this one</span>}
+                </div>
+                {crossProjects.length > 0 && (
+                  <div className="space-y-1 mt-2.5">
+                    {crossProjects.map(cp => {
+                      const cpStageColors = { screening:"#7dd3fc", contacted:"#a5b4fc", interview:"#fcd34d", offer:"#86efac", placed:C.teal }
+                      const stColor = cpStageColors[cp.pipeline_stage as keyof typeof cpStageColors] || C.mid
+                      return (
+                        <a key={cp.project_id} href={`/project/${cp.project_id}`}
+                          className="flex items-center gap-2 group py-1.5 px-2 rounded-lg transition-colors hover:bg-white/4"
+                          style={{ marginLeft: -8, marginRight: -8 }}>
+                          <Briefcase size={12} style={{ color: C.lo, flexShrink: 0 }} />
+                          <span className="flex-1 min-w-0 text-[13px] truncate transition-colors group-hover:text-white"
+                            style={{ color: C.hi }}>{cp.project_title}</span>
+                          <div className="flex items-center gap-1.5 flex-shrink-0">
+                            {cp.score != null && (
+                              <span className="text-[12px] font-semibold tabular-nums"
+                                style={{ color: scoreColor(cp.score) }}>{cp.score}</span>
+                            )}
+                            <span className="text-[10px] font-semibold uppercase tracking-wide px-1.5 py-0.5 rounded-full"
+                              style={{ color: stColor, background: `${stColor}18` }}>
+                              {cp.pipeline_stage}
+                            </span>
+                          </div>
+                        </a>
+                      )
+                    })}
+                  </div>
+                )}
+              </Card>
+            </div>
           </div>
         )}
 
@@ -626,6 +628,7 @@ export default function CandidateProfile({ id }: { id: string }) {
             )}
           </div>
         )}
+      </div>
       </div>
 
       {/* ═══ CV OVERLAY ═══ */}
