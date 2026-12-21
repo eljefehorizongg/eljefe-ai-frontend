@@ -5,7 +5,7 @@ import { supabase } from "@/lib/supabase"
 import AppSidebar from "@/components/AppSidebar"
 import { useAccountType } from "@/lib/accountType"
 import { allowanceFor, plansFor, planLabel, TEAM_PLAN_MAILTO } from "@/lib/plans"
-import { getCredits, getSubscription, getTemplates, saveTemplate, uploadCVTemplate, getPreferences, savePreferences } from "@/lib/api"
+import { getCredits, getSubscription, openBillingPortal, getTemplates, saveTemplate, uploadCVTemplate, getPreferences, savePreferences } from "@/lib/api"
 import {
   User, CreditCard, FileText, Mail, MessageSquare, FileCheck, Briefcase, Check, Save, Upload, X, Globe, ChevronDown
 } from "lucide-react"
@@ -136,6 +136,8 @@ const TABS = [
 
 export default function SettingsPage() {
   const router = useRouter()
+  const [managing, setManaging] = useState(false)
+  const [manageError, setManageError] = useState("")
   const accountType = useAccountType() ?? "agency"
   const [tab, setTab] = useState("profile")
   const [credits, setCredits] = useState<Credits | null>(null)
@@ -378,6 +380,20 @@ export default function SettingsPage() {
                       <span className="text-[11px] text-[#81e4c4] rounded-full px-3 py-1 flex-shrink-0" style={{ background: "#0d2e22", border: "1px solid #1a5c40" }}>
                         Upgrade available
                       </span>
+                    )}
+                    {plan && (
+                      <div className="flex flex-col items-end gap-1 flex-shrink-0">
+                        <button disabled={managing}
+                          onClick={async () => {
+                            setManageError(""); setManaging(true)
+                            try { const { url } = await openBillingPortal(); window.location.href = url }
+                            catch (e: unknown) { setManageError(e instanceof Error ? e.message : "Could not open the subscription page."); setManaging(false) }
+                          }}
+                          className="text-[12px] font-medium text-[#cbd5e1] bg-[#161616] hover:bg-[#1c1c1c] border border-[#262626] hover:border-[#3a3a3a] px-3.5 py-1.5 rounded-lg transition disabled:opacity-50">
+                          {managing ? "Opening…" : "Manage subscription"}
+                        </button>
+                        {manageError && <span className="text-[11px] text-[#f87171] max-w-[220px] text-right">{manageError}</span>}
+                      </div>
                     )}
                   </div>
                   {allowance > 0 && (

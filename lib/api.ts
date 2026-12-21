@@ -285,6 +285,16 @@ export async function getSubscription() {
   return res.json() as Promise<{ subscription_plan: string | null; subscription_status: string | null }>
 }
 
+export async function openBillingPortal() {
+  const headers = await authHeaders()
+  const res = await fetch(`${API}/api/subscriptions/portal`, { method: "POST", headers })
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({})) as { error?: string }
+    throw new Error(err.error || "Could not open the subscription page.")
+  }
+  return res.json() as Promise<{ url: string }>
+}
+
 export async function createSubscription(plan: string) {
   const headers = await authHeaders()
   const res = await fetch(`${API}/api/subscriptions/checkout`, {
