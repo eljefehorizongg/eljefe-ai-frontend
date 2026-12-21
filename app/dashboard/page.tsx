@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation"
 import Link from "next/link"
 import { supabase } from "@/lib/supabase"
 import { getProjects, createProject, getCredits, buyCredits, chatWithAI, getSubscription, createSubscription, getStats, suggestProjectMeta, getWhoToCall, WhoToCallData, CallTodayItem, getNotifications, markNotificationsRead, AppNotification } from "@/lib/api"
-import { Plus, LogOut, FolderOpen, ArrowRight, Send, Home, Settings, ChevronUp, Zap, Users, BarChart2, HelpCircle, FileText, Shield, Inbox, RefreshCw, MessageCircle, Heart, Bell } from "lucide-react"
+import { Plus, LogOut, FolderOpen, ArrowRight, Sparkles, ArrowUp, Home, Settings, ChevronUp, Zap, Users, BarChart2, HelpCircle, FileText, Shield, Inbox, RefreshCw, MessageCircle, Heart, Bell } from "lucide-react"
 
 interface Project { id: string; title: string; candidate_count: number; created_at: string; grade_counts?: { A: number; B: number; C: number } }
 interface Credits { credits: number; referral_code: string; subscription_plan?: string | null; subscription_status?: string | null }
@@ -95,8 +95,10 @@ export default function Dashboard() {
   }
 
   const [greeting, setGreeting] = useState("Good evening")
+  const [todayStr, setTodayStr] = useState("")
   useEffect(() => {
     const hour = new Date().getHours()
+    setTodayStr(new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }))
     setGreeting(hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening")
   }, [])
 
@@ -236,7 +238,7 @@ export default function Dashboard() {
   }
 
   if (loading) return (
-    <div className="min-h-screen flex items-center justify-center text-[#475569] text-sm">Loading…</div>
+    <div className="min-h-screen flex items-center justify-center text-[#7b8aa0] text-sm">Loading…</div>
   )
 
   return (
@@ -250,13 +252,14 @@ export default function Dashboard() {
 
         <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
           <Link href="/dashboard"
-            className="flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium text-[#e2e8f0] bg-[#1a1a1a]">
+            className="relative flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] text-white bg-[#161616]">
+            <span className="absolute left-0 top-2 bottom-2 w-0.5 rounded-full bg-[#81e4c4]" />
             <Home size={15} className="text-[#81e4c4]" />
             Home
           </Link>
           <Link href="/cv-inbox"
-            className="flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium text-[#64748b] hover:text-[#e2e8f0] hover:bg-[#1a1a1a] transition">
-            <Inbox size={15} className="text-[#81e4c4]" />
+            className="flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] text-[#94a3b8] hover:text-white hover:bg-[#161616] transition">
+            <Inbox size={15} />
             CV Inbox
           </Link>
           <button onClick={() => {
@@ -267,21 +270,21 @@ export default function Dashboard() {
                 )
               }
             }}
-            className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium text-[#64748b] hover:text-[#e2e8f0] hover:bg-[#1a1a1a] transition relative">
-            <Bell size={15} className="text-[#81e4c4]" />
+            className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] text-[#94a3b8] hover:text-white hover:bg-[#161616] transition relative">
+            <Bell size={15} />
             Notifications
             {notifications.filter(n => !n.is_read).length > 0 && (
-              <span className="ml-auto flex-shrink-0 min-w-[18px] h-[18px] rounded-full text-black text-[10px] font-bold flex items-center justify-center px-1 animate-pulse" style={{ background: "#81e4c4" }}>
+              <span className="ml-auto flex-shrink-0 min-w-[18px] h-[18px] rounded-full text-black text-[10px] font-semibold flex items-center justify-center px-1" style={{ background: "#81e4c4" }}>
                 {notifications.filter(n => !n.is_read).length}
               </span>
             )}
           </button>
           <div className="pt-3 pb-1 px-3">
-            <span className="text-[10px] font-bold uppercase tracking-widest text-[#475569]">Projects</span>
+            <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#7b8aa0]">Projects</span>
           </div>
           {projects.slice(0, 6).map(p => (
             <Link key={p.id} href={`/project/${p.id}`}
-              className="flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm text-[#64748b] hover:text-[#e2e8f0] hover:bg-[#1a1a1a] transition truncate">
+              className="flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-[12px] text-[#94a3b8] hover:text-white hover:bg-[#161616] transition truncate">
               <FolderOpen size={13} className="flex-shrink-0" />
               <span className="truncate">{p.title}</span>
             </Link>
@@ -300,7 +303,7 @@ export default function Dashboard() {
                 <div className="absolute bottom-full left-0 right-0 mb-2 bg-[#161616] border border-[#2a2a2a] rounded-xl shadow-2xl py-1.5 z-50 overflow-hidden">
                   <div className="px-3 py-2 border-b border-[#2a2a2a] mb-1">
                     <p className="text-xs font-semibold text-[#e2e8f0] truncate">{userName}</p>
-                    <p className="text-[10px] text-[#475569] truncate">{userEmail}</p>
+                    <p className="text-[10px] text-[#7b8aa0] truncate">{userEmail}</p>
                   </div>
                   {[
                     { icon: <Settings size={12} />, label: "Settings", action: () => { setShowUserMenu(false); router.push("/settings") } },
@@ -312,7 +315,7 @@ export default function Dashboard() {
                       className="w-full flex items-center gap-2.5 px-3 py-2 text-xs text-[#94a3b8] hover:text-[#e2e8f0] hover:bg-[#1a1a1a] transition text-left">
                       <span className="text-[#64748b]">{icon}</span>
                       {label}
-                      {soon && <span className="ml-auto text-[9px] text-[#475569] bg-[#1a1a1a] border border-[#2a2a2a] px-1.5 py-0.5 rounded-full">Soon</span>}
+                      {soon && <span className="ml-auto text-[9px] text-[#7b8aa0] bg-[#1a1a1a] border border-[#2a2a2a] px-1.5 py-0.5 rounded-full">Soon</span>}
                     </button>
                   ))}
                   <div className="border-t border-[#2a2a2a] mt-1 pt-1">
@@ -322,7 +325,7 @@ export default function Dashboard() {
                       Refer a Friend — earn 220 credits
                     </button>
                     <button onClick={() => { setShowUserMenu(false); handleLogout() }}
-                      className="w-full flex items-center gap-2.5 px-3 py-2 text-xs text-[#475569] hover:text-[#f87171] hover:bg-[#1a1a1a] transition text-left">
+                      className="w-full flex items-center gap-2.5 px-3 py-2 text-xs text-[#7b8aa0] hover:text-[#f87171] hover:bg-[#1a1a1a] transition text-left">
                       <LogOut size={12} />
                       Log out
                     </button>
@@ -330,28 +333,40 @@ export default function Dashboard() {
                 </div>
               </>
             )}
-            <button onClick={() => setShowUserMenu(v => !v)}
-              className="w-full flex items-center gap-2.5 px-2 py-2 rounded-xl hover:bg-[#1a1a1a] transition group">
-              <div className="w-8 h-8 rounded-full bg-[#81e4c4]/15 border border-[#81e4c4]/25 flex items-center justify-center flex-shrink-0">
-                <span className="text-[#81e4c4] text-[11px] font-bold">
-                  {userName.slice(0, 2).toUpperCase()}
-                </span>
-              </div>
-              <div className="flex-1 min-w-0 text-left">
-                <p className="text-xs font-semibold text-[#e2e8f0] truncate leading-tight">{userName}</p>
-                <p className="text-[10px] text-[#64748b] truncate leading-tight mt-0.5">
-                  <span className="text-[#81e4c4] font-semibold">{credits?.credits ?? 0}</span> credits
-                </p>
-              </div>
-              <div className="flex items-center gap-1.5 flex-shrink-0">
-                <button onClick={e => { e.stopPropagation(); }}
-                  className="text-[9px] font-bold bg-[#81e4c4] text-black px-2.5 py-1 rounded-lg hover:bg-[#6dd4b4] transition"
-                  style={{ lineHeight: 1.3 }}>
-                  Upgrade
+            {(() => {
+              const plan = (subscription?.subscription_plan || credits?.subscription_plan || "").toLowerCase()
+              const allowance = ({ solo: 500, team: 1500, agency: 5000 } as Record<string, number>)[plan] || 0
+              const left = credits?.credits ?? 0
+              const pct = allowance ? Math.max(0, Math.min(100, (left / allowance) * 100)) : 0
+              return (
+                <button onClick={() => setShowUserMenu(v => !v)}
+                  className="w-full rounded-xl p-2.5 text-left transition hover:bg-[#161616]"
+                  style={{ background: "#111111", border: "1px solid #1f1f1f" }}>
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-[30px] h-[30px] rounded-full flex items-center justify-center flex-shrink-0 text-[11px] font-medium"
+                      style={{ background: "#0d2e22", border: "1px solid #1a5c40", color: "#81e4c4" }}>
+                      {userName.slice(0, 2).toUpperCase()}
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-[12px] text-white truncate leading-tight">{userName}</p>
+                      <p className="text-[11px] text-[#94a3b8] truncate leading-tight mt-0.5">
+                        {plan ? `${plan.charAt(0).toUpperCase()}${plan.slice(1)} plan` : "Pay as you go"}
+                      </p>
+                    </div>
+                    <ChevronUp size={12} className={`text-[#7b8aa0] transition-transform flex-shrink-0 ${showUserMenu ? "" : "rotate-180"}`} />
+                  </div>
+                  <div className="flex justify-between text-[11px] text-[#94a3b8] mt-2.5">
+                    <span>Credits</span>
+                    <span className="text-[#81e4c4] tabular-nums">{left} left</span>
+                  </div>
+                  {allowance > 0 && (
+                    <div className="h-1 rounded-full mt-1.5 overflow-hidden" style={{ background: "#202020" }}>
+                      <div className="h-full" style={{ width: `${pct}%`, background: "#81e4c4" }} />
+                    </div>
+                  )}
                 </button>
-                <ChevronUp size={12} className={`text-[#475569] transition-transform ${showUserMenu ? "" : "rotate-180"}`} />
-              </div>
-            </button>
+              )
+            })()}
           </div>
         </div>
       </aside>
@@ -361,16 +376,47 @@ export default function Dashboard() {
         <div className="max-w-3xl mx-auto">
 
           {/* Greeting */}
-          <h1 className="text-3xl font-bold text-[#f1f5f9] mb-8 tracking-tight">
-            {greeting}, {userName}
-          </h1>
+          <div className="flex items-end justify-between gap-4 mb-5">
+            <div>
+              {todayStr && <p className="text-[12px] text-[#94a3b8] mb-1">{todayStr}</p>}
+              <h1 className="text-[26px] font-medium text-white leading-tight tracking-tight">
+                {greeting}, {userName}
+              </h1>
+            </div>
+            <button onClick={() => setShowNew(true)}
+              className="flex items-center gap-1.5 text-[13px] font-medium px-3.5 py-2 rounded-lg transition hover:opacity-80 flex-shrink-0"
+              style={{ background: "#0d2e22", color: "#81e4c4", border: "1px solid #1a5c40" }}>
+              <Plus size={14} /> New project
+            </button>
+          </div>
+
+          {/* Summary tiles */}
+          {(() => {
+            const screened = projects.reduce((n, p) => n + (p.grade_counts ? p.grade_counts.A + p.grade_counts.B + p.grade_counts.C : p.candidate_count), 0)
+            const strong = projects.reduce((n, p) => n + (p.grade_counts?.A ?? 0), 0)
+            return (
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5 mb-7">
+                {[
+                  { label: "PROJECTS",   value: projects.length,        color: "#ffffff" },
+                  { label: "SCREENED",   value: screened,               color: "#ffffff" },
+                  { label: "STRONG FIT", value: strong,                 color: "#3dd47a" },
+                  { label: "CREDITS",    value: credits?.credits ?? 0,  color: "#81e4c4" },
+                ].map(s => (
+                  <div key={s.label} className="rounded-xl px-3.5 py-3" style={{ background: "#131313", border: "1px solid #202020" }}>
+                    <p className="text-[11px] text-[#94a3b8]" style={{ letterSpacing: "0.06em" }}>{s.label}</p>
+                    <p className="text-[24px] font-medium leading-tight mt-0.5 tabular-nums" style={{ color: s.color }}>{s.value}</p>
+                  </div>
+                ))}
+              </div>
+            )
+          })()}
 
           {/* Who to call today — always visible */}
           {(() => {
             const buckets: { key: keyof WhoToCallData; label: string; icon: React.ReactNode; color: string; bg: string; border: string }[] = [
               { key: "re_engage",  label: "Re-engage",  icon: <RefreshCw size={9} />,        color: "#f59e0b", bg: "rgba(245,158,11,0.08)",  border: "rgba(245,158,11,0.18)" },
               { key: "follow_up",  label: "Follow up",  icon: <MessageCircle size={9} />,    color: "#81e4c4", bg: "rgba(129,228,196,0.08)", border: "rgba(129,228,196,0.18)" },
-              { key: "check_in",   label: "Check in",   icon: <Heart size={9} />,            color: "#a78bfa", bg: "rgba(167,139,250,0.08)", border: "rgba(167,139,250,0.18)" },
+              { key: "check_in",   label: "Check in",   icon: <Heart size={9} />,            color: "#94a3b8", bg: "rgba(148,163,184,0.08)", border: "rgba(148,163,184,0.18)" },
             ]
             const allItems: (CallTodayItem & { bucket: keyof WhoToCallData })[] = whoToCall
               ? buckets.flatMap(b => whoToCall[b.key].map(item => ({ ...item, bucket: b.key })))
@@ -378,7 +424,7 @@ export default function Dashboard() {
             return (
               <div className="mb-6">
                 <div className="flex items-center gap-2 mb-2.5">
-                  <span className="text-[10px] font-bold uppercase tracking-widest text-[#475569]">Today</span>
+                  <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#81e4c4]">Today</span>
                   {allItems.length > 0 && (
                     <span className="text-[10px] text-[#81e4c4] bg-[#81e4c4]/10 border border-[#81e4c4]/20 px-1.5 py-0.5 rounded-full font-semibold tabular-nums">{allItems.length}</span>
                   )}
@@ -391,7 +437,7 @@ export default function Dashboard() {
                         <path fill="#81e4c4" opacity="0.4" d="M80,68.75h-3.768C73.831,66.349,70.58,65,67.186,65H57.5c-2.073,0-3.75,1.679-3.75,3.75h-7.5c0-2.071-1.677-3.75-3.75-3.75h-9.697c-3.395,0-6.651,1.35-9.053,3.75H20c-1.037,0-1.875,0.839-1.875,1.875S18.963,72.5,20,72.5h5.572l2.565,5.277c0.264,0.674,0.601,1.315,1.011,1.91c1.692,2.455,4.522,4.063,7.727,4.063c2.472,0,4.724-0.956,6.401-2.525c1.831-1.708,2.974-4.144,2.974-6.85c0-0.929,0-1.508,0-1.875h7.5c0,0.367,0,0.946,0,1.875c0,2.706,1.143,5.142,2.974,6.85c1.677,1.569,3.929,2.525,6.401,2.525c3.211,0,6.046-1.615,7.738-4.08c0.406-0.589,0.74-1.223,1-1.89l2.57-5.281H80c1.036,0,1.875-0.839,1.875-1.875S81.036,68.75,80,68.75z"/>
                       </svg>
                     </div>
-                    <p className="text-xs text-[#475569]">All clear — no follow-ups needed today. El Jefe will flag candidates as they age.</p>
+                    <p className="text-xs text-[#7b8aa0]">All clear — no follow-ups needed today. El Jefe will flag candidates as they age.</p>
                   </div>
                 ) : (
                   <div className="flex gap-2.5 overflow-x-auto pb-1" style={{ scrollbarWidth: "none" }}>
@@ -401,24 +447,23 @@ export default function Dashboard() {
                         <div
                           key={item.candidate_id}
                           onClick={() => router.push(`/project/${item.project_id}`)}
-                          className="cursor-pointer flex-shrink-0 w-52 bg-[#111111] rounded-xl px-3.5 py-3 transition hover:bg-[#161616]"
-                          style={{ border: `1px solid ${bucket.border}` }}
+                          className="cursor-pointer flex-shrink-0 w-56 rounded-xl p-3.5 transition hover:brightness-125"
+                          style={{ background: "#131313", border: "1px solid #202020" }}
                         >
-                          <div className="flex items-center gap-1.5 mb-1.5">
-                            <span className="flex items-center gap-1 text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-full" style={{ color: bucket.color, background: bucket.bg }}>
-                              {bucket.icon} {bucket.label}
+                          <div className="flex items-center justify-between gap-2 mb-2">
+                            <span className="text-[10px] font-semibold uppercase" style={{ color: bucket.color, letterSpacing: "0.06em" }}>
+                              {bucket.label}
                             </span>
                             {item.grade && (
-                              <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded-full ${
-                                item.grade === "A" ? "text-[#22c55e] bg-[#22c55e]/10" :
-                                item.grade === "B" ? "text-[#f59e0b] bg-[#f59e0b]/10" :
-                                "text-[#ef4444] bg-[#ef4444]/10"
-                              }`}>{item.grade}</span>
+                              <span className="text-[10px] font-semibold px-1.5 rounded-full" style={{
+                                color: item.grade === "A" ? "#3dd47a" : item.grade === "B" ? "#f59e0b" : "#94a3b8",
+                                background: item.grade === "A" ? "rgba(61,212,122,0.10)" : item.grade === "B" ? "rgba(245,158,11,0.10)" : "rgba(148,163,184,0.10)",
+                              }}>{item.grade}</span>
                             )}
                           </div>
-                          <p className="text-sm font-semibold text-[#e2e8f0] leading-tight truncate mb-0.5">{item.name}</p>
-                          <p className="text-[10px] text-[#475569] truncate mb-2">{item.project_title}</p>
-                          <p className="text-[10px] text-[#64748b] leading-snug line-clamp-2">{item.reason}</p>
+                          <p className="text-[14px] text-white leading-tight truncate">{item.name}</p>
+                          <p className="text-[11px] text-[#94a3b8] truncate mt-0.5">{item.project_title}</p>
+                          <p className="text-[12px] text-[#cbd5e1] leading-snug line-clamp-2 mt-2">{item.reason}</p>
                         </div>
                       )
                     })}
@@ -485,45 +530,38 @@ export default function Dashboard() {
               </div>
             )}
 
-            {/* Input bar */}
-            <form onSubmit={handleChat}>
-              <div className={`flex items-center gap-3 bg-[#1a1a1a] border rounded-xl px-4 py-3 transition-all ${
-                chatLoading ? "border-[#81e4c4]/40" : "border-[#2a2a2a] focus-within:border-[#81e4c4]/60 focus-within:shadow-[0_0_20px_rgba(129,228,196,0.08)]"
-              }`}>
-                <input
-                  ref={inputRef}
-                  value={chatInput}
-                  onChange={e => setChatInput(e.target.value)}
-                  placeholder={chatMessages.length === 0 ? "Ask El Jefe about your candidates…" : "Reply…"}
-                  className="flex-1 bg-transparent text-[#e2e8f0] text-sm placeholder:text-[#64748b] focus:outline-none"
-                  disabled={chatLoading}
-                />
-                <button type="submit" disabled={!chatInput.trim() || chatLoading}
-                  className="flex-shrink-0 w-7 h-7 rounded-lg bg-[#81e4c4] flex items-center justify-center transition hover:bg-[#6dd4b4] disabled:opacity-30 disabled:cursor-default">
-                  <Send size={12} className="text-black" />
-                </button>
-              </div>
-            </form>
-
-            {/* Quick chips (only when no messages yet) */}
-            {chatMessages.length === 0 && (
-              <div className="flex items-center gap-2 mt-2 flex-wrap">
-                {["Who are my top candidates?", "Any gaps I should address?", "Best fintech fits?"].map(q => (
-                  <button key={q} onClick={() => { setChatInput(q); inputRef.current?.focus() }}
-                    className="text-xs text-[#64748b] border border-[#2a2a2a] hover:border-[#3a3a3a] hover:text-[#94a3b8] px-3 py-1.5 rounded-full transition">
-                    {q}
+            {/* Ask bar */}
+            <div className={`rounded-2xl px-4 py-3 transition-all border ${
+              chatLoading ? "border-[#81e4c4]/40" : "border-[#2a2a2a] focus-within:border-[#81e4c4]/60 focus-within:shadow-[0_0_20px_rgba(129,228,196,0.08)]"
+            }`} style={{ background: "#131313" }}>
+              <form onSubmit={handleChat}>
+                <div className="flex items-center gap-3">
+                  <Sparkles size={18} className="text-[#81e4c4] flex-shrink-0" />
+                  <input
+                    ref={inputRef}
+                    value={chatInput}
+                    onChange={e => setChatInput(e.target.value)}
+                    placeholder={chatMessages.length === 0 ? "Ask El Jefe about your candidates…" : "Reply…"}
+                    className="flex-1 bg-transparent text-white text-[14px] placeholder:text-[#7b8aa0] focus:outline-none"
+                    disabled={chatLoading}
+                  />
+                  <button type="submit" disabled={!chatInput.trim() || chatLoading} aria-label="Send"
+                    className="flex-shrink-0 w-[30px] h-[30px] rounded-lg bg-[#81e4c4] flex items-center justify-center transition hover:bg-[#6dd4b4] disabled:opacity-30 disabled:cursor-default">
+                    <ArrowUp size={16} className="text-black" />
                   </button>
-                ))}
-              </div>
-            )}
-          </div>
-
-          {/* Quick chips row (New project button) */}
-          <div className="flex items-center gap-3 mb-10 flex-wrap">
-            <button onClick={() => setShowNew(true)}
-              className="flex items-center gap-2 bg-[#81e4c4] hover:bg-[#6dd4b4] text-black text-xs font-semibold px-4 py-2 rounded-full transition">
-              <Plus size={13} /> New project
-            </button>
+                </div>
+              </form>
+              {chatMessages.length === 0 && (
+                <div className="flex items-center gap-1.5 mt-3 flex-wrap">
+                  {["Who are my top candidates?", "Any gaps I should address?", "Best fintech fits?"].map(q => (
+                    <button key={q} onClick={() => { setChatInput(q); inputRef.current?.focus() }}
+                      className="text-[12px] text-[#94a3b8] border border-[#262626] hover:border-[#3a3a3a] hover:text-white px-3 py-1 rounded-full transition">
+                      {q}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
 
           {/* New project form */}
@@ -536,14 +574,14 @@ export default function Dashboard() {
                 <input
                   placeholder="Role title (e.g. Senior Product Manager)"
                   value={newTitle} onChange={e => setNewTitle(e.target.value)}
-                  className="w-full bg-[#2a2a2a] border border-[#3a3a3a] rounded-lg px-4 py-2.5 text-sm text-[#e2e8f0] placeholder:text-[#475569] focus:outline-none focus:border-[#81e4c4]"
+                  className="w-full bg-[#2a2a2a] border border-[#3a3a3a] rounded-lg px-4 py-2.5 text-sm text-[#e2e8f0] placeholder:text-[#7b8aa0] focus:outline-none focus:border-[#81e4c4]"
                   required
                 />
                 <div>
                   <input
                     placeholder="Hiring company (optional)"
                     value={newCompany} onChange={e => setNewCompany(e.target.value)}
-                    className="w-full bg-[#2a2a2a] border border-[#3a3a3a] rounded-lg px-4 py-2.5 text-sm text-[#e2e8f0] placeholder:text-[#475569] focus:outline-none focus:border-[#81e4c4]"
+                    className="w-full bg-[#2a2a2a] border border-[#3a3a3a] rounded-lg px-4 py-2.5 text-sm text-[#e2e8f0] placeholder:text-[#7b8aa0] focus:outline-none focus:border-[#81e4c4]"
                   />
                   {newCompany && (
                     <label className="flex items-center gap-1.5 mt-1.5 cursor-pointer select-none">
@@ -565,7 +603,7 @@ export default function Dashboard() {
                   placeholder="Paste the job description here…"
                   value={newJD} onChange={e => setNewJD(e.target.value)}
                   rows={5}
-                  className="w-full bg-[#2a2a2a] border border-[#3a3a3a] rounded-lg px-4 py-2.5 text-sm text-[#e2e8f0] placeholder:text-[#475569] focus:outline-none focus:border-[#81e4c4] resize-none"
+                  className="w-full bg-[#2a2a2a] border border-[#3a3a3a] rounded-lg px-4 py-2.5 text-sm text-[#e2e8f0] placeholder:text-[#7b8aa0] focus:outline-none focus:border-[#81e4c4] resize-none"
                   required
                 />
                 {suggesting && (
@@ -599,7 +637,7 @@ export default function Dashboard() {
               {/* Row 2: Category + Location autocomplete */}
               <div className="grid grid-cols-2 gap-2.5">
                 <div>
-                  <label className="block text-[10px] font-semibold uppercase tracking-widest text-[#475569] mb-1">Category</label>
+                  <label className="block text-[10px] font-semibold uppercase tracking-widest text-[#7b8aa0] mb-1">Category</label>
                   <select
                     value={newCategory} onChange={e => setNewCategory(e.target.value)}
                     className="w-full bg-[#2a2a2a] border border-[#3a3a3a] rounded-lg px-3 py-2 text-sm text-[#e2e8f0] focus:outline-none focus:border-[#81e4c4] appearance-none">
@@ -608,14 +646,14 @@ export default function Dashboard() {
                   </select>
                 </div>
                 <div className="relative">
-                  <label className="block text-[10px] font-semibold uppercase tracking-widest text-[#475569] mb-1">Location</label>
+                  <label className="block text-[10px] font-semibold uppercase tracking-widest text-[#7b8aa0] mb-1">Location</label>
                   <input
                     placeholder="e.g. Sydney"
                     value={newLocation}
                     onChange={e => handleLocationInput(e.target.value)}
                     onBlur={() => setTimeout(() => setShowLocSugg(false), 150)}
                     onFocus={() => newLocation && setShowLocSugg(locationSuggestions.length > 0)}
-                    className="w-full bg-[#2a2a2a] border border-[#3a3a3a] rounded-lg px-3 py-2 text-sm text-[#e2e8f0] placeholder:text-[#475569] focus:outline-none focus:border-[#81e4c4]"
+                    className="w-full bg-[#2a2a2a] border border-[#3a3a3a] rounded-lg px-3 py-2 text-sm text-[#e2e8f0] placeholder:text-[#7b8aa0] focus:outline-none focus:border-[#81e4c4]"
                   />
                   {showLocSugg && (
                     <div className="absolute top-full left-0 right-0 mt-1 bg-[#1a1a1a] border border-[#3a3a3a] rounded-lg overflow-hidden z-50 shadow-xl">
@@ -634,15 +672,15 @@ export default function Dashboard() {
               {/* Row 3: Industry + Salary (with currency) */}
               <div className="grid grid-cols-2 gap-2.5">
                 <div>
-                  <label className="block text-[10px] font-semibold uppercase tracking-widest text-[#475569] mb-1">Industry</label>
+                  <label className="block text-[10px] font-semibold uppercase tracking-widest text-[#7b8aa0] mb-1">Industry</label>
                   <input
                     placeholder="e.g. Fintech"
                     value={newIndustry} onChange={e => setNewIndustry(e.target.value)}
-                    className="w-full bg-[#2a2a2a] border border-[#3a3a3a] rounded-lg px-3 py-2 text-sm text-[#e2e8f0] placeholder:text-[#475569] focus:outline-none focus:border-[#81e4c4]"
+                    className="w-full bg-[#2a2a2a] border border-[#3a3a3a] rounded-lg px-3 py-2 text-sm text-[#e2e8f0] placeholder:text-[#7b8aa0] focus:outline-none focus:border-[#81e4c4]"
                   />
                 </div>
                 <div>
-                  <label className="block text-[10px] font-semibold uppercase tracking-widest text-[#475569] mb-1">Salary Band</label>
+                  <label className="block text-[10px] font-semibold uppercase tracking-widest text-[#7b8aa0] mb-1">Salary Band</label>
                   <div className="flex gap-1.5">
                     <select value={newCurrency} onChange={e => { setNewCurrency(e.target.value); setNewSalary("") }}
                       className="bg-[#2a2a2a] border border-[#3a3a3a] rounded-lg px-2 py-2 text-sm text-[#94a3b8] focus:outline-none focus:border-[#81e4c4] appearance-none w-20 flex-shrink-0">
@@ -680,7 +718,7 @@ export default function Dashboard() {
                 <span className="text-lg">🪙</span>
                 <span className="text-[#f1f5f9] text-sm font-bold">Top up credits</span>
               </div>
-              <p className="text-[#475569] text-xs mb-5">Screen more candidates — credits never expire.</p>
+              <p className="text-[#7b8aa0] text-xs mb-5">Screen more candidates — credits never expire.</p>
 
               <div className="grid grid-cols-3 gap-3 mb-5">
                 {([
@@ -696,9 +734,9 @@ export default function Dashboard() {
                         {badge}
                       </span>
                     )}
-                    <div className="text-[#f1f5f9] text-base font-bold mb-0.5">{cr} <span className="text-xs font-normal text-[#475569]">credits</span></div>
+                    <div className="text-[#f1f5f9] text-base font-bold mb-0.5">{cr} <span className="text-xs font-normal text-[#7b8aa0]">credits</span></div>
                     <div className="text-[#81e4c4] text-sm font-semibold">${price}</div>
-                    <div className="text-[#475569] text-[10px] mt-1">{rate}</div>
+                    <div className="text-[#7b8aa0] text-[10px] mt-1">{rate}</div>
                   </button>
                 ))}
               </div>
@@ -708,16 +746,16 @@ export default function Dashboard() {
                 <p className="text-[#94a3b8] text-[11px] mb-2">Or enter a custom amount <span className="text-[#64748b]">(min 30 credits · 30¢/credit)</span></p>
                 <div className="flex items-center gap-2">
                   <div className="flex items-center gap-1.5 flex-1 bg-[#161616] border border-[#2a2a2a] focus-within:border-[#81e4c4]/50 rounded-lg px-3 py-2 transition">
-                    <span className="text-[#475569] text-xs">🪙</span>
+                    <span className="text-[#7b8aa0] text-xs">🪙</span>
                     <input
                       type="number" min={30} step={10}
                       placeholder="e.g. 150"
                       value={customCredits}
                       onChange={e => setCustomCredits(e.target.value)}
-                      className="flex-1 bg-transparent text-[#e2e8f0] text-sm placeholder:text-[#475569] focus:outline-none w-0 min-w-0"
+                      className="flex-1 bg-transparent text-[#e2e8f0] text-sm placeholder:text-[#7b8aa0] focus:outline-none w-0 min-w-0"
                     />
                     {customCredits && Number(customCredits) >= 30 && (
-                      <span className="text-[#475569] text-xs whitespace-nowrap">
+                      <span className="text-[#7b8aa0] text-xs whitespace-nowrap">
                         = ${(Number(customCredits) * 0.30).toFixed(2)}
                       </span>
                     )}
@@ -741,7 +779,7 @@ export default function Dashboard() {
           {/* Projects grid */}
           <div>
             <div className="flex items-center justify-between mb-3">
-              <h2 className="text-xs font-bold uppercase tracking-widest text-[#475569]">Recent projects</h2>
+              <h2 className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#81e4c4]">Recent projects</h2>
               <button onClick={() => setShowNew(true)}
                 className="text-xs text-[#81e4c4] hover:opacity-80 transition flex items-center gap-1">
                 <Plus size={11} /> New
@@ -749,49 +787,43 @@ export default function Dashboard() {
             </div>
 
             {projects.length === 0 ? (
-              <div className="text-center py-16 text-[#475569]">
+              <div className="text-center py-16 text-[#7b8aa0]">
                 <FolderOpen size={32} className="mx-auto mb-3 opacity-30" />
-                <p className="text-sm text-[#475569]">No projects yet — create one to start screening</p>
+                <p className="text-sm text-[#7b8aa0]">No projects yet — create one to start screening</p>
               </div>
             ) : (
               <div className="grid grid-cols-2 gap-3">
                 {projects.map(p => {
                   const gc = p.grade_counts
-                  const hasGrades = gc && (gc.A + gc.B + gc.C) > 0
+                  const total = gc ? gc.A + gc.B + gc.C : 0
+                  const real = gc ? total : p.candidate_count
                   return (
                     <div key={p.id}
                       onClick={() => router.push(`/project/${p.id}`)}
-                      className="cursor-pointer bg-[#111111] border border-[#1e1e1e] hover:border-[#81e4c4]/30 rounded-xl p-4 transition group">
-                      <div className="flex items-start justify-between mb-2">
-                        <span className="text-sm font-semibold text-[#e2e8f0] group-hover:text-[#81e4c4] transition leading-snug pr-2 line-clamp-2">{p.title}</span>
-                        <ArrowRight size={13} className="text-[#475569] group-hover:text-[#81e4c4] transition flex-shrink-0 mt-0.5" />
+                      className="cursor-pointer rounded-xl px-4 py-3.5 transition group hover:border-[#2f2f2f]"
+                      style={{ background: "#131313", border: "1px solid #202020" }}>
+                      <div className="flex items-start justify-between gap-2">
+                        <span className="text-[14px] text-white group-hover:text-[#81e4c4] transition leading-snug line-clamp-2">{p.title}</span>
+                        <ArrowRight size={15} className="text-[#7b8aa0] group-hover:text-[#81e4c4] transition flex-shrink-0 mt-0.5" />
                       </div>
-                      <p className="text-xs text-[#94a3b8] mb-3">
-                        {(() => {
-                          const real = p.grade_counts ? (p.grade_counts.A + p.grade_counts.B + p.grade_counts.C) : p.candidate_count
-                          return `${real} ${real === 1 ? "candidate" : "candidates"}`
-                        })()} · {new Date(p.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}
+                      <p className="text-[12px] text-[#94a3b8] mt-1">
+                        {real} {real === 1 ? "candidate" : "candidates"} · {new Date(p.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}
                       </p>
-                      {hasGrades ? (
-                        <div className="flex items-center gap-1.5 flex-wrap">
-                          {gc!.A > 0 && (
-                            <span className="text-xs font-semibold text-[#22c55e] bg-[#22c55e]/10 px-2 py-0.5 rounded-full">
-                              ● {gc!.A} A
-                            </span>
-                          )}
-                          {gc!.B > 0 && (
-                            <span className="text-xs font-semibold text-[#f59e0b] bg-[#f59e0b]/10 px-2 py-0.5 rounded-full">
-                              ● {gc!.B} B
-                            </span>
-                          )}
-                          {gc!.C > 0 && (
-                            <span className="text-xs font-semibold text-[#ef4444] bg-[#ef4444]/10 px-2 py-0.5 rounded-full">
-                              ● {gc!.C} C
-                            </span>
-                          )}
-                        </div>
+                      {gc && total > 0 ? (
+                        <>
+                          <div className="flex gap-0.5 h-[5px] rounded-full overflow-hidden mt-3">
+                            {gc.A > 0 && <div style={{ flex: gc.A, background: "#3dd47a" }} />}
+                            {gc.B > 0 && <div style={{ flex: gc.B, background: "#f59e0b" }} />}
+                            {gc.C > 0 && <div style={{ flex: gc.C, background: "#475569" }} />}
+                          </div>
+                          <div className="flex gap-3 text-[12px] mt-2">
+                            {gc.A > 0 && <span style={{ color: "#3dd47a" }}>{gc.A} strong</span>}
+                            {gc.B > 0 && <span style={{ color: "#f59e0b" }}>{gc.B} consider</span>}
+                            {gc.C > 0 && <span style={{ color: "#94a3b8" }}>{gc.C} pass</span>}
+                          </div>
+                        </>
                       ) : (
-                        <span className="text-xs text-[#475569]">No candidates yet</span>
+                        <p className="text-[12px] text-[#7b8aa0] mt-3">No candidates yet</p>
                       )}
                     </div>
                   )
@@ -814,11 +846,11 @@ export default function Dashboard() {
                 <Bell size={14} className="text-[#81e4c4]" />
                 <span className="text-sm font-semibold text-[#e2e8f0]">Notifications</span>
               </div>
-              <button onClick={() => setShowNotifDrawer(false)} className="text-[#475569] hover:text-[#94a3b8] text-lg leading-none">✕</button>
+              <button onClick={() => setShowNotifDrawer(false)} className="text-[#7b8aa0] hover:text-[#94a3b8] text-lg leading-none">✕</button>
             </div>
             <div className="flex-1 overflow-y-auto">
               {notifications.length === 0 ? (
-                <div className="flex flex-col items-center justify-center h-full gap-3 text-[#475569] px-6 text-center">
+                <div className="flex flex-col items-center justify-center h-full gap-3 text-[#7b8aa0] px-6 text-center">
                   <Bell size={28} className="opacity-20" />
                   <p className="text-sm">No notifications yet — HM decisions will appear here.</p>
                 </div>
@@ -834,7 +866,7 @@ export default function Dashboard() {
                     })()
                     const isMarketMap = n.type === "market_map_complete"
                     const typeColor = isMarketMap ? "#81e4c4"
-                      : n.type === "hm_interested" ? "#22c55e"
+                      : n.type === "hm_interested" ? "#3dd47a"
                       : n.type === "hm_rejected" ? "#ef4444"
                       : "#f59e0b"
                     return (
@@ -853,7 +885,7 @@ export default function Dashboard() {
                           <div className="w-1.5 h-1.5 rounded-full mt-1.5 flex-shrink-0" style={{ background: n.is_read ? "transparent" : typeColor }} />
                           <div className="flex-1 min-w-0">
                             <p className="text-sm font-semibold text-[#e2e8f0] leading-snug">{n.title}</p>
-                            {n.body && <p className="text-[11px] text-[#475569] mt-0.5 truncate">{n.body}</p>}
+                            {n.body && <p className="text-[11px] text-[#7b8aa0] mt-0.5 truncate">{n.body}</p>}
                             <div className="flex items-center justify-between mt-1">
                               <p className="text-[10px] text-[#2a2a2a]">{timeAgo}</p>
                               <div className="flex items-center gap-2">
@@ -896,14 +928,14 @@ export default function Dashboard() {
                   ? "Running low — a plan works out cheaper"
                   : "You're screening a lot — a plan could save you money"}
               </p>
-              <p className="text-[10px] text-[#475569] mt-0.5">From $49/mo · 500 credits · cancel anytime</p>
+              <p className="text-[10px] text-[#7b8aa0] mt-0.5">From $49/mo · 500 credits · cancel anytime</p>
             </div>
             <button onClick={() => setShowPlansModal(true)}
               className="flex-shrink-0 bg-[#81e4c4] text-black text-[11px] font-bold px-3 py-1.5 rounded-lg hover:bg-[#6dd4b4] transition whitespace-nowrap">
               View plans
             </button>
             <button onClick={() => { setPlansBannerDismissed(true); localStorage.setItem("plansBannerDismissed", String(Date.now())) }}
-              className="text-[#475569] hover:text-[#94a3b8] text-lg leading-none flex-shrink-0">✕</button>
+              className="text-[#7b8aa0] hover:text-[#94a3b8] text-lg leading-none flex-shrink-0">✕</button>
           </div>
         </div>
       )}
@@ -918,7 +950,7 @@ export default function Dashboard() {
                 <span className="text-lg">💎</span>
                 <span className="text-[#f1f5f9] text-sm font-bold">Monthly plans</span>
               </div>
-              <button onClick={() => setShowPlansModal(false)} className="text-[#475569] hover:text-[#94a3b8] text-lg leading-none">✕</button>
+              <button onClick={() => setShowPlansModal(false)} className="text-[#7b8aa0] hover:text-[#94a3b8] text-lg leading-none">✕</button>
             </div>
             <p className="text-[#94a3b8] text-xs mb-5">Credits refresh every month. Cancel anytime.</p>
             <div className="grid grid-cols-3 gap-3">
@@ -939,8 +971,8 @@ export default function Dashboard() {
                     <span className="absolute -top-2.5 left-3 bg-[#81e4c4] text-black text-[9px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full">{badge}</span>
                   )}
                   <div className="text-[#f1f5f9] text-sm font-bold mb-0.5">{label}</div>
-                  <div className="text-[#81e4c4] text-base font-bold">${price}<span className="text-[#475569] text-xs font-normal">/mo</span></div>
-                  <div className="text-[#475569] text-[10px] mt-1 mb-3">{cr.toLocaleString()} credits/mo</div>
+                  <div className="text-[#81e4c4] text-base font-bold">${price}<span className="text-[#7b8aa0] text-xs font-normal">/mo</span></div>
+                  <div className="text-[#7b8aa0] text-[10px] mt-1 mb-3">{cr.toLocaleString()} credits/mo</div>
                   <ul className="space-y-1 mb-1">
                     {features.map(f => (
                       <li key={f} className="flex items-center gap-1.5 text-[10px] text-[#64748b]">
@@ -949,7 +981,7 @@ export default function Dashboard() {
                     ))}
                   </ul>
                   <div className={`mt-3 text-[10px] font-bold text-center py-1.5 rounded-lg transition ${
-                    subscribing === id ? "bg-[#2a2a2a] text-[#475569]" : "bg-[#81e4c4]/10 text-[#81e4c4] group-hover:bg-[#81e4c4]/20"
+                    subscribing === id ? "bg-[#2a2a2a] text-[#7b8aa0]" : "bg-[#81e4c4]/10 text-[#81e4c4] group-hover:bg-[#81e4c4]/20"
                   }`}>
                     {subscribing === id ? "Redirecting…" : "Subscribe"}
                   </div>
@@ -971,28 +1003,28 @@ export default function Dashboard() {
                 <h3 className="text-[#f1f5f9] font-semibold text-base leading-snug">Earn up to 220 credits free</h3>
               </div>
               <button onClick={() => setShowReferral(false)}
-                className="text-[#475569] hover:text-[#94a3b8] text-lg leading-none ml-4 mt-0.5 flex-shrink-0">✕</button>
+                className="text-[#7b8aa0] hover:text-[#94a3b8] text-lg leading-none ml-4 mt-0.5 flex-shrink-0">✕</button>
             </div>
             <div className="space-y-2 mb-5">
               <div className="flex items-center gap-3 bg-[#1a1a1a] rounded-lg px-3 py-2.5">
                 <span className="text-[#81e4c4] text-base">🎉</span>
                 <div>
                   <p className="text-[#e2e8f0] text-xs font-semibold">+20 credits on signup</p>
-                  <p className="text-[#475569] text-[10px]">When your friend creates an account</p>
+                  <p className="text-[#7b8aa0] text-[10px]">When your friend creates an account</p>
                 </div>
               </div>
               <div className="flex items-center gap-3 bg-[#1a1a1a] rounded-lg px-3 py-2.5">
                 <span className="text-[#81e4c4] text-base">💳</span>
                 <div>
                   <p className="text-[#e2e8f0] text-xs font-semibold">+50 credits on first purchase</p>
-                  <p className="text-[#475569] text-[10px]">When they top up credits</p>
+                  <p className="text-[#7b8aa0] text-[10px]">When they top up credits</p>
                 </div>
               </div>
               <div className="flex items-center gap-3 bg-[#1a1a1a] rounded-lg px-3 py-2.5">
                 <span className="text-[#81e4c4] text-base">⭐</span>
                 <div>
                   <p className="text-[#e2e8f0] text-xs font-semibold">+150 credits on subscription</p>
-                  <p className="text-[#475569] text-[10px]">When they start a monthly plan</p>
+                  <p className="text-[#7b8aa0] text-[10px]">When they start a monthly plan</p>
                 </div>
               </div>
             </div>
