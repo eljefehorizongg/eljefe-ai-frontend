@@ -692,9 +692,12 @@ export default function ProjectContent() {
                           <span className="text-[11px] text-[#64748b] flex-shrink-0">#{rank}</span>
                         </div>
                         {c.skills && c.skills.length > 0 && (
-                          <p className="text-[12px] mt-1 truncate" style={{ color: "#94a3b8" }}>
-                            {c.skills.slice(0, 4).join(" · ")}
-                          </p>
+                          <div className="flex flex-wrap gap-1.5 mt-1.5">
+                            {c.skills.slice(0, 4).map((s, i) => (
+                              <span key={i} className="text-[11px] rounded-md px-2 py-0.5"
+                                style={{ color: "#94a3b8", background: "#1a1a1a", border: "1px solid #262626" }}>{s}</span>
+                            ))}
+                          </div>
                         )}
                         {c.last_activity_at && timeAgo(c.last_activity_at) && (
                           <p className="text-[11px] mt-0.5" style={{ color: "#64748b" }}>
