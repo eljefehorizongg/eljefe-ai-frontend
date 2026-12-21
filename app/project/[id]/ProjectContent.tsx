@@ -4,7 +4,7 @@ import { useParams, useRouter } from "next/navigation"
 import { useDropzone } from "react-dropzone"
 import { supabase } from "@/lib/supabase"
 import { getProject, screenCV, getSuggestions, rescreenSuggestion, Suggestion, updateProject, markCandidateStatus, moveCandidateStage, updateCandidateFeedback, updateCandidateNotes, updateCandidateContactInfo, previewSimilarCandidates, PreviewCandidate, screenTalentPoolEntry, createShareLink, getShareComments, ShareComment, ShareLink } from "@/lib/api"
-import { ArrowLeft, FileText, Share2, Copy, Check, MessageSquare, X as XIcon } from "lucide-react"
+import { ArrowLeft, FileText, Share2, Copy, Check, MessageSquare, MapPin, Upload, X as XIcon } from "lucide-react"
 import Link from "next/link"
 
 interface InterviewFeedback {
@@ -30,7 +30,7 @@ interface Project {
 }
 
 const GRADE = {
-  A: { label: "Strong Fit", color: "#4ade80",  bg: "rgba(74,222,128,0.10)",  border: "rgba(74,222,128,0.28)",  ring: "rgba(74,222,128,0.18)"  },
+  A: { label: "Strong Fit", color: "#3dd47a",  bg: "rgba(61,212,122,0.10)",  border: "rgba(61,212,122,0.30)",  ring: "rgba(61,212,122,0.20)"  },
   B: { label: "Consider",   color: "#fbbf24",  bg: "rgba(251,191,36,0.10)",  border: "rgba(251,191,36,0.28)",  ring: "rgba(251,191,36,0.14)"  },
   C: { label: "Pass",       color: "#64748b",  bg: "rgba(100,116,139,0.10)", border: "rgba(100,116,139,0.26)", ring: "rgba(100,116,139,0.10)" },
 } as const
@@ -65,6 +65,24 @@ const LinkedInIcon = () => (
     <path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 01-2.063-2.065 2.064 2.064 0 112.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/>
   </svg>
 )
+
+function ScoreRing({ score, color, size = 46, stroke = 3.5, fontSize = 15 }:
+  { score: number; color: string; size?: number; stroke?: number; fontSize?: number }) {
+  const r = (size - stroke) / 2
+  const circ = 2 * Math.PI * r
+  const pct = Math.max(0, Math.min(100, score))
+  return (
+    <div className="relative flex-shrink-0" style={{ width: size, height: size }}>
+      <svg width={size} height={size} style={{ transform: "rotate(-90deg)" }} aria-hidden="true">
+        <circle cx={size/2} cy={size/2} r={r} fill="none" stroke="#2a2a2a" strokeWidth={stroke} />
+        <circle cx={size/2} cy={size/2} r={r} fill="none" stroke={color} strokeWidth={stroke}
+          strokeLinecap="round" strokeDasharray={circ} strokeDashoffset={circ * (1 - pct / 100)} />
+      </svg>
+      <span className="absolute inset-0 flex items-center justify-center font-medium tabular-nums"
+        style={{ color, fontSize }}>{Math.round(score)}</span>
+    </div>
+  )
+}
 
 export default function ProjectContent() {
   const { id }  = useParams<{ id: string }>()
@@ -107,6 +125,7 @@ export default function ProjectContent() {
   const [jdDraft,      setJdDraft]      = useState("")
   const [calibDraft,   setCalibDraft]   = useState("")
   const [editingJd,    setEditingJd]    = useState(false)
+  const [jdExpanded,   setJdExpanded]   = useState(false)
   const [editingCalib, setEditingCalib] = useState(false)
   const [saving,       setSaving]       = useState(false)
 
@@ -368,40 +387,25 @@ export default function ProjectContent() {
     <div className="min-h-screen bg-[#0d0d0d]">
       {/* Header */}
       <header className="border-b border-white/[0.05] bg-black/60 backdrop-blur-sm sticky top-0 z-10">
-        <div className="max-w-6xl mx-auto px-6 h-14 flex items-center gap-4">
+        <div className="max-w-6xl mx-auto px-6 h-16 flex items-center gap-4">
           <Link href="/dashboard"
             className="w-7 h-7 rounded-lg flex items-center justify-center text-[#475569] hover:text-[#94a3b8] hover:bg-white/[0.04] transition-all">
             <ArrowLeft size={14} />
           </Link>
           <div className="flex-1 min-w-0 flex items-center gap-3">
-            <h1 className="text-[#e2e8f0] font-semibold text-sm truncate tracking-tight">{project.title}</h1>
-            {project.role_category && (
-              <span className="text-[10px] text-[#64748b] border border-[#2a2a2a] rounded-full px-2 py-0.5 flex-shrink-0 hidden sm:inline">{project.role_category}</span>
-            )}
+            <h1 className="text-white font-medium text-[17px] truncate tracking-tight">{project.title}</h1>
             {project.location && (
-              <span className="text-[10px] text-[#64748b] border border-[#2a2a2a] rounded-full px-2 py-0.5 flex-shrink-0 hidden sm:inline">📍 {project.location}</span>
+              <span className="text-[12px] text-[#cbd5e1] bg-[#161616] border border-[#262626] rounded-full px-2.5 py-0.5 flex-shrink-0 hidden sm:inline-flex items-center gap-1"><MapPin size={12} className="text-[#81e4c4]" />{project.location}</span>
             )}
             {project.industry && (
-              <span className="text-[10px] text-[#64748b] border border-[#2a2a2a] rounded-full px-2 py-0.5 flex-shrink-0 hidden md:inline">{project.industry}</span>
+              <span className="text-[12px] text-[#cbd5e1] bg-[#161616] border border-[#262626] rounded-full px-2.5 py-0.5 flex-shrink-0 hidden md:inline">{project.industry}</span>
+            )}
+            {project.role_category && (
+              <span className="text-[12px] text-[#cbd5e1] bg-[#161616] border border-[#262626] rounded-full px-2.5 py-0.5 flex-shrink-0 hidden md:inline">{project.role_category}</span>
             )}
             {project.salary_band && (
-              <span className="text-[10px] text-[#64748b] border border-[#2a2a2a] rounded-full px-2 py-0.5 flex-shrink-0 hidden md:inline">{project.salary_band}</span>
+              <span className="text-[12px] text-[#cbd5e1] bg-[#161616] border border-[#262626] rounded-full px-2.5 py-0.5 flex-shrink-0 hidden lg:inline">{project.salary_band}</span>
             )}
-            {candidates.length > 0 && (
-              <span className="text-[10px] font-semibold text-[#81e4c4] bg-[rgba(129,228,196,0.08)] border border-[rgba(129,228,196,0.15)] rounded-full px-2 py-0.5 flex-shrink-0">
-                {candidates.length} screened
-              </span>
-            )}
-          </div>
-          <div className="hidden md:flex items-center gap-5">
-            <div className="flex items-center gap-1.5">
-              <span className="text-sm font-bold tabular-nums text-[#e2e8f0]">{stats.contacted}</span>
-              <span className="text-xs text-[#94a3b8]">contacted</span>
-            </div>
-            <div className="flex items-center gap-1.5">
-              <span className="text-sm font-bold tabular-nums text-[#81e4c4]">{stats.placed}</span>
-              <span className="text-xs text-[#94a3b8]">placed</span>
-            </div>
           </div>
           <button
             onClick={async () => {
@@ -464,7 +468,23 @@ export default function ProjectContent() {
         </div>
       )}
 
-      <div className="max-w-6xl mx-auto px-6 py-6 grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-6">
+      <div className="max-w-6xl mx-auto px-6 py-6 grid grid-cols-1 lg:grid-cols-[1fr_340px] gap-6">
+
+        {candidates.length > 0 && (
+          <div className="lg:col-span-2 grid grid-cols-2 md:grid-cols-4 gap-2.5">
+            {[
+              { label: "SCREENED",   value: candidates.length, color: "#ffffff" },
+              { label: "STRONG FIT", value: gc.A,              color: "#3dd47a" },
+              { label: "CONTACTED",  value: stats.contacted,   color: "#ffffff" },
+              { label: "PLACED",     value: stats.placed,      color: "#ffffff" },
+            ].map(s => (
+              <div key={s.label} className="rounded-xl px-3.5 py-3" style={{ background: "#131313", border: "1px solid #202020" }}>
+                <p className="text-[11px] text-[#94a3b8]" style={{ letterSpacing: "0.06em" }}>{s.label}</p>
+                <p className="text-[24px] font-medium leading-tight mt-0.5 tabular-nums" style={{ color: s.color }}>{s.value}</p>
+              </div>
+            ))}
+          </div>
+        )}
 
         {/* ── Left ── */}
         <div className="space-y-4 min-w-0">
@@ -522,26 +542,21 @@ export default function ProjectContent() {
           )}
 
           {/* Drop zone */}
-          <div {...getRootProps()} className={`relative rounded-2xl border transition-all cursor-pointer overflow-hidden ${
-            isDragActive ? "border-[#81e4c4]/60" : "border-white/[0.06] hover:border-white/[0.1]"
+          <div {...getRootProps()} className={`relative rounded-xl transition-all cursor-pointer overflow-hidden ${
+            isDragActive ? "border-[#81e4c4]/60" : "hover:border-[#3a3a3a]"
           } ${screening ? "pointer-events-none" : ""}`}
-            style={{ background: isDragActive ? "rgba(129,228,196,0.03)" : "rgba(255,255,255,0.015)" }}>
+            style={{ background: isDragActive ? "rgba(129,228,196,0.04)" : "#131313", border: isDragActive ? "1px dashed rgba(129,228,196,0.6)" : "1px dashed #2a2a2a" }}>
             <input {...getInputProps()} />
-            <div className="flex items-center gap-4 px-5 py-4">
-              <div className={`w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0 transition-all ${
-                isDragActive ? "bg-[rgba(129,228,196,0.15)] text-[#81e4c4]" : "bg-white/[0.04] text-[#94a3b8]"
-              }`}>
+            <div className="flex items-center gap-3 px-4 py-3">
+              <span className="flex-shrink-0" style={{ color: "#81e4c4" }}>
                 {screening
-                  ? <span className="w-2.5 h-2.5 rounded-full bg-[#81e4c4] animate-pulse" />
-                  : <svg width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 24 24"><path d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M16 8l-4-4-4 4M12 4v12" strokeLinecap="round" strokeLinejoin="round"/></svg>
-                }
-              </div>
-              <div>
-                <p className={`text-sm font-medium transition-all ${isDragActive ? "text-[#81e4c4]" : "text-[#64748b]"}`}>
-                  {screening ? `Screening ${screeningFile}…` : isDragActive ? "Drop to screen" : "Drop CVs to screen"}
-                </p>
-                <p className="text-xs text-[#94a3b8] mt-0.5">PDF, DOCX or TXT · 1 credit per candidate</p>
-              </div>
+                  ? <span className="block w-2.5 h-2.5 rounded-full bg-[#81e4c4] animate-pulse" />
+                  : <Upload size={18} />}
+              </span>
+              <p className="text-[13px] font-medium" style={{ color: isDragActive ? "#81e4c4" : "#e2e8f0" }}>
+                {screening ? `Screening ${screeningFile}…` : isDragActive ? "Drop to screen" : "Drop CVs to screen"}
+                {!screening && <span className="text-[12px] font-normal ml-2.5" style={{ color: "#94a3b8" }}>PDF, DOCX or TXT · 1 credit per candidate</span>}
+              </p>
             </div>
           </div>
 
@@ -554,42 +569,50 @@ export default function ProjectContent() {
           {candidates.length > 0 && (
             <>
               {/* Pipeline pool tabs */}
-              <div className="flex items-center gap-1 p-1 rounded-xl w-fit" style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.06)" }}>
+              <div className="flex items-center gap-6" style={{ borderBottom: "1px solid #202020" }}>
                 {([
-                  { key: "screening" as const, label: "Screening Pool" },
+                  { key: "screening" as const, label: "Screening" },
                   { key: "contacted" as const, label: "Contacted" },
                   { key: "interview" as const, label: "Interview" },
                   { key: "offer"     as const, label: "Offer" },
                 ] as const).map(({ key, label }) => (
                   <button key={key} onClick={() => { setPool(key); setGradeFilter("all") }}
-                    className="text-[11px] font-semibold px-3 py-1.5 rounded-lg transition-all flex items-center gap-1.5"
-                    style={pool === key ? { background: "#81e4c4", color: "#000" } : { color: "#475569" }}>
+                    className="pb-2.5 text-[13px] font-medium flex items-center gap-1.5 transition-colors"
+                    style={{
+                      color: pool === key ? "#ffffff" : "#94a3b8",
+                      borderBottom: pool === key ? "2px solid #81e4c4" : "2px solid transparent",
+                      marginBottom: -1,
+                    }}>
                     {label}
-                    {poolCounts[key] > 0 && (
-                      <span className="text-[10px]" style={{ opacity: pool === key ? 0.5 : 0.4 }}>{poolCounts[key]}</span>
-                    )}
+                    <span className="text-[12px]" style={{ color: pool === key ? "#81e4c4" : "#64748b" }}>{poolCounts[key]}</span>
                   </button>
                 ))}
               </div>
 
-              {/* Grade sub-filter (Screening Pool only) */}
+              {/* Grade sub-filter (Screening pool only) */}
               {pool === "screening" && (
-                <div className="flex items-center gap-1.5">
+                <div className="flex items-center gap-1.5 flex-wrap">
                   {([
-                    { key: "all" as const, label: "All", count: poolCounts.screening },
-                    { key: "A"   as const, label: "Strong Fit", count: gc.A },
+                    { key: "all" as const, label: "All",        count: poolCounts.screening },
+                    { key: "A"   as const, label: "Strong fit", count: gc.A },
                     { key: "B"   as const, label: "Consider",   count: gc.B },
                     { key: "C"   as const, label: "Pass",       count: gc.C },
-                  ]).map(({ key, label, count }) => (
-                    <button key={key} onClick={() => setGradeFilter(key)}
-                      className="text-[10px] font-medium px-2.5 py-1 rounded-lg transition-all"
-                      style={gradeFilter === key
-                        ? { background: "rgba(255,255,255,0.08)", color: "#94a3b8", border: "1px solid rgba(255,255,255,0.1)" }
-                        : { color: "#3a3a3a", border: "1px solid transparent" }}>
-                      {label}
-                      {count > 0 && <span className="ml-1 opacity-60">{count}</span>}
-                    </button>
-                  ))}
+                  ]).map(({ key, label, count }) => {
+                    const on = gradeFilter === key
+                    const strong = key === "A"
+                    return (
+                      <button key={key} onClick={() => setGradeFilter(key)}
+                        className="text-[12px] px-3 py-1 rounded-full transition-all"
+                        style={on
+                          ? strong
+                            ? { background: "rgba(61,212,122,0.10)", color: "#3dd47a", border: "1px solid rgba(61,212,122,0.30)" }
+                            : { background: "#1f1f1f", color: "#ffffff", border: "1px solid #2a2a2a" }
+                          : { color: "#94a3b8", border: "1px solid #202020" }}>
+                        {label}
+                        <span className="ml-1.5" style={{ opacity: 0.7 }}>{count}</span>
+                      </button>
+                    )
+                  })}
                 </div>
               )}
             </>
@@ -603,7 +626,7 @@ export default function ProjectContent() {
               {pool === "screening" ? "No candidates here yet" : `No candidates in ${pool} yet`}
             </div>
           ) : (
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               {filtered.map((c, idx) => {
                 const gr          = g(c.grade)
                 const isSelected  = selected?.id === c.id
@@ -637,23 +660,18 @@ export default function ProjectContent() {
                       setFbNotes(next.interview_feedback.notes || "")
                     }
                   }}
-                    className="w-full text-left rounded-xl px-4 py-3 transition-all duration-150 group relative overflow-hidden"
+                    className="w-full text-left rounded-xl px-4 py-3 transition-all duration-150 group relative overflow-hidden hover:border-[#2a2a2a]"
                     style={{
-                      background:   isSelected ? "rgba(255,255,255,0.04)" : "rgba(255,255,255,0.02)",
-                      border:       isSelected ? `1px solid ${gr.ring}` : "1px solid rgba(255,255,255,0.05)",
+                      background:   isSelected ? "#161616" : "#131313",
+                      border:       isSelected ? `1px solid ${gr.ring}` : "1px solid #202020",
                       boxShadow:    isSelected ? `0 0 0 1px ${gr.ring}, 0 4px 20px rgba(0,0,0,0.3)` : "none",
                     }}>
                     {isSelected && <div className="absolute left-0 top-3 bottom-3 w-0.5 rounded-r-full" style={{ background: gr.color }} />}
-                    <div className="flex items-center gap-3">
-                      {/* Score */}
-                      <div className="flex-shrink-0 w-9 text-center">
-                        <div className="text-lg font-black tabular-nums leading-none" style={{ color: gr.color }}>{c.score}</div>
-                        <div className="text-[8px] font-bold uppercase tracking-widest mt-0.5" style={{ color: gr.color, opacity: 0.4 }}>#{rank}</div>
-                      </div>
+                    <div className="flex items-center gap-4">
+                      <ScoreRing score={c.score ?? 0} color={gr.color} />
                       {/* Name + source + grade */}
                       <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-2 flex-wrap mb-1.5">
-                          {/* Source icon */}
+                        <div className="flex items-center gap-2 flex-wrap">
                           {isLI && (
                             <span className="flex-shrink-0" title="LinkedIn profile"><LinkedInIcon /></span>
                           )}
@@ -663,29 +681,25 @@ export default function ProjectContent() {
                             </span>
                           )}
                           {isPoolAuto && (
-                            <span className="flex-shrink-0 text-[8px] font-bold uppercase tracking-wide px-1.5 py-0.5 rounded-full"
+                            <span className="flex-shrink-0 text-[10px] font-semibold uppercase tracking-wide px-1.5 py-0.5 rounded-full"
                               style={{ background: "rgba(129,228,196,0.08)", color: "#81e4c4", border: "1px solid rgba(129,228,196,0.15)" }}>
                               Pool
                             </span>
                           )}
-                          <span className="text-[#e2e8f0] font-semibold text-sm tracking-tight truncate">{c.name}</span>
-                          <span className="text-[8px] font-bold uppercase tracking-wide px-1.5 py-0.5 rounded-full flex-shrink-0"
-                            style={{ background: gr.bg, color: gr.color, border: `1px solid ${gr.border}` }}>{gr.label}</span>
+                          <span className="text-white font-medium text-[14px] tracking-tight truncate">{c.name}</span>
+                          <span className="text-[10px] font-semibold uppercase px-2 py-px rounded-full flex-shrink-0"
+                            style={{ background: gr.bg, color: gr.color, border: `1px solid ${gr.border}`, letterSpacing: "0.06em" }}>{gr.label}</span>
+                          <span className="text-[11px] text-[#64748b] flex-shrink-0">#{rank}</span>
                         </div>
-                        {/* Skills */}
                         {c.skills && c.skills.length > 0 && (
-                          <div className="flex flex-wrap gap-1">
-                            {c.skills.slice(0, 4).map((s, i) => (
-                              <span key={i} className="text-[10px] font-medium rounded-md px-1.5 py-0.5"
-                                style={{ color: "#34d399", background: "rgba(52,211,153,0.07)", border: "1px solid rgba(52,211,153,0.12)" }}>{s}</span>
-                            ))}
-                          </div>
+                          <p className="text-[12px] mt-1 truncate" style={{ color: "#94a3b8" }}>
+                            {c.skills.slice(0, 4).join(" · ")}
+                          </p>
                         )}
-                        {/* Last activity */}
                         {c.last_activity_at && timeAgo(c.last_activity_at) && (
-                          <div className="text-[9px] mt-1 font-medium" style={{ color: "#81e4c4", opacity: 0.6 }}>
+                          <p className="text-[11px] mt-0.5" style={{ color: "#64748b" }}>
                             {c.last_activity_label ? `${c.last_activity_label} · ${timeAgo(c.last_activity_at)}` : timeAgo(c.last_activity_at)}
-                          </div>
+                          </p>
                         )}
                       </div>
                       <svg className="flex-shrink-0 text-[#64748b] group-hover:text-[#94a3b8] transition-all"
@@ -712,10 +726,7 @@ export default function ProjectContent() {
                 <button onClick={() => { setSelected(null); setInmailDraft(""); setInmailCandidateId(null) }}
                   className="absolute top-4 right-4 w-6 h-6 rounded-lg flex items-center justify-center text-[#64748b] hover:text-[#94a3b8] hover:bg-white/[0.04] transition-all text-xs">✕</button>
                 <div className="flex items-start gap-4">
-                  <div className="flex-shrink-0">
-                    <div className="text-4xl font-black tabular-nums leading-none" style={{ color: g(selected.grade).color }}>{selected.score}</div>
-                    <div className="text-[9px] font-bold uppercase tracking-widest mt-1 opacity-40" style={{ color: g(selected.grade).color }}>score</div>
-                  </div>
+                  <ScoreRing score={selected.score ?? 0} color={g(selected.grade).color} size={64} stroke={4.5} fontSize={22} />
                   <div className="flex-1 min-w-0 pt-0.5">
                     <div className="flex items-center gap-2">
                       {selected.id && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(selected.id) ? (
@@ -807,17 +818,17 @@ export default function ProjectContent() {
               {/* Sections */}
               <div className="divide-y divide-white/[0.06]">
                 <div className="px-5 py-4">
-                  <p className="text-[9px] font-bold uppercase tracking-widest text-[#475569] mb-2.5">Assessment</p>
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#81e4c4] mb-2.5">Assessment</p>
                   <p className="text-sm text-[#94a3b8] leading-relaxed">{selected.assessment}</p>
                 </div>
 
                 {selected.skills && selected.skills.length > 0 && (
                   <div className="px-5 py-4">
-                    <p className="text-[9px] font-bold uppercase tracking-widest text-[#475569] mb-2.5">Matched Skills</p>
+                    <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#81e4c4] mb-2.5">Matched Skills</p>
                     <div className="flex flex-wrap gap-1.5">
                       {selected.skills.map((s, i) => (
                         <span key={i} className="text-xs font-medium rounded-md px-2 py-0.5"
-                          style={{ color: "#4ade80", background: "rgba(74,222,128,0.08)", border: "1px solid rgba(74,222,128,0.2)" }}>{s}</span>
+                          style={{ color: "#3dd47a", background: "rgba(61,212,122,0.08)", border: "1px solid rgba(61,212,122,0.22)" }}>{s}</span>
                       ))}
                     </div>
                   </div>
@@ -825,7 +836,7 @@ export default function ProjectContent() {
 
                 {selected.gap_note && (
                   <div className="px-5 py-4">
-                    <p className="text-[9px] font-bold uppercase tracking-widest text-[#475569] mb-2.5">Gap</p>
+                    <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#81e4c4] mb-2.5">Gap</p>
                     <div className="text-sm rounded-lg px-3 py-2 leading-relaxed"
                       style={{ color: "#fbbf24", background: "rgba(251,191,36,0.07)", border: "1px solid rgba(251,191,36,0.15)" }}>
                       {selected.gap_note}
@@ -835,7 +846,7 @@ export default function ProjectContent() {
 
                 {selected.pitch_bullets && selected.pitch_bullets.length > 0 && (
                   <div className="px-5 py-4">
-                    <p className="text-[9px] font-bold uppercase tracking-widest text-[#475569] mb-2.5">Pitch Bullets</p>
+                    <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#81e4c4] mb-2.5">Pitch Bullets</p>
                     <div className="space-y-2.5">
                       {selected.pitch_bullets.map((b, i) => (
                         <div key={i} className="flex gap-2">
@@ -852,7 +863,7 @@ export default function ProjectContent() {
                 if (!candidateComments.length) return null
                 return (
                   <div className="px-5 py-4" style={{ borderTop: "1px solid rgba(255,255,255,0.07)" }}>
-                    <p className="text-[9px] font-bold uppercase tracking-widest text-[#475569] mb-2.5 flex items-center gap-1.5">
+                    <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#81e4c4] mb-2.5 flex items-center gap-1.5">
                       <MessageSquare size={9} /> Client Feedback
                     </p>
                     <div className="space-y-2">
@@ -1078,7 +1089,7 @@ export default function ProjectContent() {
                             <>
                               {emailSubject && (
                                 <div className="px-3 pt-2.5 pb-1.5" style={{ borderBottom: "1px solid rgba(99,102,241,0.08)" }}>
-                                  <span className="text-[9px] font-bold uppercase tracking-widest text-[#475569] mr-2">Subject</span>
+                                  <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#81e4c4] mr-2">Subject</span>
                                   <input value={emailSubject} onChange={e => setEmailSubject(e.target.value)}
                                     className="text-xs text-[#cbd5e1] bg-transparent focus:outline-none w-full mt-0.5" />
                                 </div>
@@ -1252,7 +1263,7 @@ export default function ProjectContent() {
 
                 {/* Pipeline stage buttons */}
                 <div className="space-y-1.5 pt-1">
-                  <p className="text-[9px] font-bold uppercase tracking-widest text-[#475569] px-0.5">Move to pipeline</p>
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#81e4c4] px-0.5">Move to pipeline</p>
                   <div className="grid grid-cols-2 gap-1.5">
                     {selectedStage !== "contacted" && selectedStage !== "interview" && selectedStage !== "offer" && selectedStage !== "placed" && (
                       <button
@@ -1310,13 +1321,13 @@ export default function ProjectContent() {
               {/* Job Description */}
               <div className="p-4" style={{ borderBottom: "1px solid rgba(255,255,255,0.07)" }}>
                 <div className="flex items-center justify-between mb-3">
-                  <span className="text-[10px] font-bold uppercase tracking-widest text-[#475569]">Job Description</span>
+                  <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#81e4c4]">Job description</span>
                   {!editingJd && (
                     <button onClick={() => setEditingJd(true)}
-                      className="flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-1 rounded-lg transition-all"
-                      style={{ color: "#81e4c4", background: "rgba(129,228,196,0.1)", border: "1px solid rgba(129,228,196,0.25)" }}>
+                      className="flex items-center gap-1.5 text-[12px] font-medium px-2.5 py-1 rounded-lg transition-all hover:opacity-80"
+                      style={{ color: "#81e4c4", background: "#0d2e22", border: "1px solid #1a5c40" }}>
                       <svg width="10" height="10" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z" strokeLinecap="round" strokeLinejoin="round"/></svg>
-                      Edit JD
+                      Edit
                     </button>
                   )}
                 </div>
@@ -1334,96 +1345,83 @@ export default function ProjectContent() {
                     </div>
                   </>
                 ) : (
-                  <p className="text-xs text-[#64748b] leading-relaxed whitespace-pre-wrap line-clamp-[20]">
-                    {project.jd_text || <span className="text-[#3a3a3a] italic">No JD added yet.</span>}
-                  </p>
+                  <>
+                    <p className={`text-[13px] leading-relaxed whitespace-pre-wrap ${jdExpanded ? "" : "line-clamp-[9]"}`} style={{ color: "#cbd5e1" }}>
+                      {project.jd_text || <span className="italic" style={{ color: "#64748b" }}>No JD added yet.</span>}
+                    </p>
+                    {(project.jd_text || "").length > 420 && (
+                      <button onClick={() => setJdExpanded(v => !v)}
+                        className="mt-2 text-[12px] font-medium transition-opacity hover:opacity-70" style={{ color: "#81e4c4" }}>
+                        {jdExpanded ? "Show less" : "Show full description"}
+                      </button>
+                    )}
+                  </>
                 )}
               </div>
 
-              {/* Calibration — chat style */}
-              <div className="px-4 pt-4 pb-5">
+              {/* Scoring notes */}
+              <div className="px-4 py-4" style={{ background: "rgba(129,228,196,0.05)" }}>
+                <p className="text-[11px] font-semibold uppercase tracking-[0.08em] mb-1" style={{ color: "#81e4c4" }}>Scoring notes</p>
+                <p className="text-[12px] leading-relaxed mb-3" style={{ color: "#94a3b8" }}>
+                  What should I know that the JD doesn&apos;t say? Must-haves, deal-breakers and culture notes. The more specific, the sharper the scoring.
+                </p>
 
-                {/* El Jefe message row */}
-                <div className="flex gap-2.5 items-start mb-2">
-                  {/* Symbol avatar */}
-                  <div className="w-7 h-7 rounded-full flex-shrink-0 flex items-center justify-center"
-                    style={{ background: "rgba(129,228,196,0.1)", border: "1px solid rgba(129,228,196,0.22)" }}>
-                    <svg viewBox="0 8 100 80" width="16" height="16" xmlns="http://www.w3.org/2000/svg">
-                      <path fill="#81e4c4" d="M87.5,46.25H77.085L69.38,23.149c-1.37-4.122-5.226-6.899-9.569-6.899h-9.393h-9.397c-4.34,0-8.2,2.778-9.569,6.899L23.75,46.25H12.5c-4.142,0-7.5,3.358-7.5,7.5c0,4.142,3.358,7.5,7.5,7.5h75c4.142,0,7.5-3.358,7.5-7.5C95,49.608,91.642,46.25,87.5,46.25z"/>
-                      <path fill="#81e4c4" d="M80,68.75h-3.768C73.831,66.349,70.58,65,67.186,65H57.5c-2.073,0-3.75,1.679-3.75,3.75h-7.5c0-2.071-1.677-3.75-3.75-3.75h-9.697c-3.395,0-6.651,1.35-9.053,3.75H20c-1.037,0-1.875,0.839-1.875,1.875S18.963,72.5,20,72.5h5.572l2.565,5.277c0.264,0.674,0.601,1.315,1.011,1.91c1.692,2.455,4.522,4.063,7.727,4.063c2.472,0,4.724-0.956,6.401-2.525c1.831-1.708,2.974-4.144,2.974-6.85c0-0.929,0-1.508,0-1.875h7.5c0,0.367,0,0.946,0,1.875c0,2.706,1.143,5.142,2.974,6.85c1.677,1.569,3.929,2.525,6.401,2.525c3.211,0,6.046-1.615,7.738-4.08c0.406-0.589,0.74-1.223,1-1.89l2.57-5.281H80c1.036,0,1.875-0.839,1.875-1.875S81.036,68.75,80,68.75z"/>
-                    </svg>
-                  </div>
-
-                  {/* Bubble */}
-                  <div className="flex-1 rounded-2xl rounded-tl-sm px-3 py-2.5"
-                    style={{ background: "rgba(129,228,196,0.07)", border: "1px solid rgba(129,228,196,0.15)" }}>
-                    <p className="text-[11px] font-semibold text-[#81e4c4] leading-snug">What should I know that the JD doesn&apos;t say?</p>
-                    <p className="text-[10px] text-[#3d6b56] mt-0.5 leading-relaxed">Must-haves, deal-breakers, culture notes — the more specific, the sharper my scoring.</p>
-                  </div>
-                </div>
-
-                {/* Quick chips — always visible when not editing */}
                 {!editingCalib && (
-                  <div className="flex flex-wrap gap-1.5 pl-9 mb-2">
+                  <div className="flex flex-wrap gap-1.5 mb-3">
                     {["Must-haves", "Deal-breakers", "Culture fit", "Salary range"].map(chip => (
                       <button key={chip}
                         onClick={() => { setCalibDraft(d => d ? `${d}\n${chip}: ` : `${chip}: `); setEditingCalib(true) }}
-                        className="text-[10px] px-2 py-0.5 rounded-full transition-all"
-                        style={{ background: "rgba(129,228,196,0.06)", color: "#4a7a66", border: "1px solid rgba(129,228,196,0.15)" }}
-                        onMouseEnter={e => { e.currentTarget.style.color="#81e4c4"; e.currentTarget.style.borderColor="rgba(129,228,196,0.35)"; e.currentTarget.style.background="rgba(129,228,196,0.1)" }}
-                        onMouseLeave={e => { e.currentTarget.style.color="#4a7a66"; e.currentTarget.style.borderColor="rgba(129,228,196,0.15)"; e.currentTarget.style.background="rgba(129,228,196,0.06)" }}>
+                        className="text-[11px] px-2.5 py-0.5 rounded-full transition-all hover:text-[#81e4c4]"
+                        style={{ color: "#94a3b8", border: "1px solid #1a5c40" }}>
                         + {chip}
                       </button>
                     ))}
                   </div>
                 )}
 
-                {/* User reply area */}
-                <div className="pl-9">
-                  {editingCalib ? (
-                    <>
-                      <textarea autoFocus value={calibDraft} onChange={e => setCalibDraft(e.target.value)}
-                        rows={4} placeholder="e.g. Must have P&L ownership. No agency-side. Fintech background preferred."
-                        className="w-full text-xs text-[#cbd5e1] rounded-xl px-3 py-2.5 leading-relaxed resize-none focus:outline-none transition placeholder:text-[#2a2a2a]"
-                        style={{ background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.1)", caretColor: "#81e4c4" }} />
-                      <div className="flex gap-2 mt-2">
-                        <button
-                          onClick={async () => {
-                            setSaving(true)
-                            try {
-                              const u = await updateProject(project.id, { hiring_manager_notes: calibDraft })
-                              setProject(p => p ? { ...p, hiring_manager_notes: u.hiring_manager_notes } : p)
-                              setEditingCalib(false)
-                            } catch {}
-                            setSaving(false)
-                          }}
-                          disabled={saving}
-                          className="flex-1 text-xs rounded-lg py-1.5 font-semibold transition disabled:opacity-50"
-                          style={{ background: "#81e4c4", color: "#000" }}>
-                          {saving ? "Saving…" : "Send ↑"}
-                        </button>
-                        <button onClick={() => { setCalibDraft(project.hiring_manager_notes || ""); setEditingCalib(false) }}
-                          className="text-[10px] text-[#475569] hover:text-[#94a3b8] transition px-3">Cancel</button>
-                      </div>
-                    </>
-                  ) : project.hiring_manager_notes ? (
-                    <>
-                      <div className="rounded-xl px-3 py-2.5" style={{ background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.08)" }}>
-                        <p className="text-xs text-[#94a3b8] leading-relaxed whitespace-pre-wrap">{project.hiring_manager_notes}</p>
-                      </div>
-                      <button onClick={() => { setCalibDraft(project.hiring_manager_notes || ""); setEditingCalib(true) }}
-                        className="mt-1.5 text-[10px] text-[#2a2a2a] hover:text-[#81e4c4] transition">
-                        ✏ Edit
+                {editingCalib ? (
+                  <>
+                    <textarea autoFocus value={calibDraft} onChange={e => setCalibDraft(e.target.value)}
+                      rows={4} placeholder="e.g. Must have P&L ownership. No agency-side. Fintech background preferred."
+                      className="w-full text-[13px] text-[#e2e8f0] rounded-xl px-3 py-2.5 leading-relaxed resize-none focus:outline-none transition placeholder:text-[#566478]"
+                      style={{ background: "#0a0a0a", border: "1px solid #2a2a2a", caretColor: "#81e4c4" }} />
+                    <div className="flex gap-2 mt-2">
+                      <button
+                        onClick={async () => {
+                          setSaving(true)
+                          try {
+                            const u = await updateProject(project.id, { hiring_manager_notes: calibDraft })
+                            setProject(p => p ? { ...p, hiring_manager_notes: u.hiring_manager_notes } : p)
+                            setEditingCalib(false)
+                          } catch {}
+                          setSaving(false)
+                        }}
+                        disabled={saving}
+                        className="flex-1 text-[12px] rounded-lg py-1.5 font-semibold transition disabled:opacity-50"
+                        style={{ background: "#81e4c4", color: "#000" }}>
+                        {saving ? "Saving…" : "Save notes"}
                       </button>
-                    </>
-                  ) : (
-                    <button onClick={() => setEditingCalib(true)}
-                      className="w-full text-left rounded-xl px-3 py-2.5 transition-all group"
-                      style={{ background: "rgba(255,255,255,0.025)", border: "1px dashed rgba(255,255,255,0.08)" }}>
-                      <p className="text-xs text-[#2a2a2a] group-hover:text-[#475569] transition">Reply to El Jefe…</p>
+                      <button onClick={() => { setCalibDraft(project.hiring_manager_notes || ""); setEditingCalib(false) }}
+                        className="text-[12px] text-[#94a3b8] hover:text-white transition px-3">Cancel</button>
+                    </div>
+                  </>
+                ) : project.hiring_manager_notes ? (
+                  <>
+                    <div className="rounded-xl px-3 py-2.5" style={{ background: "#0a0a0a", border: "1px solid #1a5c40" }}>
+                      <p className="text-[13px] leading-relaxed whitespace-pre-wrap" style={{ color: "#e2e8f0" }}>{project.hiring_manager_notes}</p>
+                    </div>
+                    <button onClick={() => { setCalibDraft(project.hiring_manager_notes || ""); setEditingCalib(true) }}
+                      className="mt-2 text-[12px] transition-opacity hover:opacity-70" style={{ color: "#81e4c4" }}>
+                      Edit notes
                     </button>
-                  )}
-                </div>
+                  </>
+                ) : (
+                  <button onClick={() => setEditingCalib(true)}
+                    className="w-full text-left rounded-xl px-3 py-2.5 transition-all"
+                    style={{ background: "#0a0a0a", border: "1px dashed #1a5c40" }}>
+                    <p className="text-[13px]" style={{ color: "#94a3b8" }}>Add scoring notes…</p>
+                  </button>
+                )}
               </div>
             </div>
           )}

@@ -26,6 +26,9 @@ const C = {
   teal:      "#81e4c4",
   tealDim:   "#0d2e22",
   tealBd:    "#1a5c40",
+  green:     "#3dd47a",
+  greenDim:  "#0f2a1b",
+  greenBd:   "#1f6b3f",
   amber:     "#f59e0b",
   amberDim:  "#2d2200",
   amberBd:   "#5c4400",
@@ -42,11 +45,11 @@ const STAGE_LABEL: Record<string,string> = {
 // ── Helpers ─────────────────────────────────────────────────────────────────
 function scoreColor(s: number | null | undefined) {
   if (s == null) return C.lo
-  return s >= 75 ? C.teal : s >= 55 ? C.amber : C.red
+  return s >= 75 ? C.green : s >= 55 ? C.amber : C.red
 }
 
 function gradeColors(g: string) {
-  if (g === "A") return { bg: C.tealDim, text: C.teal, border: C.tealBd }
+  if (g === "A") return { bg: C.greenDim, text: C.green, border: C.greenBd }
   if (g === "B") return { bg: C.amberDim, text: C.amber, border: C.amberBd }
   return { bg: C.redDim, text: C.red, border: C.redBd }
 }
@@ -644,7 +647,7 @@ export default function CandidateProfile({ id }: { id: string }) {
                   {/* Counts */}
                   <div className="grid grid-cols-3 gap-2.5 mb-4">
                     {[
-                      { label: "STRONG MATCHES", value: strong, note: "Score 75 and above", color: C.teal },
+                      { label: "STRONG MATCHES", value: strong, note: "Score 75 and above", color: C.green },
                       { label: "GOOD MATCHES", value: good, note: "Score 55 to 74", color: C.hi },
                       { label: "COMPANIES", value: companies, note: "Hiring right now", color: C.hi },
                     ].map(s => (
@@ -662,7 +665,7 @@ export default function CandidateProfile({ id }: { id: string }) {
                       const top = rank === 0 && (job.fit_score ?? 0) >= 75
                       return (
                         <div key={i} className="rounded-xl overflow-hidden"
-                          style={{ background: C.surface, border: `1px solid ${top ? C.tealBd : C.border}` }}>
+                          style={{ background: C.surface, border: `1px solid ${top ? C.greenBd : C.border}` }}>
                           <div className="flex gap-4 px-4 py-3.5">
                             <ScoreRing score={job.fit_score ?? 0} size={52} stroke={4} fontSize={16} />
                             <div className="flex-1 min-w-0">
@@ -670,7 +673,7 @@ export default function CandidateProfile({ id }: { id: string }) {
                                 <span className="text-[15px] font-medium text-white">{job.role}</span>
                                 {top && (
                                   <span className="text-[10px] rounded-full px-2 py-0.5"
-                                    style={{ color: C.teal, background: C.tealDim, border: `1px solid ${C.tealBd}`, letterSpacing: "0.06em" }}>TOP MATCH</span>
+                                    style={{ color: C.green, background: C.greenDim, border: `1px solid ${C.greenBd}`, letterSpacing: "0.06em" }}>TOP MATCH</span>
                                 )}
                               </div>
                               <p className="text-[12px] mt-0.5" style={{ color: C.mid }}>
