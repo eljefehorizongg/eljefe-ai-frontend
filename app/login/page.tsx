@@ -52,6 +52,9 @@ export default function Login() {
         <p className="text-center text-[13px] text-[#94a3b8] mt-6">
           No account? <Link href="/signup" className="text-[#81e4c4] hover:opacity-80">Sign up free</Link>
         </p>
+        <p className="text-center text-[11px] text-[#7b8aa0] mt-4">
+          <Link href="/terms" className="hover:text-white transition">Terms</Link> · <Link href="/privacy" className="hover:text-white transition">Privacy</Link>
+        </p>
       </div>
     </div>
   )

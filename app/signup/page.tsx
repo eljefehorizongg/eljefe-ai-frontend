@@ -4,6 +4,7 @@ import Link from "next/link"
 import { Mail } from "lucide-react"
 import { supabase } from "@/lib/supabase"
 import { isFreeEmail } from "@/lib/workEmail"
+import { LEGAL } from "@/lib/legal"
 
 export default function Signup() {
   const [email, setEmail] = useState("")
@@ -11,6 +12,7 @@ export default function Signup() {
   const [error, setError] = useState("")
   const [loading, setLoading] = useState(false)
   const [done, setDone] = useState(false)
+  const [agreed, setAgreed] = useState(false)
 
   async function handleSignup(e: React.FormEvent) {
     e.preventDefault()
@@ -19,8 +21,19 @@ export default function Signup() {
       setError("Please use your company email address. Personal addresses like Gmail or Outlook can't be used to sign up.")
       return
     }
+    if (!agreed) {
+      setError("Please tick the box to accept the Terms of Service and Privacy Policy.")
+      return
+    }
     setLoading(true)
-    const { error } = await supabase.auth.signUp({ email: email.trim(), password, options: { emailRedirectTo: `${window.location.origin}/dashboard` } })
+    const { error } = await supabase.auth.signUp({
+      email: email.trim(), password,
+      options: {
+        emailRedirectTo: `${window.location.origin}/dashboard`,
+        // Record what was accepted and when, on the user's account
+        data: { accepted_terms_at: new Date().toISOString(), accepted_terms_version: LEGAL.termsVersion },
+      },
+    })
     if (error) { setError(error.message); setLoading(false) }
     else setDone(true)
   }
@@ -64,6 +77,14 @@ export default function Signup() {
             <input id="password" type="password" autoComplete="new-password" placeholder="At least 8 characters"
               value={password} onChange={e => setPassword(e.target.value)} className={field} minLength={8} required />
           </div>
+          <label htmlFor="agree" className="flex items-start gap-2.5 cursor-pointer">
+            <input id="agree" type="checkbox" checked={agreed} onChange={e => { setAgreed(e.target.checked); if (error) setError("") }}
+              className="mt-0.5 w-4 h-4 flex-shrink-0 accent-[#81e4c4] cursor-pointer" />
+            <span className="text-[12px] text-[#94a3b8] leading-relaxed">
+              I agree to the <Link href="/terms" target="_blank" className="text-[#81e4c4] hover:opacity-80">Terms of Service</Link> and
+              the <Link href="/privacy" target="_blank" className="text-[#81e4c4] hover:opacity-80">Privacy Policy</Link>.
+            </span>
+          </label>
           {error && <p className="text-[13px] text-[#f87171]">{error}</p>}
           <button type="submit" disabled={loading}
             className="w-full bg-[#81e4c4] hover:bg-[#6dd4b4] text-black text-[14px] font-medium py-2.5 rounded-[10px] transition disabled:opacity-50">
