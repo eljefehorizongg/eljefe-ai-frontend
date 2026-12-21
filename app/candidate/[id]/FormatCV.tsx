@@ -1,7 +1,8 @@
 "use client"
 import { useState } from "react"
-import { formatCV, renderCV, screenCV, CVData } from "@/lib/api"
-import { useAccountType } from "@/lib/accountType"
+import { formatCV, renderCV, screenCV, CVData, PlanRequiredError } from "@/lib/api"
+import { useAccountType, useFeatureAccess } from "@/lib/accountType"
+import UpgradeModal from "@/components/UpgradeModal"
 import { EyeOff, FileText } from "lucide-react"
 
 // Sell-in / Full CV formatting for one candidate — lives on the candidate profile page.
@@ -11,6 +12,8 @@ export default function FormatCV({ candidateId, hasCV, projectId }: {
   projectId?: string | null
 }) {
   const inhouse = useAccountType() === "inhouse"
+  const access = useFeatureAccess()
+  const [showUpgrade, setShowUpgrade] = useState(false)
   const [showCVUpload,        setShowCVUpload]        = useState(false)
   const [cvUploadFile,        setCVUploadFile]        = useState<File | null>(null)
   const [formatCVLoading,     setFormatCVLoading]     = useState(false)
@@ -32,11 +35,13 @@ export default function FormatCV({ candidateId, hasCV, projectId }: {
       setFormatCVNoTemplate(!res.used_template)
     } catch (e: unknown) {
       setFormatCVData(null)
-      setFormatCVError(e instanceof Error ? e.message : "Could not format this CV.")
+      if (e instanceof PlanRequiredError) setShowUpgrade(true)
+      else setFormatCVError(e instanceof Error ? e.message : "Could not format this CV.")
     } finally { setFormatCVLoading(false) }
   }
 
   const start = (m: "sellin" | "full") => {
+    if (access.locked("format_cv")) { setShowUpgrade(true); return }
     setFormatCVMode(m); setFormatCVError("")
     if (!hasCV) { setShowCVUpload(v => !v); setCVUploadFile(null); return }
     runFormat(m)
@@ -44,6 +49,7 @@ export default function FormatCV({ candidateId, hasCV, projectId }: {
 
   return (
     <div className="space-y-2">
+      <UpgradeModal feature={showUpgrade ? "format_cv" : null} onClose={() => setShowUpgrade(false)} />
       {!formatCVLoading && !formatCVData && (
         <>
           <div className="flex flex-col gap-2">
@@ -73,6 +79,13 @@ export default function FormatCV({ candidateId, hasCV, projectId }: {
               )
             })}
           </div>
+          {!access.hasPlan && access.triesLeft("format_cv") !== null && (
+            <p className="text-[11px]" style={{ color: "#7b8aa0" }}>
+              {access.locked("format_cv")
+                ? "Part of the monthly plans."
+                : `${access.triesLeft("format_cv")} free ${access.triesLeft("format_cv") === 1 ? "try" : "tries"} left, then a monthly plan.`}
+            </p>
+          )}
         </>
       )}
 

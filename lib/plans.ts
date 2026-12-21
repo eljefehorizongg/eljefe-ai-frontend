@@ -22,7 +22,7 @@ export const AGENCY_PLANS: Plan[] = [
 
 // In-house talent teams buy seats, so these are named for seats. Several seats on one account is not built yet.
 export const INHOUSE_PLANS: Plan[] = [
-  { id: "inhouse_solo", label: "Solo", price: 99, credits: 300, line: "Chrome extension, unlimited projects, free sharing with hiring managers" },
+  { id: "inhouse_solo", label: "Solo", price: 99, credits: 300, line: "About 300 CVs screened a month. Chrome extension, unlimited projects, free sharing with hiring managers" },
 ]
 
 const ALL_PLANS = [...AGENCY_PLANS, ...INHOUSE_PLANS]
@@ -42,11 +42,6 @@ export function planLabel(id: string | null | undefined): string {
 
 export function allowanceFor(id: string | null | undefined): number {
   return ALL_PLANS.find(p => p.id === (id || "").toLowerCase())?.credits ?? 0
-}
-
-// In-house teams think in CVs screened, agencies in credits. The balance is the same number underneath.
-export function unitFor(type: AccountType): "credits" | "CVs" {
-  return type === "inhouse" ? "CVs" : "credits"
 }
 
 export const TEAM_PLAN_MAILTO = `mailto:${LEGAL.contactEmail}?subject=${encodeURIComponent("El Jefe AI plan for my team")}`

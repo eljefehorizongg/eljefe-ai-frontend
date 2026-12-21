@@ -5,7 +5,7 @@ import Link from "next/link"
 import { supabase } from "@/lib/supabase"
 import { isClosed, outcomeOf } from "@/lib/projectStatus"
 import { useAccountType } from "@/lib/accountType"
-import { allowanceFor, plansFor, planLabel, isPlanId, unitFor, TEAM_PLAN_MAILTO } from "@/lib/plans"
+import { allowanceFor, plansFor, planLabel, isPlanId, TEAM_PLAN_MAILTO } from "@/lib/plans"
 import { CURRENCIES, PERIODS, EXTRAS, EMPLOYMENT_TYPES, WORK_ARRANGEMENTS, SENIORITIES, quickBands, digitsOnly, withCommas, salaryLabel, type Period } from "@/lib/pay"
 import { getProjects, createProject, getCredits, buyCredits, chatWithAI, getSubscription, createSubscription, getStats, suggestProjectMeta, getWhoToCall, WhoToCallData, CallTodayItem, getNotifications, markNotificationsRead, AppNotification } from "@/lib/api"
 import { Plus, LogOut, FolderOpen, ArrowRight, Sparkles, ArrowUp, ChevronDown, Coins, Gem, PartyPopper, CreditCard, Star, Map as MapIcon, Check, Home, Settings, ChevronUp, Zap, Users, BarChart2, HelpCircle, FileText, Shield, Inbox, RefreshCw, MessageCircle, Heart, Bell } from "lucide-react"
@@ -44,7 +44,6 @@ export default function Dashboard() {
   const router = useRouter()
   const accountType = useAccountType() ?? "agency"
   const inhouse = accountType === "inhouse"
-  const unit = unitFor(accountType)
   const [projects, setProjects]   = useState<Project[]>([])
   const [projectFilter, setProjectFilter] = useState<"open" | "closed">("open")
   const [credits, setCredits]     = useState<Credits | null>(null)
@@ -437,7 +436,7 @@ export default function Dashboard() {
                     <ChevronUp size={12} className={`text-[#7b8aa0] transition-transform flex-shrink-0 ${showUserMenu ? "" : "rotate-180"}`} />
                   </div>
                   <div className="flex justify-between text-[11px] text-[#94a3b8] mt-2.5">
-                    <span>{inhouse ? "CVs" : "Credits"}</span>
+                    <span>Credits</span>
                     <span className="text-[#81e4c4] tabular-nums">{left} left</span>
                   </div>
                   {allowance > 0 && (
@@ -1106,7 +1105,7 @@ export default function Dashboard() {
                   ? "Running low. A plan works out cheaper."
                   : "You're screening a lot. A plan could save you money."}
               </p>
-              <p className="text-[11px] text-[#94a3b8] mt-0.5">From ${plansFor(accountType)[0].price} a month · {plansFor(accountType)[0].credits.toLocaleString()} {unit} · cancel anytime</p>
+              <p className="text-[11px] text-[#94a3b8] mt-0.5">From ${plansFor(accountType)[0].price} a month · {plansFor(accountType)[0].credits.toLocaleString()} credits · cancel anytime</p>
             </div>
             <button onClick={() => setShowPlansModal(true)}
               className="flex-shrink-0 bg-[#81e4c4] text-black text-[12px] font-medium px-3.5 py-2 rounded-lg hover:bg-[#6dd4b4] transition whitespace-nowrap">
@@ -1149,7 +1148,7 @@ export default function Dashboard() {
                           <span className="text-[14px] text-white">{label}</span>
                           {badge && <span className="text-[10px] uppercase tracking-[0.06em] text-[#81e4c4] rounded-full px-2 py-px" style={{ background: "#0d2e22", border: "1px solid #1a5c40" }}>{badge}</span>}
                         </div>
-                        <p className="text-[12px] text-[#94a3b8]">{cr.toLocaleString()} {unit} a month</p>
+                        <p className="text-[12px] text-[#94a3b8]">{cr.toLocaleString()} credits a month</p>
                         <p className="text-[11px] text-[#7b8aa0] mt-0.5">{line}</p>
                       </div>
                       <div className="text-[16px] font-medium text-white flex-shrink-0">${price}<span className="text-[11px] font-normal text-[#94a3b8]">/mo</span></div>

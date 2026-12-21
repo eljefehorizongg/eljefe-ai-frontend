@@ -231,16 +231,25 @@ export interface CVData {
   competencies: string[]
 }
 
+// Thrown when the server says a feature needs a monthly plan and the free tries are used up.
+export class PlanRequiredError extends Error {
+  feature: string
+  constructor(message: string, feature: string) { super(message); this.name = "PlanRequiredError"; this.feature = feature }
+}
+
+async function failFrom(res: Response, fallback: string): Promise<never> {
+  const err = await res.json().catch(() => ({})) as { error?: string; code?: string; feature?: string }
+  if (res.status === 403 && err.code === "plan_required") throw new PlanRequiredError(err.error || fallback, err.feature || "")
+  throw new Error(err.error || fallback)
+}
+
 export async function formatCV(candidateId: string, mode: "sellin" | "full" = "sellin") {
   const headers = await authHeaders()
   const res = await fetch(`${API}/api/candidates/${candidateId}/format-cv`, {
     method: "POST", headers: { ...headers, "Content-Type": "application/json" },
     body: JSON.stringify({ mode }),
   })
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({}))
-    throw new Error((err as { error?: string }).error || "Format CV failed")
-  }
+  if (!res.ok) return failFrom(res, "Format CV failed")
   return res.json() as Promise<{ cv_data: CVData; pitch_bullets: string[]; used_template: boolean }>
 }
 
@@ -648,10 +657,7 @@ export async function startMarketMap(candidateId: string, linkedinUrl?: string |
     method: "POST", headers: { ...headers, "Content-Type": "application/json" },
     body: JSON.stringify({ linkedin_url: linkedinUrl || null }),
   })
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({}))
-    throw new Error((err as { error?: string }).error || "Failed to start market map")
-  }
+  if (!res.ok) return failFrom(res, "Failed to start market map")
   return res.json()
 }
 

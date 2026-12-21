@@ -6,10 +6,11 @@ import {
   updateCandidateName, updateCandidateContactInfo,
   getCrossProjects, CrossProject, generatePitch,
   appendCandidateNote, parseNotes, NoteEntry,
-  shareMarketMap, draftCandidateMarketEmail,
+  shareMarketMap, draftCandidateMarketEmail, PlanRequiredError,
 } from "@/lib/api"
 import FormatCV from "./FormatCV"
-import { useAccountType } from "@/lib/accountType"
+import { useAccountType, useFeatureAccess } from "@/lib/accountType"
+import UpgradeModal from "@/components/UpgradeModal"
 import { ArrowLeft, Mail, Phone, ExternalLink, FileText, X, Pencil, Check, Briefcase, Zap, Link2, RefreshCw } from "lucide-react"
 
 // ── Design tokens ──────────────────────────────────────────────────────────
@@ -179,6 +180,8 @@ function Label({ children, color = C.teal }: { children: React.ReactNode; color?
 // ── Main component ────────────────────────────────────────────────────────────
 export default function CandidateProfile({ id }: { id: string }) {
   const router = useRouter()
+  const access = useFeatureAccess()
+  const [showUpgrade, setShowUpgrade] = useState(false)
   const inhouse = useAccountType() === "inhouse"   // in-house teams do not see Market Map or the agency CV format
   const [candidate, setCandidate]       = useState<CandidateDetail | null>(null)
   const [crossProjects, setCrossProjects] = useState<CrossProject[]>([])
@@ -259,6 +262,7 @@ export default function CandidateProfile({ id }: { id: string }) {
 
   const runMarketMap = async () => {
     if (!candidate) return
+    if (access.locked("market_map")) { setShowUpgrade(true); return }
     setMmRunning(true); setMmLog(["Starting scan…"]); setMmResults([]); setMmDone(false); setMmError(""); setTab("market")
     try {
       const { job_id } = await startMarketMap(id, candidate.linkedin_url)
@@ -278,7 +282,8 @@ export default function CandidateProfile({ id }: { id: string }) {
       }
       setTimeout(poll, 3000)
     } catch (err: unknown) {
-      setMmError(err instanceof Error ? err.message : "The scan could not start.")
+      if (err instanceof PlanRequiredError) { setShowUpgrade(true); setMmLog([]) }
+      else setMmError(err instanceof Error ? err.message : "The scan could not start.")
       setMmRunning(false)
     }
   }
@@ -304,6 +309,7 @@ export default function CandidateProfile({ id }: { id: string }) {
 
   return (
     <div className="min-h-screen" style={{ background: C.bg, color: C.hi }}>
+      <UpgradeModal feature={showUpgrade ? "market_map" : null} onClose={() => setShowUpgrade(false)} />
 
       {/* ═══ TOP BAR ═══ */}
       <div className="sticky top-0 z-20 flex items-center gap-3 px-6 py-3"
@@ -578,6 +584,13 @@ export default function CandidateProfile({ id }: { id: string }) {
                   style={{ background: C.tealDim, color: C.teal, border: `1px solid ${C.tealBd}` }}>
                   Run market map scan
                 </button>
+                {!access.hasPlan && access.triesLeft("market_map") !== null && (
+                  <p className="text-[11px] mt-3" style={{ color: C.lo }}>
+                    {access.locked("market_map")
+                      ? "Part of the monthly plans."
+                      : `${access.triesLeft("market_map")} free ${access.triesLeft("market_map") === 1 ? "try" : "tries"} left, then a monthly plan.`}
+                  </p>
+                )}
               </Card>
             )}
 

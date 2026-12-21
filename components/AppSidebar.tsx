@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation"
 import { supabase } from "@/lib/supabase"
 import { getProjects, getCredits, getSubscription } from "@/lib/api"
 import { isClosed } from "@/lib/projectStatus"
-import { useAccountType } from "@/lib/accountType"
 import { allowanceFor, planLabel } from "@/lib/plans"
 import { Home, Inbox, Settings, FolderOpen, LogOut, ChevronUp } from "lucide-react"
 
@@ -13,7 +12,6 @@ interface Project { id: string; title: string; status?: string | null }
 
 export default function AppSidebar({ active }: { active: "settings" | "cv-inbox" }) {
   const router = useRouter()
-  const accountType = useAccountType() ?? "agency"
   const [projects, setProjects] = useState<Project[]>([])
   const [credits, setCredits] = useState<number>(0)
   const [plan, setPlan] = useState("")
@@ -115,7 +113,7 @@ export default function AppSidebar({ active }: { active: "settings" | "cv-inbox"
               <ChevronUp size={12} className={`text-[#7b8aa0] transition-transform flex-shrink-0 ${showUserMenu ? "" : "rotate-180"}`} />
             </div>
             <div className="flex justify-between text-[11px] text-[#94a3b8] mt-2.5">
-              <span>{accountType === "inhouse" ? "CVs" : "Credits"}</span>
+              <span>Credits</span>
               <span className="text-[#81e4c4] tabular-nums">{credits} left</span>
             </div>
             {allowance > 0 && (

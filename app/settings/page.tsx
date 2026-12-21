@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation"
 import { supabase } from "@/lib/supabase"
 import AppSidebar from "@/components/AppSidebar"
 import { useAccountType } from "@/lib/accountType"
-import { allowanceFor, plansFor, planLabel, unitFor, TEAM_PLAN_MAILTO } from "@/lib/plans"
+import { allowanceFor, plansFor, planLabel, TEAM_PLAN_MAILTO } from "@/lib/plans"
 import { getCredits, getSubscription, getTemplates, saveTemplate, uploadCVTemplate, getPreferences, savePreferences } from "@/lib/api"
 import {
   User, CreditCard, FileText, Mail, MessageSquare, FileCheck, Briefcase, Check, Save, Upload, X, Globe, ChevronDown
@@ -268,7 +268,6 @@ export default function SettingsPage() {
 
   const plan = subscription?.subscription_plan || ""
   const inhouse = accountType === "inhouse"
-  const unit = unitFor(accountType)
   const allowance = allowanceFor(plan)
   const creditsLeft = credits?.credits ?? 0
   const pct = allowance ? Math.max(0, Math.min(100, (creditsLeft / allowance) * 100)) : 0
@@ -372,7 +371,7 @@ export default function SettingsPage() {
                       <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#81e4c4] mb-1.5">Current plan</p>
                       <p className="text-[20px] font-medium text-white">{plan ? `${planLabel(plan) || plan} plan` : "Free"}</p>
                       <p className="text-[13px] text-[#94a3b8] mt-0.5">
-                        <span className="text-[#81e4c4] tabular-nums">{creditsLeft}</span> {unit} remaining
+                        <span className="text-[#81e4c4] tabular-nums">{creditsLeft}</span> credits remaining
                       </p>
                     </div>
                     {!plan && (
@@ -386,7 +385,7 @@ export default function SettingsPage() {
                       <div className="h-1.5 rounded-full overflow-hidden" style={{ background: "#202020" }}>
                         <div className="h-full" style={{ width: `${pct}%`, background: "#81e4c4" }} />
                       </div>
-                      <p className="text-[11px] text-[#7b8aa0] mt-1.5">of {allowance.toLocaleString()} {unit} a month</p>
+                      <p className="text-[11px] text-[#7b8aa0] mt-1.5">of {allowance.toLocaleString()} credits a month</p>
                     </div>
                   )}
                 </div>
@@ -407,7 +406,7 @@ export default function SettingsPage() {
                             <span className="text-[24px] font-medium text-white">${p.price}</span>
                             <span className="text-[12px] text-[#94a3b8]">/mo</span>
                           </div>
-                          <p className="text-[12px] text-[#94a3b8]">{p.credits.toLocaleString()} {unit} a month</p>
+                          <p className="text-[12px] text-[#94a3b8]">{p.credits.toLocaleString()} credits a month</p>
                           {!active && (
                             <button onClick={() => router.push(`/dashboard?plan=${p.id}`)}
                               className="mt-auto w-full text-[12px] font-medium text-[#cbd5e1] bg-[#161616] hover:bg-[#81e4c4] hover:text-black border border-[#262626] hover:border-[#81e4c4] py-2 rounded-lg transition">
