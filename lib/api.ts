@@ -15,7 +15,13 @@ export async function getProjects() {
   return res.json()
 }
 
-export async function suggestProjectMeta(jd_text: string): Promise<{ role_category?: string; location?: string; industry?: string; salary_band?: string }> {
+export interface ProjectMeta {
+  role_category?: string | null; location?: string | null; industry?: string | null
+  salary_min?: number | null; salary_max?: number | null; salary_period?: string | null; salary_currency?: string | null
+  employment_type?: string | null; work_arrangement?: string | null; seniority?: string | null
+}
+
+export async function suggestProjectMeta(jd_text: string): Promise<ProjectMeta> {
   const headers = await authHeaders()
   const res = await fetch(`${API}/api/projects/suggest-meta`, {
     method: "POST", headers: { ...headers, "Content-Type": "application/json" },
@@ -32,7 +38,9 @@ export async function getSimilarCandidates(projectId: string) {
   return res.json() as Promise<{ candidates: { id: string; name: string; score: number; grade: string; assessment: string; project_id: string }[]; count: number }>
 }
 
-export async function createProject(data: { title: string; jd_text: string; hiring_manager_notes?: string; role_category?: string; location?: string; industry?: string; salary_band?: string; company_name?: string; disclose_company?: boolean }) {
+export async function createProject(data: { title: string; jd_text: string; hiring_manager_notes?: string; role_category?: string; location?: string; industry?: string; salary_band?: string; company_name?: string; disclose_company?: boolean
+  salary_currency?: string; salary_min?: number; salary_max?: number; salary_period?: string; salary_negotiable?: boolean
+  salary_extras?: string[]; salary_extras_note?: string; employment_type?: string; work_arrangement?: string; seniority?: string }) {
   const headers = await authHeaders()
   const res = await fetch(`${API}/api/projects`, {
     method: "POST", headers: { ...headers, "Content-Type": "application/json" },

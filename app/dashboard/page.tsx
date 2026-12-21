@@ -3,12 +3,36 @@ import React, { useEffect, useState, useRef } from "react"
 import { useRouter } from "next/navigation"
 import Link from "next/link"
 import { supabase } from "@/lib/supabase"
+import { CURRENCIES, PERIODS, EXTRAS, EMPLOYMENT_TYPES, WORK_ARRANGEMENTS, SENIORITIES, quickBands, digitsOnly, withCommas, salaryLabel, type Period } from "@/lib/pay"
 import { getProjects, createProject, getCredits, buyCredits, chatWithAI, getSubscription, createSubscription, getStats, suggestProjectMeta, getWhoToCall, WhoToCallData, CallTodayItem, getNotifications, markNotificationsRead, AppNotification } from "@/lib/api"
-import { Plus, LogOut, FolderOpen, ArrowRight, Sparkles, ArrowUp, Home, Settings, ChevronUp, Zap, Users, BarChart2, HelpCircle, FileText, Shield, Inbox, RefreshCw, MessageCircle, Heart, Bell } from "lucide-react"
+import { Plus, LogOut, FolderOpen, ArrowRight, Sparkles, ArrowUp, ChevronDown, Home, Settings, ChevronUp, Zap, Users, BarChart2, HelpCircle, FileText, Shield, Inbox, RefreshCw, MessageCircle, Heart, Bell } from "lucide-react"
 
 interface Project { id: string; title: string; candidate_count: number; created_at: string; grade_counts?: { A: number; B: number; C: number } }
 interface Credits { credits: number; referral_code: string; subscription_plan?: string | null; subscription_status?: string | null }
 interface Subscription { subscription_plan: string | null; subscription_status: string | null }
+
+const FIELD = "w-full bg-[#0a0a0a] border border-[#2a2a2a] rounded-[10px] px-3.5 py-2.5 text-[13px] text-[#e2e8f0] placeholder:text-[#7b8aa0] focus:outline-none focus:border-[#81e4c4] transition"
+const LABEL = "block text-[12px] text-[#94a3b8] mb-1.5"
+const SECTION = "text-[11px] font-semibold uppercase tracking-[0.08em] text-[#81e4c4] mb-2"
+
+function SelectBox({ value, onChange, children }: { value: string; onChange: (v: string) => void; children: React.ReactNode }) {
+  return (
+    <div className="relative">
+      <select value={value} onChange={e => onChange(e.target.value)} className={`${FIELD} appearance-none pr-9`}>{children}</select>
+      <ChevronDown size={14} className="absolute right-3 top-1/2 -translate-y-1/2 text-[#7b8aa0] pointer-events-none" />
+    </div>
+  )
+}
+
+function Chip({ active, onClick, children, round }: { active: boolean; onClick: () => void; children: React.ReactNode; round?: boolean }) {
+  return (
+    <button type="button" onClick={onClick}
+      className={`text-[12px] border transition ${round ? "rounded-full px-3 py-1" : "rounded-lg px-3 py-1.5"} ${
+        active ? "text-[#81e4c4] bg-[#0d2e22] border-[#1a5c40]" : "text-[#94a3b8] bg-[#1a1a1a] border-[#262626] hover:border-[#3a3a3a] hover:text-white"}`}>
+      {children}
+    </button>
+  )
+}
 
 export default function Dashboard() {
   const router = useRouter()
@@ -27,7 +51,16 @@ export default function Dashboard() {
   const [newCategory, setNewCategory]   = useState("")
   const [newLocation, setNewLocation]   = useState("")
   const [newIndustry, setNewIndustry]   = useState("")
-  const [newSalary, setNewSalary]       = useState("")
+  const [salaryPeriod, setSalaryPeriod] = useState<Period>("year")
+  const [salaryMin, setSalaryMin]       = useState("")
+  const [salaryMax, setSalaryMax]       = useState("")
+  const [salaryNegotiable, setSalaryNegotiable] = useState(false)
+  const [salaryExtras, setSalaryExtras] = useState<string[]>([])
+  const [extrasNote, setExtrasNote]     = useState("")
+  const [employmentType, setEmploymentType]   = useState("")
+  const [workArrangement, setWorkArrangement] = useState("")
+  const [seniority, setSeniority]       = useState("")
+  const payTouched = useRef(false)   // once the user edits pay by hand, auto-fill stops overriding currency/period
   const [newCalib, setNewCalib]         = useState("")
   const [newCompany, setNewCompany]     = useState("")
   const [discloseCo, setDiscloseCo]     = useState(false)
@@ -48,16 +81,6 @@ export default function Dashboard() {
     "São Paulo","Mexico City","Buenos Aires",
     "Mumbai","Bangalore","Delhi",
     "Remote","Hybrid","Global",
-  ]
-  const CURRENCY_SYMBOLS: Record<string, string> = {
-    USD: "$", AUD: "$", SGD: "$", NZD: "$", CAD: "$", HKD: "$",
-    GBP: "£", EUR: "€", INR: "₹", JPY: "¥",
-  }
-  const sym = CURRENCY_SYMBOLS[newCurrency] ?? "$"
-  const SALARY_BANDS = [
-    `Under ${sym}40k`, `${sym}40k–${sym}60k`, `${sym}60k–${sym}80k`,
-    `${sym}80k–${sym}120k`, `${sym}120k–${sym}160k`,
-    `${sym}160k–${sym}200k`, `${sym}200k+`, "Executive / negotiable",
   ]
   const CATEGORIES = [
     "Product","Engineering","IT","Data & Analytics","Design","Project Management",
@@ -145,7 +168,13 @@ export default function Dashboard() {
         if (meta.role_category) setNewCategory(c => c || meta.role_category!)
         if (meta.location)      setNewLocation(l => l || meta.location!)
         if (meta.industry)      setNewIndustry(i => i || meta.industry!)
-        if (meta.salary_band)   setNewSalary(s => s || meta.salary_band!)
+        if (!payTouched.current && meta.salary_currency && CURRENCIES.includes(meta.salary_currency)) setNewCurrency(meta.salary_currency)
+        if (!payTouched.current && meta.salary_period && PERIODS.some(p => p.id === meta.salary_period)) setSalaryPeriod(meta.salary_period as Period)
+        if (meta.salary_min != null) setSalaryMin(s => s || String(Math.round(meta.salary_min!)))
+        if (meta.salary_max != null) setSalaryMax(s => s || String(Math.round(meta.salary_max!)))
+        if (meta.employment_type && EMPLOYMENT_TYPES.includes(meta.employment_type)) setEmploymentType(v => v || meta.employment_type!)
+        if (meta.work_arrangement && WORK_ARRANGEMENTS.includes(meta.work_arrangement)) setWorkArrangement(v => v || meta.work_arrangement!)
+        if (meta.seniority && SENIORITIES.includes(meta.seniority)) setSeniority(v => v || meta.seniority!)
       } catch { /* silent */ }
       setSuggesting(false)
     }, 1200)
@@ -160,23 +189,47 @@ export default function Dashboard() {
     setShowLocSugg(filtered.length > 0)
   }
 
+  function resetNewProjectForm() {
+    setShowNew(false); setNewTitle(""); setNewJD(""); setNewCalib("")
+    setNewCategory(""); setNewLocation(""); setNewIndustry("")
+    setNewCompany(""); setDiscloseCo(false)
+    payTouched.current = false
+    setSalaryPeriod("year"); setSalaryMin(""); setSalaryMax(""); setSalaryNegotiable(false)
+    setSalaryExtras([]); setExtrasNote("")
+    setEmploymentType(""); setWorkArrangement(""); setSeniority("")
+  }
+
   async function handleCreate(e: React.FormEvent) {
     e.preventDefault()
     setCreating(true)
+    // if the range was typed the wrong way round, put it right
+    let lo = salaryMin ? Number(salaryMin) : undefined
+    let hi = salaryMax ? Number(salaryMax) : undefined
+    if (lo !== undefined && hi !== undefined && lo > hi) [lo, hi] = [hi, lo]
+    const hasPay = salaryNegotiable || lo !== undefined || hi !== undefined
+    const band = salaryLabel({ currency: newCurrency, period: salaryPeriod, min: lo !== undefined ? String(lo) : "", max: hi !== undefined ? String(hi) : "", negotiable: salaryNegotiable, extras: salaryExtras })
     const p = await createProject({
       title: newTitle, jd_text: newJD,
       hiring_manager_notes: newCalib || undefined,
       role_category: newCategory || undefined,
       location: newLocation || undefined,
       industry: newIndustry || undefined,
-      salary_band: newSalary || undefined,
+      salary_band: band || undefined,
+      salary_currency: hasPay ? newCurrency : undefined,
+      salary_period: hasPay && !salaryNegotiable ? salaryPeriod : undefined,
+      salary_min: salaryNegotiable ? undefined : lo,
+      salary_max: salaryNegotiable ? undefined : hi,
+      salary_negotiable: salaryNegotiable || undefined,
+      salary_extras: salaryExtras.length ? salaryExtras : undefined,
+      salary_extras_note: extrasNote.trim() || undefined,
+      employment_type: employmentType || undefined,
+      work_arrangement: workArrangement || undefined,
+      seniority: seniority || undefined,
       company_name: newCompany || undefined,
       disclose_company: discloseCo,
     })
     setProjects(prev => [p, ...prev])
-    setShowNew(false); setNewTitle(""); setNewJD(""); setNewCalib("")
-    setNewCategory(""); setNewLocation(""); setNewIndustry(""); setNewSalary("")
-    setNewCompany(""); setDiscloseCo(false)
+    resetNewProjectForm()
     setCreating(false)
     router.push(`/project/${p.id}`)
   }
@@ -566,146 +619,204 @@ export default function Dashboard() {
 
           {/* New project form */}
           {showNew && (
-            <form onSubmit={handleCreate} className="mb-8 bg-[#161616] border border-[#2a2a2a] rounded-xl p-5 space-y-4">
-              <h3 className="text-[#e2e8f0] font-semibold text-sm">New project</h3>
+            <form onSubmit={handleCreate} className="mb-8 rounded-2xl p-6 space-y-6" style={{ background: "#161616", border: "1px solid #2a2a2a" }}>
+              <div className="flex items-center justify-between">
+                <h3 className="text-[16px] font-medium text-white">New project</h3>
+                <button type="button" onClick={resetNewProjectForm} aria-label="Close" className="text-[#7b8aa0] hover:text-white text-base leading-none">✕</button>
+              </div>
 
-              {/* Row 1: Role title + Company name */}
-              <div className="grid grid-cols-2 gap-2.5">
-                <input
-                  placeholder="Role title (e.g. Senior Product Manager)"
-                  value={newTitle} onChange={e => setNewTitle(e.target.value)}
-                  className="w-full bg-[#2a2a2a] border border-[#3a3a3a] rounded-lg px-4 py-2.5 text-sm text-[#e2e8f0] placeholder:text-[#7b8aa0] focus:outline-none focus:border-[#81e4c4]"
-                  required
-                />
-                <div>
-                  <input
-                    placeholder="Hiring company (optional)"
-                    value={newCompany} onChange={e => setNewCompany(e.target.value)}
-                    className="w-full bg-[#2a2a2a] border border-[#3a3a3a] rounded-lg px-4 py-2.5 text-sm text-[#e2e8f0] placeholder:text-[#7b8aa0] focus:outline-none focus:border-[#81e4c4]"
-                  />
-                  {newCompany && (
-                    <label className="flex items-center gap-1.5 mt-1.5 cursor-pointer select-none">
-                      <div onClick={() => setDiscloseCo(v => !v)}
-                        className={`w-7 h-4 rounded-full transition-colors flex-shrink-0 ${discloseCo ? "bg-[#81e4c4]" : "bg-[#2a2a2a] border border-[#3a3a3a]"}`}>
-                        <div className={`w-3 h-3 rounded-full bg-white m-0.5 transition-transform ${discloseCo ? "translate-x-3" : "translate-x-0"}`} />
-                      </div>
-                      <span className="text-[10px] text-[#64748b]">
-                        {discloseCo ? "Disclosing company in outreach" : "Agency mode — company name hidden in drafts"}
-                      </span>
-                    </label>
+              {/* THE ROLE */}
+              <div className="space-y-3">
+                <p className={SECTION}>The role</p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label htmlFor="np-title" className={LABEL}>Role title</label>
+                    <input id="np-title" placeholder="e.g. Senior Product Manager" value={newTitle} onChange={e => setNewTitle(e.target.value)} className={FIELD} required />
+                  </div>
+                  <div>
+                    <label htmlFor="np-company" className={LABEL}>Hiring company <span className="text-[#7b8aa0]">(optional)</span></label>
+                    <input id="np-company" placeholder="e.g. Northbridge Capital" value={newCompany} onChange={e => setNewCompany(e.target.value)} className={FIELD} />
+                    {newCompany && (
+                      <label className="flex items-center gap-2 mt-2 cursor-pointer select-none">
+                        <div onClick={() => setDiscloseCo(v => !v)}
+                          className={`w-7 h-4 rounded-full transition-colors flex-shrink-0 ${discloseCo ? "bg-[#81e4c4]" : "bg-[#2a2a2a] border border-[#3a3a3a]"}`}>
+                          <div className={`w-3 h-3 rounded-full bg-white m-0.5 transition-transform ${discloseCo ? "translate-x-3" : "translate-x-0"}`} />
+                        </div>
+                        <span className="text-[11px] text-[#94a3b8]">
+                          {discloseCo ? "Disclosing company in outreach" : "Agency mode: company name hidden in drafts"}
+                        </span>
+                      </label>
+                    )}
+                  </div>
+                </div>
+
+                <div className="relative">
+                  <label htmlFor="np-jd" className={LABEL}>Job description</label>
+                  <textarea id="np-jd" placeholder="Paste the job description here…" value={newJD} onChange={e => setNewJD(e.target.value)}
+                    rows={5} className={`${FIELD} resize-none`} required />
+                  {suggesting && (
+                    <span className="absolute bottom-3 right-3 text-[11px] text-[#81e4c4] animate-pulse">✦ El Jefe is reading…</span>
                   )}
                 </div>
-              </div>
 
-              {/* JD */}
-              <div className="relative">
-                <textarea
-                  placeholder="Paste the job description here…"
-                  value={newJD} onChange={e => setNewJD(e.target.value)}
-                  rows={5}
-                  className="w-full bg-[#2a2a2a] border border-[#3a3a3a] rounded-lg px-4 py-2.5 text-sm text-[#e2e8f0] placeholder:text-[#7b8aa0] focus:outline-none focus:border-[#81e4c4] resize-none"
-                  required
-                />
-                {suggesting && (
-                  <span className="absolute bottom-2.5 right-3 text-[10px] text-[#81e4c4] animate-pulse">✦ El Jefe is reading…</span>
-                )}
-              </div>
-
-              {/* Screening Criteria */}
-              <div className="relative rounded-xl overflow-hidden" style={{ border: "1px solid rgba(129,228,196,0.18)", background: "rgba(129,228,196,0.03)" }}>
-                <div className="flex items-center gap-2 px-3 pt-2.5 pb-1">
-                  <div className="w-5 h-5 rounded-full flex-shrink-0 flex items-center justify-center" style={{ background: "rgba(129,228,196,0.1)", border: "1px solid rgba(129,228,196,0.22)" }}>
-                    <svg viewBox="0 8 100 80" width="11" height="11" xmlns="http://www.w3.org/2000/svg">
-                      <path fill="#81e4c4" d="M87.5,46.25H77.085L69.38,23.149c-1.37-4.122-5.226-6.899-9.569-6.899h-9.393h-9.397c-4.34,0-8.2,2.778-9.569,6.899L23.75,46.25H12.5c-4.142,0-7.5,3.358-7.5,7.5c0,4.142,3.358,7.5,7.5,7.5h75c4.142,0,7.5-3.358,7.5-7.5C95,49.608,91.642,46.25,87.5,46.25z"/>
-                      <path fill="#81e4c4" d="M80,68.75h-3.768C73.831,66.349,70.58,65,67.186,65H57.5c-2.073,0-3.75,1.679-3.75,3.75h-7.5c0-2.071-1.677-3.75-3.75-3.75h-9.697c-3.395,0-6.651,1.35-9.053,3.75H20c-1.037,0-1.875,0.839-1.875,1.875S18.963,72.5,20,72.5h5.572l2.565,5.277c0.264,0.674,0.601,1.315,1.011,1.91c1.692,2.455,4.522,4.063,7.727,4.063c2.472,0,4.724-0.956,6.401-2.525c1.831-1.708,2.974-4.144,2.974-6.85c0-0.929,0-1.508,0-1.875h7.5c0,0.367,0,0.946,0,1.875c0,2.706,1.143,5.142,2.974,6.85c1.677,1.569,3.929,2.525,6.401,2.525c3.211,0,6.046-1.615,7.738-4.08c0.406-0.589,0.74-1.223,1-1.89l2.57-5.281H80c1.036,0,1.875-0.839,1.875-1.875S81.036,68.75,80,68.75z"/>
-                    </svg>
+                {/* Screening Criteria */}
+                <div className="rounded-xl overflow-hidden" style={{ border: "1px solid rgba(129,228,196,0.18)", background: "rgba(129,228,196,0.03)" }}>
+                  <div className="flex items-center justify-between px-3.5 pt-2.5 pb-1">
+                    <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#81e4c4]">Scoring notes</span>
+                    <span className="text-[11px] text-[#7b8aa0]">Improves scoring accuracy</span>
                   </div>
-                  <div className="flex-1 flex items-center justify-between">
-                    <span className="text-[10px] font-bold uppercase tracking-widest text-[#81e4c4]">Screening Criteria</span>
-                    <span className="text-[9px] text-[#4a7a66]">Improves scoring accuracy</span>
-                  </div>
-                </div>
-                <textarea
-                  placeholder="What should El Jefe know that the JD doesn't say? Must-haves, deal-breakers, culture fit, salary expectations — the more specific, the sharper the scoring."
-                  value={newCalib} onChange={e => setNewCalib(e.target.value)}
-                  rows={3}
-                  className="w-full bg-transparent px-3 pb-3 pt-1 text-xs text-[#cbd5e1] placeholder:text-[#2d5245] focus:outline-none resize-none"
-                  style={{ caretColor: "#81e4c4" }}
-                />
-              </div>
-
-              {/* Row 2: Category + Location autocomplete */}
-              <div className="grid grid-cols-2 gap-2.5">
-                <div>
-                  <label className="block text-[10px] font-semibold uppercase tracking-widest text-[#7b8aa0] mb-1">Category</label>
-                  <select
-                    value={newCategory} onChange={e => setNewCategory(e.target.value)}
-                    className="w-full bg-[#2a2a2a] border border-[#3a3a3a] rounded-lg px-3 py-2 text-sm text-[#e2e8f0] focus:outline-none focus:border-[#81e4c4] appearance-none">
-                    <option value="">—</option>
-                    {CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
-                  </select>
-                </div>
-                <div className="relative">
-                  <label className="block text-[10px] font-semibold uppercase tracking-widest text-[#7b8aa0] mb-1">Location</label>
-                  <input
-                    placeholder="e.g. Sydney"
-                    value={newLocation}
-                    onChange={e => handleLocationInput(e.target.value)}
-                    onBlur={() => setTimeout(() => setShowLocSugg(false), 150)}
-                    onFocus={() => newLocation && setShowLocSugg(locationSuggestions.length > 0)}
-                    className="w-full bg-[#2a2a2a] border border-[#3a3a3a] rounded-lg px-3 py-2 text-sm text-[#e2e8f0] placeholder:text-[#7b8aa0] focus:outline-none focus:border-[#81e4c4]"
+                  <textarea
+                    placeholder="What should El Jefe know that the JD doesn't say? Must-haves, deal-breakers, culture fit. The more specific, the sharper the scoring."
+                    value={newCalib} onChange={e => setNewCalib(e.target.value)}
+                    rows={3}
+                    className="w-full bg-transparent px-3.5 pb-3 pt-1 text-[13px] text-[#cbd5e1] placeholder:text-[#7b8aa0] focus:outline-none resize-none"
+                    style={{ caretColor: "#81e4c4" }}
                   />
-                  {showLocSugg && (
-                    <div className="absolute top-full left-0 right-0 mt-1 bg-[#1a1a1a] border border-[#3a3a3a] rounded-lg overflow-hidden z-50 shadow-xl">
-                      {locationSuggestions.map(city => (
-                        <button key={city} type="button"
-                          onMouseDown={() => { setNewLocation(city); setShowLocSugg(false) }}
-                          className="w-full text-left px-3 py-2 text-sm text-[#94a3b8] hover:bg-[#2a2a2a] hover:text-[#e2e8f0] transition">
-                          {city}
-                        </button>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div>
+                    <label htmlFor="np-cat" className={LABEL}>Category</label>
+                    <SelectBox value={newCategory} onChange={setNewCategory}>
+                      <option value="">Select…</option>
+                      {CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
+                    </SelectBox>
+                  </div>
+                  <div className="relative">
+                    <label htmlFor="np-loc" className={LABEL}>Location</label>
+                    <input id="np-loc" placeholder="e.g. Hong Kong" value={newLocation}
+                      onChange={e => handleLocationInput(e.target.value)}
+                      onBlur={() => setTimeout(() => setShowLocSugg(false), 150)}
+                      onFocus={() => newLocation && setShowLocSugg(locationSuggestions.length > 0)}
+                      className={FIELD} />
+                    {showLocSugg && (
+                      <div className="absolute top-full left-0 right-0 mt-1 bg-[#1a1a1a] border border-[#2a2a2a] rounded-[10px] overflow-hidden z-50 shadow-xl">
+                        {locationSuggestions.map(city => (
+                          <button key={city} type="button"
+                            onMouseDown={() => { setNewLocation(city); setShowLocSugg(false) }}
+                            className="w-full text-left px-3.5 py-2 text-[13px] text-[#94a3b8] hover:bg-[#222] hover:text-white transition">
+                            {city}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                  <div>
+                    <label htmlFor="np-ind" className={LABEL}>Industry</label>
+                    <input id="np-ind" placeholder="e.g. Banking" value={newIndustry} onChange={e => setNewIndustry(e.target.value)} className={FIELD} />
+                  </div>
+                </div>
+              </div>
+
+              {/* PAY */}
+              <div>
+                <p className={SECTION}>Pay</p>
+                <div className="rounded-xl p-4 space-y-4" style={{ background: "#131313", border: "1px solid #202020" }}>
+                  <div className="grid grid-cols-1 sm:grid-cols-[120px_1fr] gap-3">
+                    <div>
+                      <label className={LABEL}>Currency</label>
+                      <SelectBox value={newCurrency} onChange={v => { payTouched.current = true; setNewCurrency(v) }}>
+                        {CURRENCIES.map(c => <option key={c} value={c}>{c}</option>)}
+                      </SelectBox>
+                    </div>
+                    <div>
+                      <label className={LABEL}>Paid</label>
+                      <div className="flex bg-[#0a0a0a] border border-[#2a2a2a] rounded-[10px] p-[3px] gap-[3px]">
+                        {PERIODS.map(p => (
+                          <button key={p.id} type="button" onClick={() => { payTouched.current = true; setSalaryPeriod(p.id) }}
+                            className={`flex-1 text-[12px] py-1.5 rounded-lg border transition ${
+                              salaryPeriod === p.id ? "text-[#81e4c4] bg-[#0d2e22] border-[#1a5c40]" : "text-[#94a3b8] border-transparent hover:text-white"}`}>
+                            {p.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className={LABEL}>Salary range</label>
+                    <div className={`flex items-center gap-2 ${salaryNegotiable ? "opacity-40" : ""}`}>
+                      <div className="flex-1 relative">
+                        <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[12px] text-[#7b8aa0] pointer-events-none">{newCurrency}</span>
+                        <input inputMode="numeric" aria-label="Minimum salary" placeholder="Min" disabled={salaryNegotiable}
+                          value={withCommas(salaryMin)} onChange={e => { payTouched.current = true; setSalaryMin(digitsOnly(e.target.value)) }}
+                          className={`${FIELD} pl-[3.4rem]`} />
+                      </div>
+                      <span className="text-[12px] text-[#7b8aa0]">to</span>
+                      <div className="flex-1 relative">
+                        <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[12px] text-[#7b8aa0] pointer-events-none">{newCurrency}</span>
+                        <input inputMode="numeric" aria-label="Maximum salary" placeholder="Max" disabled={salaryNegotiable}
+                          value={withCommas(salaryMax)} onChange={e => { payTouched.current = true; setSalaryMax(digitsOnly(e.target.value)) }}
+                          className={`${FIELD} pl-[3.4rem]`} />
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-1.5 flex-wrap mt-2.5">
+                      <span className="text-[12px] text-[#7b8aa0] mr-0.5">Quick pick</span>
+                      {quickBands(newCurrency, salaryPeriod).map(b => (
+                        <Chip key={b.label} active={!salaryNegotiable && (b.min === null ? !salaryMin : String(b.min) === salaryMin) && (b.max === null ? !salaryMax : String(b.max) === salaryMax)}
+                          onClick={() => { payTouched.current = true; setSalaryNegotiable(false); setSalaryMin(b.min === null ? "" : String(b.min)); setSalaryMax(b.max === null ? "" : String(b.max)) }}>
+                          {b.label}
+                        </Chip>
+                      ))}
+                      <Chip active={salaryNegotiable} onClick={() => { payTouched.current = true; setSalaryNegotiable(v => !v); setSalaryMin(""); setSalaryMax("") }}>Negotiable</Chip>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className={LABEL}>Also includes</label>
+                    <div className="flex gap-1.5 flex-wrap">
+                      {EXTRAS.map(x => (
+                        <Chip key={x} round active={salaryExtras.includes(x)}
+                          onClick={() => setSalaryExtras(prev => prev.includes(x) ? prev.filter(v => v !== x) : [...prev, x])}>
+                          {x}
+                        </Chip>
                       ))}
                     </div>
-                  )}
-                </div>
-              </div>
-
-              {/* Row 3: Industry + Salary (with currency) */}
-              <div className="grid grid-cols-2 gap-2.5">
-                <div>
-                  <label className="block text-[10px] font-semibold uppercase tracking-widest text-[#7b8aa0] mb-1">Industry</label>
-                  <input
-                    placeholder="e.g. Fintech"
-                    value={newIndustry} onChange={e => setNewIndustry(e.target.value)}
-                    className="w-full bg-[#2a2a2a] border border-[#3a3a3a] rounded-lg px-3 py-2 text-sm text-[#e2e8f0] placeholder:text-[#7b8aa0] focus:outline-none focus:border-[#81e4c4]"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[10px] font-semibold uppercase tracking-widest text-[#7b8aa0] mb-1">Salary Band</label>
-                  <div className="flex gap-1.5">
-                    <select value={newCurrency} onChange={e => { setNewCurrency(e.target.value); setNewSalary("") }}
-                      className="bg-[#2a2a2a] border border-[#3a3a3a] rounded-lg px-2 py-2 text-sm text-[#94a3b8] focus:outline-none focus:border-[#81e4c4] appearance-none w-20 flex-shrink-0">
-                      {Object.keys(CURRENCY_SYMBOLS).map(c => <option key={c} value={c}>{c}</option>)}
-                    </select>
-                    <select value={newSalary} onChange={e => setNewSalary(e.target.value)}
-                      className="flex-1 bg-[#2a2a2a] border border-[#3a3a3a] rounded-lg px-3 py-2 text-sm text-[#e2e8f0] focus:outline-none focus:border-[#81e4c4] appearance-none">
-                      <option value="">—</option>
-                      {SALARY_BANDS.map(b => <option key={b} value={b}>{b}</option>)}
-                    </select>
+                    {salaryExtras.length > 0 && (
+                      <input aria-label="Bonus or extras detail" placeholder="Detail, e.g. 2 to 3 months guaranteed"
+                        value={extrasNote} onChange={e => setExtrasNote(e.target.value)} className={`${FIELD} mt-2.5`} />
+                    )}
                   </div>
                 </div>
               </div>
 
-              {(newCategory || newLocation || newIndustry || newSalary) && !suggesting && (
-                <p className="text-[10px] text-[#81e4c4]">✦ Suggested by El Jefe · edit freely</p>
+              {/* ROLE DETAILS */}
+              <div>
+                <p className={SECTION}>Role details</p>
+                <div className="rounded-xl p-4 space-y-4" style={{ background: "#131313", border: "1px solid #202020" }}>
+                  <div>
+                    <label className={LABEL}>Employment type</label>
+                    <div className="flex gap-1.5 flex-wrap">
+                      {EMPLOYMENT_TYPES.map(x => <Chip key={x} active={employmentType === x} onClick={() => setEmploymentType(v => v === x ? "" : x)}>{x}</Chip>)}
+                    </div>
+                  </div>
+                  <div>
+                    <label className={LABEL}>Work setup</label>
+                    <div className="flex gap-1.5 flex-wrap">
+                      {WORK_ARRANGEMENTS.map(x => <Chip key={x} active={workArrangement === x} onClick={() => setWorkArrangement(v => v === x ? "" : x)}>{x}</Chip>)}
+                    </div>
+                  </div>
+                  <div className="sm:max-w-xs">
+                    <label className={LABEL}>Seniority</label>
+                    <SelectBox value={seniority} onChange={setSeniority}>
+                      <option value="">Select…</option>
+                      {SENIORITIES.map(s => <option key={s} value={s}>{s}</option>)}
+                    </SelectBox>
+                  </div>
+                </div>
+              </div>
+
+              {(newCategory || newLocation || newIndustry || salaryMin || salaryMax || employmentType || workArrangement || seniority) && !suggesting && (
+                <p className="text-[12px] text-[#81e4c4]">✦ Some fields were suggested by El Jefe from the job description. Edit freely.</p>
               )}
 
               <div className="flex gap-3">
                 <button type="submit" disabled={creating}
-                  className="bg-[#81e4c4] hover:bg-[#6dd4b4] text-black text-sm font-semibold px-5 py-2 rounded-lg transition disabled:opacity-50">
+                  className="bg-[#81e4c4] hover:bg-[#6dd4b4] text-black text-[13px] font-medium px-5 py-2.5 rounded-[10px] transition disabled:opacity-50">
                   {creating ? "Creating…" : "Create project"}
                 </button>
-                <button type="button" onClick={() => { setShowNew(false); setNewCalib(""); setNewCategory(""); setNewLocation(""); setNewIndustry(""); setNewSalary(""); setNewCompany(""); setDiscloseCo(false) }}
-                  className="text-[#94a3b8] hover:text-[#e2e8f0] text-sm px-3 py-2 transition">Cancel</button>
+                <button type="button" onClick={resetNewProjectForm}
+                  className="text-[#94a3b8] hover:text-white text-[13px] px-3 py-2 transition">Cancel</button>
               </div>
             </form>
           )}

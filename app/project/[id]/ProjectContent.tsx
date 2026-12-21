@@ -667,11 +667,11 @@ export default function ProjectContent() {
                       boxShadow:    isSelected ? `0 0 0 1px ${gr.ring}, 0 4px 20px rgba(0,0,0,0.3)` : "none",
                     }}>
                     {isSelected && <div className="absolute left-0 top-3 bottom-3 w-0.5 rounded-r-full" style={{ background: gr.color }} />}
-                    <div className="flex items-center gap-4">
+                    <div className="flex items-center gap-4 min-h-[52px]">
                       <ScoreRing score={c.score ?? 0} color={gr.color} />
                       {/* Name + source + grade */}
                       <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-2 flex-wrap">
+                        <div className="flex items-center gap-2 h-5 min-w-0">
                           {isLI && (
                             <span className="flex-shrink-0" title="LinkedIn profile"><LinkedInIcon /></span>
                           )}
@@ -690,20 +690,19 @@ export default function ProjectContent() {
                           <span className="text-[10px] font-semibold uppercase px-2 py-px rounded-full flex-shrink-0"
                             style={{ background: gr.bg, color: gr.color, border: `1px solid ${gr.border}`, letterSpacing: "0.06em" }}>{gr.label}</span>
                           <span className="text-[11px] text-[#64748b] flex-shrink-0">#{rank}</span>
+                          {c.last_activity_at && timeAgo(c.last_activity_at) && (
+                            <span className="ml-auto pl-3 text-[11px] text-[#64748b] whitespace-nowrap flex-shrink-0">
+                              {c.last_activity_label ? `${c.last_activity_label} · ${timeAgo(c.last_activity_at)}` : timeAgo(c.last_activity_at)}
+                            </span>
+                          )}
                         </div>
-                        {c.skills && c.skills.length > 0 && (
-                          <div className="flex flex-wrap gap-1.5 mt-1.5">
-                            {c.skills.slice(0, 4).map((s, i) => (
-                              <span key={i} className="text-[11px] rounded-md px-2 py-0.5"
-                                style={{ color: "#94a3b8", background: "#1a1a1a", border: "1px solid #262626" }}>{s}</span>
-                            ))}
-                          </div>
-                        )}
-                        {c.last_activity_at && timeAgo(c.last_activity_at) && (
-                          <p className="text-[11px] mt-0.5" style={{ color: "#64748b" }}>
-                            {c.last_activity_label ? `${c.last_activity_label} · ${timeAgo(c.last_activity_at)}` : timeAgo(c.last_activity_at)}
-                          </p>
-                        )}
+                        {/* Skills: always one line, same height on every row; overflow fades out */}
+                        <div className="flex flex-nowrap items-center gap-1.5 mt-1.5 h-6 overflow-hidden [mask-image:linear-gradient(to_right,black_88%,transparent)]">
+                          {(c.skills ?? []).slice(0, 4).map((s, i) => (
+                            <span key={i} className="text-[11px] rounded-md px-2 py-0.5 whitespace-nowrap flex-shrink-0"
+                              style={{ color: "#94a3b8", background: "#1a1a1a", border: "1px solid #262626" }}>{s}</span>
+                          ))}
+                        </div>
                       </div>
                       <svg className="flex-shrink-0 text-[#64748b] group-hover:text-[#94a3b8] transition-all"
                         style={{ transform: isSelected ? "rotate(90deg)" : "none" }}
