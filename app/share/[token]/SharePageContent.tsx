@@ -153,6 +153,18 @@ export default function SharePageContent({ token }: { token: string }) {
     </div>
   )
 
+  if (data?.closed) return (
+    <div className="min-h-screen bg-[#0a0a0a] flex items-center justify-center p-6">
+      <div className="text-center space-y-2 max-w-sm">
+        <Image src="/logo.png" alt="El Jefe" width={100} height={28} className="object-contain h-7 w-auto mx-auto mb-4" />
+        <p className="text-white text-[16px] font-medium">This role is now closed</p>
+        <p className="text-[#94a3b8] text-[13px] leading-relaxed">
+          {data.title} is no longer open, so the shortlist has been taken down. Thank you for your time. Please contact your recruiter if you have any questions.
+        </p>
+      </div>
+    </div>
+  )
+
   if (!data) return (
     <div className="min-h-screen bg-[#0a0a0a] flex items-center justify-center p-6">
       <div className="text-center space-y-2">

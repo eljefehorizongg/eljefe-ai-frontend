@@ -4,12 +4,13 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { supabase } from "@/lib/supabase"
 import { getProjects, getCredits, getSubscription } from "@/lib/api"
+import { isClosed } from "@/lib/projectStatus"
 import { Home, Inbox, Settings, FolderOpen, LogOut, ChevronUp } from "lucide-react"
 
 // Monthly credit allowance per plan, used for the credits bar.
 const ALLOWANCE: Record<string, number> = { solo: 500, team: 1500, agency: 5000 }
 
-interface Project { id: string; title: string }
+interface Project { id: string; title: string; status?: string | null }
 
 export default function AppSidebar({ active }: { active: "settings" | "cv-inbox" }) {
   const router = useRouter()
@@ -31,7 +32,7 @@ export default function AppSidebar({ active }: { active: "settings" | "cv-inbox"
       setUserName(meta?.full_name?.split(" ")[0] || meta?.name?.split(" ")[0] || capitalized || "there")
       setUserEmail(email)
     })
-    getProjects().then(p => setProjects(p || [])).catch(() => {})
+    getProjects().then((p: Project[] | null) => setProjects((p || []).filter(x => !isClosed(x)))).catch(() => {})
     getCredits().then(c => setCredits(c?.credits ?? 0)).catch(() => {})
     getSubscription().then(s => setPlan((s?.subscription_plan || "").toLowerCase())).catch(() => {})
   }, [])

@@ -50,6 +50,26 @@ export async function createProject(data: { title: string; jd_text: string; hiri
   return res.json()
 }
 
+export async function closeProject(id: string, body: { outcome: "filled_us" | "filled_elsewhere" | "cancelled"; candidate_id?: string; note?: string }) {
+  const headers = await authHeaders()
+  const res = await fetch(`${API}/api/projects/${id}/close`, {
+    method: "POST", headers: { ...headers, "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  })
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}))
+    throw new Error(err.error || "Could not close the project")
+  }
+  return res.json()
+}
+
+export async function reopenProject(id: string) {
+  const headers = await authHeaders()
+  const res = await fetch(`${API}/api/projects/${id}/reopen`, { method: "POST", headers })
+  if (!res.ok) throw new Error("Could not reopen the project")
+  return res.json()
+}
+
 export async function getProject(id: string) {
   const headers = await authHeaders()
   const res = await fetch(`${API}/api/projects/${id}`, { headers })
@@ -439,6 +459,7 @@ export interface ShareData {
   title: string
   company: string | null
   expires_at: string
+  closed?: boolean
   candidates: ShareCandidate[]
 }
 

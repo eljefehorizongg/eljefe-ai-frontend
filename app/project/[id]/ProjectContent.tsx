@@ -3,9 +3,10 @@ import React, { useEffect, useState, useCallback } from "react"
 import { useParams, useRouter } from "next/navigation"
 import { useDropzone } from "react-dropzone"
 import { supabase } from "@/lib/supabase"
-import { getProject, screenCV, getSuggestions, rescreenSuggestion, Suggestion, updateProject, markCandidateStatus, moveCandidateStage, updateCandidateFeedback, updateCandidateNotes, updateCandidateContactInfo, previewSimilarCandidates, PreviewCandidate, screenTalentPoolEntry, createShareLink, getShareComments, ShareComment, ShareLink } from "@/lib/api"
+import { getProject, screenCV, getSuggestions, rescreenSuggestion, Suggestion, updateProject, closeProject, reopenProject, markCandidateStatus, moveCandidateStage, updateCandidateFeedback, updateCandidateNotes, updateCandidateContactInfo, previewSimilarCandidates, PreviewCandidate, screenTalentPoolEntry, createShareLink, getShareComments, ShareComment, ShareLink } from "@/lib/api"
 import { ArrowLeft, FileText, Share2, Copy, Check, MessageSquare, MapPin, Upload, X as XIcon } from "lucide-react"
 import Link from "next/link"
+import { isClosed, outcomeOf, OUTCOMES, type CloseOutcome } from "@/lib/projectStatus"
 
 interface InterviewFeedback {
   round?: string; outcome?: string; reason?: string; notes?: string
@@ -27,6 +28,8 @@ interface Candidate {
 interface Project {
   id: string; title: string; jd_text: string; hiring_manager_notes: string
   role_category?: string | null; location?: string | null; industry?: string | null; salary_band?: string | null
+  status?: string | null; closed_at?: string | null; closed_outcome?: string | null
+  closed_note?: string | null; closed_candidate_id?: string | null; closed_candidate_name?: string | null
 }
 
 const GRADE = {
@@ -89,6 +92,12 @@ export default function ProjectContent() {
   const router  = useRouter()
 
   const [project,       setProject]       = useState<Project | null>(null)
+  const [showCloseModal, setShowCloseModal] = useState(false)
+  const [closeOutcome,  setCloseOutcome]  = useState<CloseOutcome>("filled_us")
+  const [closePlacedId, setClosePlacedId] = useState("")
+  const [closeNote,     setCloseNote]     = useState("")
+  const [closing,       setClosing]       = useState(false)
+  const [closeError,    setCloseError]    = useState("")
   const [candidates,    setCandidates]    = useState<Candidate[]>([])
   const [screening,     setScreening]     = useState(false)
   const [screeningFile, setScreeningFile] = useState("")
@@ -407,6 +416,27 @@ export default function ProjectContent() {
               <span className="text-[12px] text-[#cbd5e1] bg-[#161616] border border-[#262626] rounded-full px-2.5 py-0.5 flex-shrink-0 hidden lg:inline">{project.salary_band}</span>
             )}
           </div>
+          {isClosed(project) ? (
+            <button
+              onClick={async () => {
+                try { const u = await reopenProject(project.id); setProject(p => p ? { ...p, ...u } : p) }
+                catch { setError("Could not reopen the project.") }
+              }}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-[#81e4c4] hover:opacity-80 transition"
+              style={{ background: "#0d2e22", border: "1px solid #1a5c40" }}>
+              Reopen project
+            </button>
+          ) : (
+            <button
+              onClick={() => {
+                const placed = candidates.find(c => c.contacted_type === "placed" || getStage(c) === "placed")
+                setClosePlacedId(placed?.id ?? ""); setCloseOutcome("filled_us"); setCloseNote(""); setCloseError("")
+                setShowCloseModal(true)
+              }}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-[#1a1a1a] border border-[#2a2a2a] text-[#94a3b8] hover:text-white hover:border-[#3a3a3a] transition">
+              Close project
+            </button>
+          )}
           <button
             onClick={async () => {
               if (shareLink) { setShowShareModal(true); return }
@@ -426,6 +456,104 @@ export default function ProjectContent() {
           </button>
         </div>
       </header>
+
+      {/* Closed banner */}
+      {isClosed(project) && (() => {
+        const o = outcomeOf(project)
+        return (
+          <div className="border-b border-white/[0.05]" style={{ background: "#111111" }}>
+            <div className="max-w-6xl mx-auto px-6 py-3 flex items-center gap-3 flex-wrap">
+              <span className="text-[10px] font-semibold px-2 py-px rounded-full" style={{ color: o.color, background: o.bg, border: `1px solid ${o.border}`, letterSpacing: "0.06em" }}>{o.tag}</span>
+              <span className="text-[13px] text-[#cbd5e1]">
+                Closed{project.closed_at ? ` ${new Date(project.closed_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}` : ""}
+                {project.closed_candidate_name ? ` · placed ${project.closed_candidate_name}` : ""}
+              </span>
+              {project.closed_note && <span className="text-[12px] text-[#94a3b8]">{project.closed_note}</span>}
+              <span className="text-[12px] text-[#7b8aa0] ml-auto">This project is hidden from CV Inbox, the extension and your calls list. Shared shortlist links show it as closed.</span>
+            </div>
+          </div>
+        )
+      })()}
+
+      {/* Close project modal */}
+      {showCloseModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4" onClick={() => setShowCloseModal(false)}>
+          <div className="rounded-2xl p-5 w-full max-w-md shadow-2xl" style={{ background: "#161616", border: "1px solid #2a2a2a" }} onClick={e => e.stopPropagation()}>
+            <div className="flex items-center justify-between mb-1">
+              <h3 className="text-[16px] font-medium text-white">Close this project</h3>
+              <button onClick={() => setShowCloseModal(false)} aria-label="Close" className="text-[#7b8aa0] hover:text-white"><XIcon size={16} /></button>
+            </div>
+            <p className="text-[12px] text-[#94a3b8] mb-4">{project.title}. You can reopen it any time.</p>
+
+            <p className="text-[12px] text-[#94a3b8] mb-1.5">What happened?</p>
+            <div className="space-y-2 mb-4">
+              {OUTCOMES.map(o => {
+                const on = closeOutcome === o.id
+                return (
+                  <button key={o.id} type="button" onClick={() => setCloseOutcome(o.id)}
+                    className="w-full flex items-center gap-3 rounded-[10px] px-3 py-2.5 text-left transition"
+                    style={{ background: "#131313", border: `1px solid ${on ? "#1a5c40" : "#202020"}` }}>
+                    <span className="w-4 h-4 rounded-full flex-shrink-0 flex items-center justify-center"
+                      style={{ border: `1px solid ${on ? "#81e4c4" : "#3a3a3a"}`, background: on ? "#0d2e22" : "transparent" }}>
+                      {on && <span className="w-2 h-2 rounded-full bg-[#81e4c4]" />}
+                    </span>
+                    <div>
+                      <p className="text-[13px] text-white">{o.label}</p>
+                      <p className="text-[11px] text-[#94a3b8]">{o.sub}</p>
+                    </div>
+                  </button>
+                )
+              })}
+            </div>
+
+            {closeOutcome === "filled_us" && (() => {
+              const placed = candidates.filter(c => c.contacted_type === "placed" || getStage(c) === "placed")
+              return (
+                <div className="mb-4">
+                  <label htmlFor="close-placed" className="block text-[12px] text-[#94a3b8] mb-1.5">Who was placed</label>
+                  <select id="close-placed" value={closePlacedId} onChange={e => setClosePlacedId(e.target.value)}
+                    className="w-full bg-[#0a0a0a] border border-[#2a2a2a] rounded-[10px] px-3.5 py-2.5 text-[13px] text-[#e2e8f0] focus:outline-none focus:border-[#81e4c4]">
+                    <option value="">{placed.length ? "Choose a candidate…" : "No one named"}</option>
+                    {placed.map(c => <option key={c.id} value={c.id}>{c.name} (Placed)</option>)}
+                  </select>
+                  {placed.length === 0 && (
+                    <p className="text-[11px] text-[#7b8aa0] mt-1.5">Nobody is marked Placed yet. Move a candidate to Placed first to name them here, or close without naming anyone.</p>
+                  )}
+                </div>
+              )
+            })()}
+
+            <label htmlFor="close-note" className="block text-[12px] text-[#94a3b8] mb-1.5">Note <span className="text-[#7b8aa0]">(optional)</span></label>
+            <input id="close-note" value={closeNote} onChange={e => setCloseNote(e.target.value)} maxLength={200}
+              placeholder="e.g. Start date 3 Feb, fee agreed"
+              className="w-full bg-[#0a0a0a] border border-[#2a2a2a] rounded-[10px] px-3.5 py-2.5 text-[13px] text-[#e2e8f0] placeholder:text-[#7b8aa0] focus:outline-none focus:border-[#81e4c4] mb-4" />
+
+            {closeError && <p className="text-[12px] text-[#f87171] mb-3">{closeError}</p>}
+            <div className="flex gap-2">
+              <button disabled={closing}
+                onClick={async () => {
+                  setClosing(true); setCloseError("")
+                  try {
+                    const u = await closeProject(project.id, {
+                      outcome: closeOutcome,
+                      candidate_id: closeOutcome === "filled_us" && closePlacedId ? closePlacedId : undefined,
+                      note: closeNote.trim() || undefined,
+                    })
+                    setProject(p => p ? { ...p, ...u } : p)
+                    setShowCloseModal(false)
+                  } catch (e: unknown) {
+                    setCloseError(e instanceof Error ? e.message : "Could not close the project")
+                  }
+                  setClosing(false)
+                }}
+                className="flex-1 bg-[#81e4c4] hover:bg-[#6dd4b4] disabled:opacity-50 text-black text-[13px] font-medium py-2.5 rounded-[10px] transition">
+                {closing ? "Closing…" : "Close project"}
+              </button>
+              <button onClick={() => setShowCloseModal(false)} className="text-[13px] text-[#94a3b8] hover:text-white px-4 py-2.5 transition">Cancel</button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Share modal */}
       {showShareModal && shareLink && (

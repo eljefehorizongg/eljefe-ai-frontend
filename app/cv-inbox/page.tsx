@@ -3,10 +3,11 @@ import { useEffect, useState, useRef, useCallback } from "react"
 import { useRouter } from "next/navigation"
 import { supabase } from "@/lib/supabase"
 import AppSidebar from "@/components/AppSidebar"
+import { isClosed } from "@/lib/projectStatus"
 import { getProjects, getTalentPool, deleteTalentPoolEntry, routeCVs, screenCVFromInbox, addToTalentPool, screenTalentPoolEntry, TalentPoolEntry, CVRoutingResult } from "@/lib/api"
 import { Upload, Trash2, Briefcase, ChevronDown, X, Check, AlertCircle, Loader2 } from "lucide-react"
 
-interface Project { id: string; title: string }
+interface Project { id: string; title: string; status?: string | null }
 
 type RoutingCardState = "pending" | "screening" | "saving" | "done" | "error"
 
@@ -39,7 +40,7 @@ export default function CVInbox() {
     supabase.auth.getSession().then(({ data }) => {
       if (!data.session) router.push("/login")
     })
-    getProjects().then(p => setProjects(p || []))
+    getProjects().then((p: Project[] | null) => setProjects((p || []).filter(x => !isClosed(x))))
   }, [router])
 
   useEffect(() => {

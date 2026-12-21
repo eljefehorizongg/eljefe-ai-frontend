@@ -3,11 +3,15 @@ import React, { useEffect, useState, useRef } from "react"
 import { useRouter } from "next/navigation"
 import Link from "next/link"
 import { supabase } from "@/lib/supabase"
+import { isClosed, outcomeOf } from "@/lib/projectStatus"
 import { CURRENCIES, PERIODS, EXTRAS, EMPLOYMENT_TYPES, WORK_ARRANGEMENTS, SENIORITIES, quickBands, digitsOnly, withCommas, salaryLabel, type Period } from "@/lib/pay"
 import { getProjects, createProject, getCredits, buyCredits, chatWithAI, getSubscription, createSubscription, getStats, suggestProjectMeta, getWhoToCall, WhoToCallData, CallTodayItem, getNotifications, markNotificationsRead, AppNotification } from "@/lib/api"
 import { Plus, LogOut, FolderOpen, ArrowRight, Sparkles, ArrowUp, ChevronDown, Coins, Gem, PartyPopper, CreditCard, Star, Map as MapIcon, Check, Home, Settings, ChevronUp, Zap, Users, BarChart2, HelpCircle, FileText, Shield, Inbox, RefreshCw, MessageCircle, Heart, Bell } from "lucide-react"
 
-interface Project { id: string; title: string; candidate_count: number; created_at: string; grade_counts?: { A: number; B: number; C: number } }
+interface Project {
+  id: string; title: string; candidate_count: number; created_at: string; grade_counts?: { A: number; B: number; C: number }
+  status?: string | null; closed_at?: string | null; closed_outcome?: string | null; closed_candidate_name?: string | null
+}
 interface Credits { credits: number; referral_code: string; subscription_plan?: string | null; subscription_status?: string | null }
 interface Subscription { subscription_plan: string | null; subscription_status: string | null }
 
@@ -37,6 +41,7 @@ function Chip({ active, onClick, children, round }: { active: boolean; onClick: 
 export default function Dashboard() {
   const router = useRouter()
   const [projects, setProjects]   = useState<Project[]>([])
+  const [projectFilter, setProjectFilter] = useState<"open" | "closed">("open")
   const [credits, setCredits]     = useState<Credits | null>(null)
   const [userName, setUserName]   = useState("")
   const [userEmail, setUserEmail] = useState("")
@@ -182,6 +187,9 @@ export default function Dashboard() {
     }, 1200)
     return () => { if (suggestTimer.current) clearTimeout(suggestTimer.current) }
   }, [newJD])
+
+  const openProjects = projects.filter(p => !isClosed(p))
+  const closedProjects = projects.filter(p => isClosed(p))
 
   function handleLocationInput(val: string) {
     setNewLocation(val)
@@ -337,14 +345,14 @@ export default function Dashboard() {
           <div className="pt-3 pb-1 px-3">
             <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#7b8aa0]">Projects</span>
           </div>
-          {projects.slice(0, 6).map(p => (
+          {openProjects.slice(0, 6).map(p => (
             <Link key={p.id} href={`/project/${p.id}`}
               className="flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-[12px] text-[#94a3b8] hover:text-white hover:bg-[#161616] transition truncate">
               <FolderOpen size={13} className="flex-shrink-0" />
               <span className="truncate">{p.title}</span>
             </Link>
           ))}
-          {projects.length === 0 && (
+          {openProjects.length === 0 && (
             <p className="px-3 text-[11px] text-[#64748b]">No projects yet</p>
           )}
         </nav>
@@ -447,12 +455,12 @@ export default function Dashboard() {
 
           {/* Summary tiles */}
           {(() => {
-            const screened = projects.reduce((n, p) => n + (p.grade_counts ? p.grade_counts.A + p.grade_counts.B + p.grade_counts.C : p.candidate_count), 0)
-            const strong = projects.reduce((n, p) => n + (p.grade_counts?.A ?? 0), 0)
+            const screened = openProjects.reduce((n, p) => n + (p.grade_counts ? p.grade_counts.A + p.grade_counts.B + p.grade_counts.C : p.candidate_count), 0)
+            const strong = openProjects.reduce((n, p) => n + (p.grade_counts?.A ?? 0), 0)
             return (
               <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5 mb-7">
                 {[
-                  { label: "PROJECTS",   value: projects.length,        color: "#ffffff" },
+                  { label: "PROJECTS",   value: openProjects.length,    color: "#ffffff" },
                   { label: "SCREENED",   value: screened,               color: "#ffffff" },
                   { label: "STRONG FIT", value: strong,                 color: "#3dd47a" },
                   { label: "CREDITS",    value: credits?.credits ?? 0,  color: "#81e4c4" },
@@ -897,60 +905,85 @@ export default function Dashboard() {
 
 
           {/* Projects grid */}
-          <div>
-            <div className="flex items-center justify-between mb-3">
-              <h2 className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#81e4c4]">Recent projects</h2>
-              <button onClick={() => setShowNew(true)}
-                className="text-xs text-[#81e4c4] hover:opacity-80 transition flex items-center gap-1">
-                <Plus size={11} /> New
-              </button>
-            </div>
+          {(() => {
+            const list = projectFilter === "closed" ? closedProjects : openProjects
+            return (
+              <div>
+                <div className="flex items-center justify-between mb-3 gap-3">
+                  <h2 className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#81e4c4]">Projects</h2>
+                  <div className="flex items-center gap-2">
+                    {([["open", "Open", openProjects.length], ["closed", "Closed", closedProjects.length]] as const).map(([id, label, n]) => (
+                      <button key={id} onClick={() => setProjectFilter(id)}
+                        className={`text-[12px] rounded-full px-3 py-0.5 border transition ${
+                          projectFilter === id ? "text-[#81e4c4] bg-[#0d2e22] border-[#1a5c40]" : "text-[#94a3b8] bg-[#1a1a1a] border-[#262626] hover:text-white"}`}>
+                        {label} <span className="tabular-nums opacity-80">{n}</span>
+                      </button>
+                    ))}
+                    <button onClick={() => setShowNew(true)}
+                      className="text-xs text-[#81e4c4] hover:opacity-80 transition flex items-center gap-1 ml-1">
+                      <Plus size={11} /> New
+                    </button>
+                  </div>
+                </div>
 
-            {projects.length === 0 ? (
-              <div className="text-center py-16 text-[#7b8aa0]">
-                <FolderOpen size={32} className="mx-auto mb-3 opacity-30" />
-                <p className="text-sm text-[#7b8aa0]">No projects yet — create one to start screening</p>
-              </div>
-            ) : (
-              <div className="grid grid-cols-2 gap-3">
-                {projects.map(p => {
-                  const gc = p.grade_counts
-                  const total = gc ? gc.A + gc.B + gc.C : 0
-                  const real = gc ? total : p.candidate_count
-                  return (
-                    <div key={p.id}
-                      onClick={() => router.push(`/project/${p.id}`)}
-                      className="cursor-pointer rounded-xl px-4 py-3.5 transition group hover:border-[#2f2f2f]"
-                      style={{ background: "#131313", border: "1px solid #202020" }}>
-                      <div className="flex items-start justify-between gap-2">
-                        <span className="text-[14px] text-white group-hover:text-[#81e4c4] transition leading-snug line-clamp-2">{p.title}</span>
-                        <ArrowRight size={15} className="text-[#7b8aa0] group-hover:text-[#81e4c4] transition flex-shrink-0 mt-0.5" />
-                      </div>
-                      <p className="text-[12px] text-[#94a3b8] mt-1">
-                        {real} {real === 1 ? "candidate" : "candidates"} · {new Date(p.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}
-                      </p>
-                      {gc && total > 0 ? (
-                        <>
-                          <div className="flex gap-0.5 h-[5px] rounded-full overflow-hidden mt-3">
-                            {gc.A > 0 && <div style={{ flex: gc.A, background: "#3dd47a" }} />}
-                            {gc.B > 0 && <div style={{ flex: gc.B, background: "#f59e0b" }} />}
-                            {gc.C > 0 && <div style={{ flex: gc.C, background: "#475569" }} />}
+                {list.length === 0 ? (
+                  <div className="text-center py-16 text-[#7b8aa0]">
+                    <FolderOpen size={32} className="mx-auto mb-3 opacity-30" />
+                    <p className="text-sm text-[#7b8aa0]">
+                      {projectFilter === "closed" ? "No closed projects yet. Close a project from its page when the job is filled." : "No open projects. Create one to start screening."}
+                    </p>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-2 gap-3">
+                    {list.map(p => {
+                      const gc = p.grade_counts
+                      const total = gc ? gc.A + gc.B + gc.C : 0
+                      const real = gc ? total : p.candidate_count
+                      const closed = isClosed(p)
+                      const o = outcomeOf(p)
+                      return (
+                        <div key={p.id}
+                          onClick={() => router.push(`/project/${p.id}`)}
+                          className={`cursor-pointer rounded-xl px-4 py-3.5 transition group hover:border-[#2f2f2f] ${closed ? "opacity-85" : ""}`}
+                          style={{ background: "#131313", border: "1px solid #202020" }}>
+                          <div className="flex items-start justify-between gap-2">
+                            <span className="text-[14px] text-white group-hover:text-[#81e4c4] transition leading-snug line-clamp-2">{p.title}</span>
+                            {closed ? (
+                              <span className="text-[10px] font-semibold px-2 py-px rounded-full flex-shrink-0 whitespace-nowrap"
+                                style={{ color: o.color, background: o.bg, border: `1px solid ${o.border}`, letterSpacing: "0.06em" }}>{o.tag}</span>
+                            ) : (
+                              <ArrowRight size={15} className="text-[#7b8aa0] group-hover:text-[#81e4c4] transition flex-shrink-0 mt-0.5" />
+                            )}
                           </div>
-                          <div className="flex gap-3 text-[12px] mt-2">
-                            {gc.A > 0 && <span style={{ color: "#3dd47a" }}>{gc.A} strong</span>}
-                            {gc.B > 0 && <span style={{ color: "#f59e0b" }}>{gc.B} consider</span>}
-                            {gc.C > 0 && <span style={{ color: "#94a3b8" }}>{gc.C} pass</span>}
-                          </div>
-                        </>
-                      ) : (
-                        <p className="text-[12px] text-[#7b8aa0] mt-3">No candidates yet</p>
-                      )}
-                    </div>
-                  )
-                })}
+                          <p className="text-[12px] text-[#94a3b8] mt-1">
+                            {closed
+                              ? `Closed ${p.closed_at ? new Date(p.closed_at).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : ""}${p.closed_candidate_name ? ` · placed ${p.closed_candidate_name}` : ""}`
+                              : `${real} ${real === 1 ? "candidate" : "candidates"} · ${new Date(p.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}`}
+                          </p>
+                          {gc && total > 0 ? (
+                            <>
+                              <div className="flex gap-0.5 h-[5px] rounded-full overflow-hidden mt-3">
+                                {gc.A > 0 && <div style={{ flex: gc.A, background: "#3dd47a" }} />}
+                                {gc.B > 0 && <div style={{ flex: gc.B, background: "#f59e0b" }} />}
+                                {gc.C > 0 && <div style={{ flex: gc.C, background: "#475569" }} />}
+                              </div>
+                              <div className="flex gap-3 text-[12px] mt-2">
+                                {gc.A > 0 && <span style={{ color: "#3dd47a" }}>{gc.A} strong</span>}
+                                {gc.B > 0 && <span style={{ color: "#f59e0b" }}>{gc.B} consider</span>}
+                                {gc.C > 0 && <span style={{ color: "#94a3b8" }}>{gc.C} pass</span>}
+                              </div>
+                            </>
+                          ) : (
+                            <p className="text-[12px] text-[#7b8aa0] mt-3">No candidates yet</p>
+                          )}
+                        </div>
+                      )
+                    })}
+                  </div>
+                )}
               </div>
-            )}
-          </div>
+            )
+          })()}
 
 
         </div>
