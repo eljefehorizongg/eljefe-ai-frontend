@@ -1,10 +1,10 @@
 "use client"
 import { useEffect, useState, useRef, useCallback } from "react"
 import { useRouter } from "next/navigation"
-import Link from "next/link"
 import { supabase } from "@/lib/supabase"
+import AppSidebar from "@/components/AppSidebar"
 import { getProjects, getTalentPool, deleteTalentPoolEntry, routeCVs, screenCVFromInbox, addToTalentPool, screenTalentPoolEntry, TalentPoolEntry, CVRoutingResult } from "@/lib/api"
-import { Home, Inbox, Upload, Trash2, Briefcase, ChevronDown, X, Check, AlertCircle, Loader2, FolderOpen } from "lucide-react"
+import { Upload, Trash2, Briefcase, ChevronDown, X, Check, AlertCircle, Loader2 } from "lucide-react"
 
 interface Project { id: string; title: string }
 
@@ -133,184 +133,146 @@ export default function CVInbox() {
   }
 
   const confidenceColor = (c: number) =>
-    c >= 80 ? "#81e4c4" : c >= 60 ? "#facc15" : "#64748b"
+    c >= 80 ? "#3dd47a" : c >= 60 ? "#f59e0b" : "#94a3b8"
+
+  const cardStyle = { background: "#131313", border: "1px solid #202020" }
+  const chip = { color: "#94a3b8", background: "#1a1a1a", border: "1px solid #262626" }
 
   return (
-    <div className="min-h-screen bg-[#111111] text-[#e2e8f0] flex">
-      {/* Sidebar */}
-      <aside className="w-56 flex-shrink-0 border-r border-[#1a1a1a] flex flex-col h-screen sticky top-0">
-        <div className="px-5 py-5 border-b border-[#1a1a1a]">
-          <img src="/logo.png" alt="El Jefe AI" className="h-6" />
-        </div>
-        <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
-          <Link href="/dashboard"
-            className="flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium text-[#64748b] hover:text-[#e2e8f0] hover:bg-[#1a1a1a] transition">
-            <Home size={15} className="text-[#81e4c4]" />
-            Home
-          </Link>
-          <Link href="/cv-inbox"
-            className="flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium text-[#e2e8f0] bg-[#1a1a1a]">
-            <Inbox size={15} className="text-[#81e4c4]" />
-            CV Inbox
-          </Link>
-          <div className="pt-3 pb-1 px-3">
-            <span className="text-[10px] font-bold uppercase tracking-widest text-[#475569]">Projects</span>
-          </div>
-          {projects.slice(0, 6).map(p => (
-            <Link key={p.id} href={`/project/${p.id}`}
-              className="flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm text-[#64748b] hover:text-[#e2e8f0] hover:bg-[#1a1a1a] transition truncate">
-              <FolderOpen size={13} className="flex-shrink-0" />
-              <span className="truncate">{p.title}</span>
-            </Link>
-          ))}
-        </nav>
-      </aside>
+    <div className="min-h-screen bg-[#0a0a0a] text-[#e2e8f0] flex">
+      <AppSidebar active="cv-inbox" />
 
-      {/* Main */}
-      <main className="flex-1 flex flex-col min-h-screen">
-        <header className="px-8 pt-8 pb-6">
-          <h1 className="text-2xl font-semibold text-[#e2e8f0]">CV Inbox</h1>
-          <p className="text-sm text-[#64748b] mt-1">Drop CVs to route them to the best-fit job, or save to Talent Pool</p>
+      <main className="ml-56 flex-1 flex flex-col min-h-screen">
+        <header className="px-10 pt-8 pb-5">
+          <h1 className="text-[22px] font-medium text-white">CV inbox</h1>
+          <p className="text-[13px] text-[#94a3b8] mt-1">Drop CVs to route them to the best-fit job, or save them to your talent pool.</p>
         </header>
 
         {/* Tabs */}
-        <div className="px-8 flex gap-1 border-b border-[#1a1a1a]">
+        <div className="px-10 flex gap-7 border-b border-[#1a1a1a]">
           {(["route", "pool"] as const).map(t => (
             <button key={t} onClick={() => setTab(t)}
-              className={`px-4 py-2.5 text-sm font-medium rounded-t-lg transition ${
-                tab === t
-                  ? "text-[#81e4c4] border-b-2 border-[#81e4c4] -mb-px"
-                  : "text-[#64748b] hover:text-[#e2e8f0]"
-              }`}>
-              {t === "route" ? "Route CVs" : "Talent Pool"}
+              className={`pb-3 text-[13px] border-b-2 transition ${
+                tab === t ? "border-[#81e4c4] text-white font-medium" : "border-transparent text-[#94a3b8] hover:text-white"}`}>
+              {t === "route" ? "Route CVs" : "Talent pool"}
             </button>
           ))}
         </div>
 
-        <div className="flex-1 px-8 py-6">
+        <div className="flex-1 px-10 py-6">
 
           {/* ── Route CVs tab ── */}
           {tab === "route" && (
-            <div className="max-w-3xl space-y-5">
-              {/* Drop zone */}
+            <div className="max-w-3xl space-y-4">
               {!routing && cards.length === 0 && (
                 <div
                   onDragOver={e => { e.preventDefault(); setDragOver(true) }}
                   onDragLeave={() => setDragOver(false)}
                   onDrop={onDrop}
                   onClick={() => fileInputRef.current?.click()}
-                  className={`border-2 border-dashed rounded-xl p-12 flex flex-col items-center gap-3 cursor-pointer transition ${
-                    dragOver
-                      ? "border-[#81e4c4] bg-[#81e4c4]/5"
-                      : "border-[#2a2a2a] hover:border-[#3a3a3a] hover:bg-[#1a1a1a]"
-                  }`}>
-                  <Upload size={28} className="text-[#81e4c4]" />
-                  <div className="text-center">
-                    <p className="text-sm font-medium text-[#e2e8f0]">Drop CVs here</p>
-                    <p className="text-xs text-[#64748b] mt-0.5">PDF, DOCX, TXT — multiple files at once</p>
+                  className={`border border-dashed rounded-2xl py-14 px-6 flex flex-col items-center gap-3 cursor-pointer transition ${
+                    dragOver ? "border-[#81e4c4] bg-[#81e4c4]/5" : "border-[#2a2a2a] hover:border-[#3a3a3a] bg-[#0f0f0f]"}`}>
+                  <div className="w-11 h-11 rounded-xl flex items-center justify-center" style={{ background: "#0d2e22", border: "1px solid #1a5c40" }}>
+                    <Upload size={20} className="text-[#81e4c4]" />
                   </div>
-                  <input
-                    ref={fileInputRef}
-                    type="file"
-                    multiple
-                    accept=".pdf,.docx,.doc,.txt"
-                    className="hidden"
-                    onChange={e => e.target.files && handleFiles(e.target.files)}
-                  />
+                  <div className="text-center">
+                    <p className="text-[14px] text-white">Drop CVs here</p>
+                    <p className="text-[12px] text-[#94a3b8] mt-0.5">PDF, DOCX or TXT. Several files at once is fine.</p>
+                  </div>
+                  <input ref={fileInputRef} type="file" multiple accept=".pdf,.docx,.doc,.txt" className="hidden"
+                    onChange={e => e.target.files && handleFiles(e.target.files)} />
                 </div>
               )}
 
               {routing && (
-                <div className="border-2 border-dashed border-[#2a2a2a] rounded-xl p-12 flex flex-col items-center gap-3">
-                  <Loader2 size={28} className="text-[#81e4c4] animate-spin" />
-                  <p className="text-sm text-[#64748b]">Analysing CVs and matching to jobs…</p>
+                <div className="border border-dashed border-[#2a2a2a] rounded-2xl py-14 flex flex-col items-center gap-3">
+                  <Loader2 size={26} className="text-[#81e4c4] animate-spin" />
+                  <p className="text-[13px] text-[#94a3b8]">Analysing CVs and matching them to jobs…</p>
                 </div>
               )}
 
               {/* Result cards */}
               {cards.map((card, idx) => (
-                <div key={idx} className="bg-[#1a1a1a] border border-[#2a2a2a] rounded-xl p-5">
+                <div key={idx} className="rounded-2xl p-5" style={cardStyle}>
                   <div className="flex items-start justify-between gap-4">
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="font-medium text-[#e2e8f0]">{card.name || card.filename}</span>
+                        <span className="text-[15px] text-white">{card.name || card.filename}</span>
                         {card.extracted_role && (
-                          <span className="text-[11px] text-[#64748b] bg-[#2a2a2a] px-2 py-0.5 rounded-full">{card.extracted_role}</span>
+                          <span className="text-[12px] text-[#94a3b8] rounded-full px-2.5 py-px" style={{ background: "#1a1a1a", border: "1px solid #262626" }}>{card.extracted_role}</span>
                         )}
                       </div>
                       {card.extracted_skills?.length > 0 && (
-                        <div className="flex gap-1.5 flex-wrap mt-2">
+                        <div className="flex gap-1.5 flex-wrap mt-2.5">
                           {card.extracted_skills.slice(0, 5).map((s, i) => (
-                            <span key={i} className="text-[10px] text-[#81e4c4] bg-[#81e4c4]/10 px-2 py-0.5 rounded-full">{s}</span>
+                            <span key={i} className="text-[11px] rounded-md px-2 py-0.5" style={chip}>{s}</span>
                           ))}
                         </div>
                       )}
                     </div>
                     {card.state === "pending" && (
-                      <button onClick={() => handleSkip(idx)} className="text-[#475569] hover:text-[#e2e8f0] flex-shrink-0">
-                        <X size={14} />
+                      <button onClick={() => handleSkip(idx)} aria-label="Skip this CV" className="text-[#7b8aa0] hover:text-white flex-shrink-0 transition">
+                        <X size={15} />
                       </button>
                     )}
                   </div>
 
-                  {/* Best match */}
                   {card.state === "pending" && (
-                    <div className="mt-4 space-y-3">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span className="text-xs text-[#64748b]">Best match:</span>
-                        {card.best_project_title ? (
-                          <span className="text-xs font-medium text-[#e2e8f0]">{card.best_project_title}</span>
-                        ) : (
-                          <span className="text-xs text-[#475569]">No open job matched</span>
-                        )}
-                        {card.confidence > 0 && (
-                          <span className="text-xs font-semibold" style={{ color: confidenceColor(card.confidence) }}>
-                            {card.confidence}% fit
-                          </span>
-                        )}
+                    <div className="mt-4 pt-4 space-y-3" style={{ borderTop: "1px solid #202020" }}>
+                      <div>
+                        <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#81e4c4] mb-1.5">Best match</p>
+                        <div className="flex items-center gap-2 flex-wrap">
+                          {card.best_project_title ? (
+                            <span className="text-[13px] text-[#e2e8f0]">{card.best_project_title}</span>
+                          ) : (
+                            <span className="text-[13px] text-[#94a3b8]">No open job matched</span>
+                          )}
+                          {card.confidence > 0 && (
+                            <span className="text-[12px] font-medium tabular-nums" style={{ color: confidenceColor(card.confidence) }}>
+                              {card.confidence}% fit
+                            </span>
+                          )}
+                        </div>
+                        {card.reason && <p className="text-[12px] text-[#94a3b8] mt-1 leading-relaxed">{card.reason}</p>}
                       </div>
-                      {card.reason && (
-                        <p className="text-xs text-[#64748b] italic">{card.reason}</p>
-                      )}
 
                       {/* Project picker if switching */}
                       <div className="relative">
                         <button
                           onClick={() => updateCard(idx, { showProjectPicker: !card.showProjectPicker })}
-                          className="flex items-center gap-1.5 text-xs text-[#64748b] hover:text-[#e2e8f0] transition">
+                          className="flex items-center gap-1.5 text-[12px] text-[#94a3b8] hover:text-white transition">
                           <ChevronDown size={12} />
                           {card.selectedProjectId
                             ? `Assign to: ${projects.find(p => p.id === card.selectedProjectId)?.title ?? "…"}`
                             : "Pick a job to screen for"}
                         </button>
                         {card.showProjectPicker && (
-                          <div className="absolute top-6 left-0 z-20 bg-[#161616] border border-[#2a2a2a] rounded-lg shadow-xl py-1 min-w-[200px] max-h-48 overflow-y-auto">
+                          <div className="absolute top-6 left-0 z-20 bg-[#161616] border border-[#2a2a2a] rounded-xl shadow-xl py-1 min-w-[220px] max-h-48 overflow-y-auto">
                             {projects.map(p => (
                               <button key={p.id} onClick={() => updateCard(idx, { selectedProjectId: p.id, showProjectPicker: false })}
-                                className="w-full text-left px-3 py-2 text-xs text-[#e2e8f0] hover:bg-[#2a2a2a] transition truncate">
+                                className="w-full text-left px-3 py-2 text-[12px] text-[#e2e8f0] hover:bg-[#222] transition truncate">
                                 {p.title}
                               </button>
                             ))}
-                            {projects.length === 0 && (
-                              <p className="px-3 py-2 text-xs text-[#64748b]">No open projects</p>
-                            )}
+                            {projects.length === 0 && <p className="px-3 py-2 text-[12px] text-[#94a3b8]">No open projects</p>}
                           </div>
                         )}
                       </div>
 
-                      <div className="flex gap-2 pt-1">
+                      <div className="flex items-center gap-2 pt-1 flex-wrap">
                         <button
                           disabled={!card.selectedProjectId}
                           onClick={() => handleScreen(idx)}
-                          className="px-3 py-1.5 bg-[#81e4c4] text-[#111111] text-xs font-semibold rounded-lg hover:bg-[#6dd4b2] disabled:opacity-40 disabled:cursor-not-allowed transition">
-                          Screen for this job — 1 credit
+                          className="px-3.5 py-2 text-[12px] font-medium rounded-lg transition disabled:opacity-40 disabled:cursor-not-allowed hover:opacity-80"
+                          style={{ color: "#81e4c4", background: "#0d2e22", border: "1px solid #1a5c40" }}>
+                          Screen for this job · 1 credit
                         </button>
                         <button onClick={() => handleSaveToPool(idx)}
-                          className="px-3 py-1.5 bg-[#2a2a2a] text-[#e2e8f0] text-xs font-medium rounded-lg hover:bg-[#3a3a3a] transition">
-                          Save to Talent Pool
+                          className="px-3.5 py-2 text-[12px] text-[#cbd5e1] rounded-lg transition hover:border-[#3a3a3a]"
+                          style={{ background: "#161616", border: "1px solid #262626" }}>
+                          Save to talent pool
                         </button>
-                        <button onClick={() => handleSkip(idx)}
-                          className="px-3 py-1.5 text-xs text-[#475569] hover:text-[#e2e8f0] transition">
+                        <button onClick={() => handleSkip(idx)} className="px-2.5 py-2 text-[12px] text-[#94a3b8] hover:text-white transition">
                           Skip
                         </button>
                       </div>
@@ -318,36 +280,24 @@ export default function CVInbox() {
                   )}
 
                   {card.state === "screening" && (
-                    <div className="mt-4 flex items-center gap-2 text-xs text-[#64748b]">
-                      <Loader2 size={12} className="animate-spin" /> Screening…
-                    </div>
+                    <div className="mt-4 flex items-center gap-2 text-[12px] text-[#94a3b8]"><Loader2 size={12} className="animate-spin" /> Screening…</div>
                   )}
-
                   {card.state === "saving" && (
-                    <div className="mt-4 flex items-center gap-2 text-xs text-[#64748b]">
-                      <Loader2 size={12} className="animate-spin" /> Saving…
-                    </div>
+                    <div className="mt-4 flex items-center gap-2 text-[12px] text-[#94a3b8]"><Loader2 size={12} className="animate-spin" /> Saving…</div>
                   )}
-
                   {card.state === "done" && (
-                    <div className="mt-4 flex items-center gap-2 text-xs text-[#81e4c4]">
-                      <Check size={12} /> {card.doneMessage}
-                    </div>
+                    <div className="mt-4 flex items-center gap-2 text-[12px] text-[#3dd47a]"><Check size={12} /> {card.doneMessage}</div>
                   )}
-
                   {card.state === "error" && (
-                    <div className="mt-4 flex items-center gap-2 text-xs text-red-400">
-                      <AlertCircle size={12} /> {card.errorMessage}
-                    </div>
+                    <div className="mt-4 flex items-center gap-2 text-[12px] text-[#f87171]"><AlertCircle size={12} /> {card.errorMessage}</div>
                   )}
                 </div>
               ))}
 
-              {/* Upload more button once results shown */}
               {cards.length > 0 && !routing && (
                 <button
                   onClick={() => { setCards([]); fileInputRef.current?.click() }}
-                  className="flex items-center gap-2 text-sm text-[#64748b] hover:text-[#81e4c4] transition">
+                  className="flex items-center gap-2 text-[13px] text-[#94a3b8] hover:text-[#81e4c4] transition">
                   <Upload size={14} /> Upload more CVs
                 </button>
               )}
@@ -358,70 +308,64 @@ export default function CVInbox() {
           {tab === "pool" && (
             <div className="max-w-3xl space-y-3">
               {loadingPool && (
-                <div className="flex items-center gap-2 text-sm text-[#64748b] py-8 justify-center">
+                <div className="flex items-center gap-2 text-[13px] text-[#94a3b8] py-10 justify-center">
                   <Loader2 size={16} className="animate-spin" /> Loading talent pool…
                 </div>
               )}
               {!loadingPool && pool.length === 0 && (
                 <div className="text-center py-16">
-                  <Briefcase size={32} className="text-[#2a2a2a] mx-auto mb-3" />
-                  <p className="text-sm text-[#64748b]">No candidates in your Talent Pool yet</p>
-                  <p className="text-xs text-[#475569] mt-1">Save unassigned CVs from the Route CVs tab</p>
+                  <Briefcase size={30} className="text-[#2a2a2a] mx-auto mb-3" />
+                  <p className="text-[14px] text-[#cbd5e1]">No candidates in your talent pool yet</p>
+                  <p className="text-[12px] text-[#94a3b8] mt-1">Save unassigned CVs from the Route CVs tab.</p>
                 </div>
               )}
               {pool.map(entry => (
-                <div key={entry.id} className="bg-[#1a1a1a] border border-[#2a2a2a] rounded-xl p-5 flex items-start gap-4">
+                <div key={entry.id} className="rounded-2xl p-5 flex items-start gap-4" style={cardStyle}>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="font-medium text-[#e2e8f0]">{entry.name}</span>
+                      <span className="text-[15px] text-white">{entry.name}</span>
                       {entry.extracted_role && (
-                        <span className="text-[11px] text-[#64748b] bg-[#2a2a2a] px-2 py-0.5 rounded-full">{entry.extracted_role}</span>
+                        <span className="text-[12px] text-[#94a3b8] rounded-full px-2.5 py-px" style={{ background: "#1a1a1a", border: "1px solid #262626" }}>{entry.extracted_role}</span>
                       )}
                     </div>
                     {entry.extracted_skills?.length > 0 && (
-                      <div className="flex gap-1.5 flex-wrap mt-2">
+                      <div className="flex gap-1.5 flex-wrap mt-2.5">
                         {entry.extracted_skills.slice(0, 5).map((s, i) => (
-                          <span key={i} className="text-[10px] text-[#81e4c4] bg-[#81e4c4]/10 px-2 py-0.5 rounded-full">{s}</span>
+                          <span key={i} className="text-[11px] rounded-md px-2 py-0.5" style={chip}>{s}</span>
                         ))}
                       </div>
                     )}
-                    <p className="text-[10px] text-[#475569] mt-2">
-                      Added {new Date(entry.created_at).toLocaleDateString()}
-                    </p>
+                    <p className="text-[12px] text-[#7b8aa0] mt-2.5">Added {new Date(entry.created_at).toLocaleDateString()}</p>
                   </div>
                   <div className="flex items-center gap-2 flex-shrink-0">
-                    {/* Screen for job picker */}
                     <div className="relative">
                       <button
                         disabled={screeningEntry[entry.id]}
                         onClick={() => setEntryPickerOpen(entryPickerOpen === entry.id ? null : entry.id)}
-                        className="flex items-center gap-1.5 px-3 py-1.5 bg-[#2a2a2a] hover:bg-[#3a3a3a] text-xs text-[#e2e8f0] rounded-lg transition disabled:opacity-50">
+                        className="flex items-center gap-1.5 px-3 py-2 text-[12px] text-[#cbd5e1] rounded-lg transition disabled:opacity-50 hover:border-[#3a3a3a]"
+                        style={{ background: "#161616", border: "1px solid #262626" }}>
                         {screeningEntry[entry.id]
                           ? <><Loader2 size={11} className="animate-spin" /> Screening…</>
-                          : <><Briefcase size={11} /> Screen for job <ChevronDown size={10} /></>
-                        }
+                          : <><Briefcase size={11} /> Screen for job <ChevronDown size={10} /></>}
                       </button>
                       {entryPickerOpen === entry.id && (
                         <>
                           <div className="fixed inset-0 z-10" onClick={() => setEntryPickerOpen(null)} />
-                          <div className="absolute right-0 top-9 z-20 bg-[#161616] border border-[#2a2a2a] rounded-lg shadow-xl py-1 min-w-[180px] max-h-48 overflow-y-auto">
+                          <div className="absolute right-0 top-10 z-20 bg-[#161616] border border-[#2a2a2a] rounded-xl shadow-xl py-1 min-w-[200px] max-h-48 overflow-y-auto">
                             {projects.map(p => (
                               <button key={p.id} onClick={() => handleScreenEntry(entry.id, p.id)}
-                                className="w-full text-left px-3 py-2 text-xs text-[#e2e8f0] hover:bg-[#2a2a2a] transition truncate">
+                                className="w-full text-left px-3 py-2 text-[12px] text-[#e2e8f0] hover:bg-[#222] transition truncate">
                                 {p.title}
                               </button>
                             ))}
-                            {projects.length === 0 && (
-                              <p className="px-3 py-2 text-xs text-[#64748b]">No open projects</p>
-                            )}
+                            {projects.length === 0 && <p className="px-3 py-2 text-[12px] text-[#94a3b8]">No open projects</p>}
                           </div>
                         </>
                       )}
                     </div>
-                    <button
-                      onClick={() => handleDeleteEntry(entry.id)}
-                      className="p-1.5 text-[#475569] hover:text-red-400 transition rounded-lg hover:bg-[#2a2a2a]">
-                      <Trash2 size={13} />
+                    <button onClick={() => handleDeleteEntry(entry.id)} aria-label="Delete from talent pool"
+                      className="p-2 text-[#7b8aa0] hover:text-[#f87171] transition rounded-lg hover:bg-[#1a1a1a]">
+                      <Trash2 size={14} />
                     </button>
                   </div>
                 </div>

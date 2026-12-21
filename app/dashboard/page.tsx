@@ -5,7 +5,7 @@ import Link from "next/link"
 import { supabase } from "@/lib/supabase"
 import { CURRENCIES, PERIODS, EXTRAS, EMPLOYMENT_TYPES, WORK_ARRANGEMENTS, SENIORITIES, quickBands, digitsOnly, withCommas, salaryLabel, type Period } from "@/lib/pay"
 import { getProjects, createProject, getCredits, buyCredits, chatWithAI, getSubscription, createSubscription, getStats, suggestProjectMeta, getWhoToCall, WhoToCallData, CallTodayItem, getNotifications, markNotificationsRead, AppNotification } from "@/lib/api"
-import { Plus, LogOut, FolderOpen, ArrowRight, Sparkles, ArrowUp, ChevronDown, Home, Settings, ChevronUp, Zap, Users, BarChart2, HelpCircle, FileText, Shield, Inbox, RefreshCw, MessageCircle, Heart, Bell } from "lucide-react"
+import { Plus, LogOut, FolderOpen, ArrowRight, Sparkles, ArrowUp, ChevronDown, Coins, Gem, PartyPopper, CreditCard, Star, Map as MapIcon, Check, Home, Settings, ChevronUp, Zap, Users, BarChart2, HelpCircle, FileText, Shield, Inbox, RefreshCw, MessageCircle, Heart, Bell } from "lucide-react"
 
 interface Project { id: string; title: string; candidate_count: number; created_at: string; grade_counts?: { A: number; B: number; C: number } }
 interface Credits { credits: number; referral_code: string; subscription_plan?: string | null; subscription_status?: string | null }
@@ -103,6 +103,8 @@ export default function Dashboard() {
 
   const [whoToCall, setWhoToCall] = useState<WhoToCallData | null>(null)
   const [showPlansModal, setShowPlansModal] = useState(false)
+  const [selectedPlan, setSelectedPlan] = useState<"solo" | "team" | "agency">("team")
+  const [showTopUp, setShowTopUp] = useState(false)
   const [plansBannerDismissed, setPlansBannerDismissed] = useState(false)
   const [notifications, setNotifications] = useState<AppNotification[]>([])
   const [showNotifDrawer, setShowNotifDrawer] = useState(false)
@@ -823,50 +825,57 @@ export default function Dashboard() {
 
 
           {/* Credit packs */}
-          {credits && credits.credits < 20 && (
-            <div className="mb-8 bg-[#111111] border border-[#2a2a2a] rounded-2xl p-6">
-              <div className="flex items-center gap-2 mb-1">
-                <span className="text-lg">🪙</span>
-                <span className="text-[#f1f5f9] text-sm font-bold">Top up credits</span>
+          {credits && (showTopUp || credits.credits < 20) && (
+            <div className="mb-8 rounded-2xl p-6" style={{ background: "#131313", border: "1px solid #202020" }}>
+              <div className="flex items-center justify-between gap-3 mb-1">
+                <div className="flex items-center gap-3">
+                  <div className="w-[34px] h-[34px] rounded-[9px] flex items-center justify-center flex-shrink-0" style={{ background: "#0d2e22", border: "1px solid #1a5c40" }}>
+                    <Coins size={17} className="text-[#81e4c4]" />
+                  </div>
+                  <span className="text-[15px] font-medium text-white">Top up credits</span>
+                </div>
+                {showTopUp && credits.credits >= 20 && (
+                  <button onClick={() => setShowTopUp(false)} aria-label="Close" className="text-[#7b8aa0] hover:text-white text-base leading-none">✕</button>
+                )}
               </div>
-              <p className="text-[#7b8aa0] text-xs mb-5">Screen more candidates — credits never expire.</p>
+              <p className="text-[13px] text-[#94a3b8] mb-5 ml-[46px]">Screen more candidates. Credits never expire.</p>
 
-              <div className="grid grid-cols-3 gap-3 mb-5">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-5">
                 {([
-                  { pack: "starter" as const, credits: 100, price: 29, rate: "29¢/credit" },
-                  { pack: "pro"     as const, credits: 300, price: 69, rate: "23¢/credit", badge: "Best value" },
-                  { pack: "power"   as const, credits: 600, price: 119, rate: "20¢/credit" },
+                  { pack: "starter" as const, credits: 100, price: 29, rate: "29¢ a credit" },
+                  { pack: "pro"     as const, credits: 300, price: 69, rate: "23¢ a credit", badge: "Best value" },
+                  { pack: "power"   as const, credits: 600, price: 119, rate: "20¢ a credit" },
                 ]).map(({ pack, credits: cr, price, rate, badge }) => (
                   <button key={pack}
                     onClick={async () => { const { url } = await buyCredits(pack); window.location.href = url }}
-                    className="relative bg-[#161616] border border-[#2a2a2a] hover:border-[#81e4c4]/60 hover:bg-[#1a1a1a] rounded-xl p-4 text-left transition group">
+                    className="relative rounded-xl p-4 text-left transition hover:border-[#1a5c40]"
+                    style={{ background: "#161616", border: `1px solid ${badge ? "#1a5c40" : "#262626"}` }}>
                     {badge && (
-                      <span className="absolute -top-2.5 left-3 bg-[#81e4c4] text-black text-[9px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full">
+                      <span className="absolute -top-2.5 left-3 text-[10px] font-semibold uppercase tracking-[0.06em] text-[#81e4c4] px-2 py-px rounded-full" style={{ background: "#0d2e22", border: "1px solid #1a5c40" }}>
                         {badge}
                       </span>
                     )}
-                    <div className="text-[#f1f5f9] text-base font-bold mb-0.5">{cr} <span className="text-xs font-normal text-[#7b8aa0]">credits</span></div>
-                    <div className="text-[#81e4c4] text-sm font-semibold">${price}</div>
-                    <div className="text-[#7b8aa0] text-[10px] mt-1">{rate}</div>
+                    <div className="text-[18px] font-medium text-white leading-tight">{cr} <span className="text-[12px] font-normal text-[#94a3b8]">credits</span></div>
+                    <div className="text-[14px] text-[#81e4c4] mt-0.5">${price}</div>
+                    <div className="text-[11px] text-[#94a3b8] mt-1">{rate}</div>
                   </button>
                 ))}
               </div>
 
-              {/* Custom amount */}
-              <div className="border-t border-[#1e1e1e] pt-4">
-                <p className="text-[#94a3b8] text-[11px] mb-2">Or enter a custom amount <span className="text-[#64748b]">(min 30 credits · 30¢/credit)</span></p>
+              <div className="pt-4" style={{ borderTop: "1px solid #202020" }}>
+                <p className="text-[12px] text-[#94a3b8] mb-2">Or enter a custom amount <span className="text-[#7b8aa0]">(minimum 30 credits, 30¢ a credit)</span></p>
                 <div className="flex items-center gap-2">
-                  <div className="flex items-center gap-1.5 flex-1 bg-[#161616] border border-[#2a2a2a] focus-within:border-[#81e4c4]/50 rounded-lg px-3 py-2 transition">
-                    <span className="text-[#7b8aa0] text-xs">🪙</span>
+                  <div className="flex items-center gap-2 flex-1 bg-[#0a0a0a] border border-[#2a2a2a] focus-within:border-[#81e4c4] rounded-[10px] px-3.5 py-2.5 transition">
                     <input
                       type="number" min={30} step={10}
                       placeholder="e.g. 150"
+                      aria-label="Custom number of credits"
                       value={customCredits}
                       onChange={e => setCustomCredits(e.target.value)}
-                      className="flex-1 bg-transparent text-[#e2e8f0] text-sm placeholder:text-[#7b8aa0] focus:outline-none w-0 min-w-0"
+                      className="flex-1 bg-transparent text-[#e2e8f0] text-[13px] placeholder:text-[#7b8aa0] focus:outline-none w-0 min-w-0"
                     />
                     {customCredits && Number(customCredits) >= 30 && (
-                      <span className="text-[#7b8aa0] text-xs whitespace-nowrap">
+                      <span className="text-[12px] text-[#94a3b8] whitespace-nowrap tabular-nums">
                         = ${(Number(customCredits) * 0.30).toFixed(2)}
                       </span>
                     )}
@@ -878,7 +887,7 @@ export default function Dashboard() {
                       try { const { url } = await buyCredits({ custom: Number(customCredits) }); window.location.href = url }
                       finally { setCustomBuying(false) }
                     }}
-                    className="bg-[#81e4c4] hover:bg-[#6dd4b4] disabled:opacity-30 disabled:cursor-default text-black text-xs font-bold px-4 py-2 rounded-lg transition whitespace-nowrap">
+                    className="bg-[#81e4c4] hover:bg-[#6dd4b4] disabled:opacity-30 disabled:cursor-default text-black text-[13px] font-medium px-5 py-2.5 rounded-[10px] transition whitespace-nowrap">
                     {customBuying ? "…" : "Buy"}
                   </button>
                 </div>
@@ -951,22 +960,22 @@ export default function Dashboard() {
       {showNotifDrawer && (
         <>
           <div className="fixed inset-0 z-30" onClick={() => setShowNotifDrawer(false)} />
-          <div className="fixed top-0 left-56 h-full w-80 z-40 bg-[#0d0d0d] border-r border-[#1a1a1a] flex flex-col shadow-2xl">
-            <div className="flex items-center justify-between px-5 py-4 border-b border-[#1a1a1a]">
+          <div className="fixed top-0 left-56 h-full w-80 z-40 bg-[#111111] border-r border-[#1f1f1f] flex flex-col shadow-2xl">
+            <div className="flex items-center justify-between px-5 py-4 border-b border-[#1f1f1f]">
               <div className="flex items-center gap-2">
                 <Bell size={14} className="text-[#81e4c4]" />
-                <span className="text-sm font-semibold text-[#e2e8f0]">Notifications</span>
+                <span className="text-[14px] font-medium text-white">Notifications</span>
               </div>
-              <button onClick={() => setShowNotifDrawer(false)} className="text-[#7b8aa0] hover:text-[#94a3b8] text-lg leading-none">✕</button>
+              <button onClick={() => setShowNotifDrawer(false)} aria-label="Close" className="text-[#7b8aa0] hover:text-white text-base leading-none">✕</button>
             </div>
             <div className="flex-1 overflow-y-auto">
               {notifications.length === 0 ? (
                 <div className="flex flex-col items-center justify-center h-full gap-3 text-[#7b8aa0] px-6 text-center">
                   <Bell size={28} className="opacity-20" />
-                  <p className="text-sm">No notifications yet — HM decisions will appear here.</p>
+                  <p className="text-[13px]">No notifications yet. Hiring manager decisions will appear here.</p>
                 </div>
               ) : (
-                <div className="divide-y divide-[#1a1a1a]">
+                <div className="divide-y divide-[#1f1f1f]">
                   {notifications.map(n => {
                     const timeAgo = (() => {
                       const mins = Math.floor((Date.now() - new Date(n.created_at).getTime()) / 60000)
@@ -991,24 +1000,24 @@ export default function Dashboard() {
                             router.push(`/project/${n.project_id}`)
                           }
                         }}
-                        className={`px-5 py-4 cursor-pointer hover:bg-[#111111] transition ${!n.is_read ? "bg-[#111111]" : ""}`}>
+                        className={`px-5 py-4 cursor-pointer hover:bg-[#161616] transition ${!n.is_read ? "bg-[#131313]" : ""}`}>
                         <div className="flex items-start gap-3">
                           <div className="w-1.5 h-1.5 rounded-full mt-1.5 flex-shrink-0" style={{ background: n.is_read ? "transparent" : typeColor }} />
                           <div className="flex-1 min-w-0">
-                            <p className="text-sm font-semibold text-[#e2e8f0] leading-snug">{n.title}</p>
-                            {n.body && <p className="text-[11px] text-[#7b8aa0] mt-0.5 truncate">{n.body}</p>}
+                            <p className="text-[13px] text-white leading-snug">{n.title}</p>
+                            {n.body && <p className="text-[12px] text-[#94a3b8] mt-0.5 truncate">{n.body}</p>}
                             <div className="flex items-center justify-between mt-1">
-                              <p className="text-[10px] text-[#2a2a2a]">{timeAgo}</p>
+                              <p className="text-[11px] text-[#7b8aa0]">{timeAgo}</p>
                               <div className="flex items-center gap-2">
                                 {isMarketMap && (
-                                  <span className="text-[10px] text-[#81e4c4]">View results →</span>
+                                  <span className="text-[11px] text-[#81e4c4]">View results →</span>
                                 )}
                                 {n.type === "hm_interested" && n.candidate_id && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(n.candidate_id) && (
                                   <button
                                     onClick={e => { e.stopPropagation(); setShowNotifDrawer(false); router.push(`/candidate/${n.candidate_id}`) }}
-                                    className="text-[10px] px-2 py-0.5 rounded-lg transition-colors"
-                                    style={{ background: "rgba(129,228,196,0.08)", color: "#81e4c4", border: "1px solid rgba(129,228,196,0.2)" }}>
-                                    🗺 Market map
+                                    className="flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-lg transition-colors hover:opacity-80"
+                                    style={{ background: "#0d2e22", color: "#81e4c4", border: "1px solid #1a5c40" }}>
+                                    <MapIcon size={11} /> Market map
                                   </button>
                                 )}
                               </div>
@@ -1028,25 +1037,25 @@ export default function Dashboard() {
       {/* ── Plans upsell banner (contextual, dismissable) ── */}
       {!plansBannerDismissed && !subscription?.subscription_plan && credits && credits.credits < 150 && (
         <div className="fixed bottom-5 left-1/2 -translate-x-1/2 z-40 w-full max-w-lg px-4">
-          <div className="bg-[#111111] border border-[#81e4c4]/25 rounded-2xl px-5 py-4 shadow-2xl flex items-center gap-4"
-               style={{ backdropFilter: "blur(12px)" }}>
-            <div className="w-8 h-8 rounded-xl bg-[#81e4c4]/10 border border-[#81e4c4]/20 flex items-center justify-center flex-shrink-0">
-              <span className="text-base">💎</span>
+          <div className="rounded-2xl px-5 py-4 shadow-2xl flex items-center gap-4"
+               style={{ background: "#131313", border: "1px solid #1a5c40", backdropFilter: "blur(12px)" }}>
+            <div className="w-[34px] h-[34px] rounded-[9px] flex items-center justify-center flex-shrink-0" style={{ background: "#0d2e22", border: "1px solid #1a5c40" }}>
+              <Gem size={16} className="text-[#81e4c4]" />
             </div>
             <div className="flex-1 min-w-0">
-              <p className="text-xs font-semibold text-[#e2e8f0] leading-snug">
+              <p className="text-[13px] text-white leading-snug">
                 {credits.credits < 50
-                  ? "Running low — a plan works out cheaper"
-                  : "You're screening a lot — a plan could save you money"}
+                  ? "Running low. A plan works out cheaper."
+                  : "You're screening a lot. A plan could save you money."}
               </p>
-              <p className="text-[10px] text-[#7b8aa0] mt-0.5">From $49/mo · 500 credits · cancel anytime</p>
+              <p className="text-[11px] text-[#94a3b8] mt-0.5">From $49 a month · 500 credits · cancel anytime</p>
             </div>
             <button onClick={() => setShowPlansModal(true)}
-              className="flex-shrink-0 bg-[#81e4c4] text-black text-[11px] font-bold px-3 py-1.5 rounded-lg hover:bg-[#6dd4b4] transition whitespace-nowrap">
+              className="flex-shrink-0 bg-[#81e4c4] text-black text-[12px] font-medium px-3.5 py-2 rounded-lg hover:bg-[#6dd4b4] transition whitespace-nowrap">
               View plans
             </button>
             <button onClick={() => { setPlansBannerDismissed(true); localStorage.setItem("plansBannerDismissed", String(Date.now())) }}
-              className="text-[#7b8aa0] hover:text-[#94a3b8] text-lg leading-none flex-shrink-0">✕</button>
+              aria-label="Dismiss" className="text-[#7b8aa0] hover:text-white text-base leading-none flex-shrink-0">✕</button>
           </div>
         </div>
       )}
@@ -1055,103 +1064,101 @@ export default function Dashboard() {
       {showPlansModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={() => setShowPlansModal(false)} />
-          <div className="relative bg-[#111111] border border-[#2a2a2a] rounded-2xl p-6 w-full max-w-xl shadow-2xl">
+          <div className="relative rounded-2xl p-6 w-full max-w-md shadow-2xl" style={{ background: "#161616", border: "1px solid #2a2a2a" }}>
             <div className="flex items-center justify-between mb-1">
-              <div className="flex items-center gap-2">
-                <span className="text-lg">💎</span>
-                <span className="text-[#f1f5f9] text-sm font-bold">Monthly plans</span>
-              </div>
-              <button onClick={() => setShowPlansModal(false)} className="text-[#7b8aa0] hover:text-[#94a3b8] text-lg leading-none">✕</button>
+              <span className="text-[16px] font-medium text-white">Choose a plan</span>
+              <button onClick={() => setShowPlansModal(false)} aria-label="Close" className="text-[#7b8aa0] hover:text-white text-base leading-none">✕</button>
             </div>
-            <p className="text-[#94a3b8] text-xs mb-5">Credits refresh every month. Cancel anytime.</p>
-            <div className="grid grid-cols-3 gap-3">
+            <p className="text-[12px] text-[#94a3b8] mb-4">Credits refresh every month. Cancel anytime.</p>
+            <div className="space-y-2">
               {([
-                { id: "solo",   label: "Solo",   price: 49,  credits: 500,  features: ["Chrome extension", "Unlimited projects", "AI candidate chat"] },
-                { id: "team",   label: "Team",   price: 99,  credits: 1500, features: ["Everything in Solo", "Priority screening", "Team sharing"], badge: "Most popular" },
-                { id: "agency", label: "Agency", price: 249, credits: 5000, features: ["Everything in Team", "Bulk screening", "Dedicated support"] },
-              ]).map(({ id, label, price, credits: cr, features, badge }) => (
-                <button key={id}
-                  disabled={subscribing !== null}
-                  onClick={async () => {
-                    setSubscribing(id)
-                    try { const { url } = await createSubscription(id as "solo" | "team" | "agency"); window.location.href = url }
-                    finally { setSubscribing(null) }
-                  }}
-                  className="relative flex flex-col text-left rounded-xl p-4 border bg-[#161616] border-[#2a2a2a] hover:border-[#81e4c4]/60 hover:bg-[#1a1a1a] transition group">
-                  {badge && (
-                    <span className="absolute -top-2.5 left-3 bg-[#81e4c4] text-black text-[9px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full">{badge}</span>
-                  )}
-                  <div className="text-[#f1f5f9] text-sm font-bold mb-0.5">{label}</div>
-                  <div className="text-[#81e4c4] text-base font-bold">${price}<span className="text-[#7b8aa0] text-xs font-normal">/mo</span></div>
-                  <div className="text-[#7b8aa0] text-[10px] mt-1 mb-3">{cr.toLocaleString()} credits/mo</div>
-                  <ul className="space-y-1 mb-1">
-                    {features.map(f => (
-                      <li key={f} className="flex items-center gap-1.5 text-[10px] text-[#64748b]">
-                        <span className="text-[#81e4c4] leading-none">✓</span>{f}
-                      </li>
-                    ))}
-                  </ul>
-                  <div className={`mt-3 text-[10px] font-bold text-center py-1.5 rounded-lg transition ${
-                    subscribing === id ? "bg-[#2a2a2a] text-[#7b8aa0]" : "bg-[#81e4c4]/10 text-[#81e4c4] group-hover:bg-[#81e4c4]/20"
-                  }`}>
-                    {subscribing === id ? "Redirecting…" : "Subscribe"}
-                  </div>
-                </button>
-              ))}
+                { id: "solo",   label: "Solo",   price: 49,  credits: 500,  line: "Chrome extension, unlimited projects, AI candidate chat" },
+                { id: "team",   label: "Team",   price: 99,  credits: 1500, line: "Everything in Solo, priority screening, team sharing", badge: "Popular" },
+                { id: "agency", label: "Agency", price: 249, credits: 5000, line: "Everything in Team, bulk screening, dedicated support" },
+              ] as const).map(({ id, label, price, credits: cr, line, ...rest }) => {
+                const badge = "badge" in rest ? rest.badge : undefined
+                const on = selectedPlan === id
+                return (
+                  <button key={id} type="button" onClick={() => setSelectedPlan(id)}
+                    className="w-full flex items-center gap-3 rounded-xl px-4 py-3 text-left transition"
+                    style={{ background: "#131313", border: `1px solid ${on ? "#1a5c40" : "#202020"}` }}>
+                    <span className="w-4 h-4 rounded-full flex-shrink-0 flex items-center justify-center"
+                      style={{ border: `1px solid ${on ? "#81e4c4" : "#3a3a3a"}`, background: on ? "#0d2e22" : "transparent" }}>
+                      {on && <span className="w-2 h-2 rounded-full bg-[#81e4c4]" />}
+                    </span>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2">
+                        <span className="text-[14px] text-white">{label}</span>
+                        {badge && <span className="text-[10px] uppercase tracking-[0.06em] text-[#81e4c4] rounded-full px-2 py-px" style={{ background: "#0d2e22", border: "1px solid #1a5c40" }}>{badge}</span>}
+                      </div>
+                      <p className="text-[12px] text-[#94a3b8]">{cr.toLocaleString()} credits a month</p>
+                      <p className="text-[11px] text-[#7b8aa0] mt-0.5">{line}</p>
+                    </div>
+                    <div className="text-[16px] font-medium text-white flex-shrink-0">${price}<span className="text-[11px] font-normal text-[#94a3b8]">/mo</span></div>
+                  </button>
+                )
+              })}
             </div>
+            <button
+              disabled={subscribing !== null}
+              onClick={async () => {
+                setSubscribing(selectedPlan)
+                try { const { url } = await createSubscription(selectedPlan); window.location.href = url }
+                finally { setSubscribing(null) }
+              }}
+              className="w-full mt-4 bg-[#81e4c4] hover:bg-[#6dd4b4] disabled:opacity-50 text-black text-[13px] font-medium py-2.5 rounded-[10px] transition">
+              {subscribing ? "Redirecting…" : `Continue with ${selectedPlan.charAt(0).toUpperCase()}${selectedPlan.slice(1)}`}
+            </button>
+            <p className="text-center text-[12px] text-[#94a3b8] mt-3">
+              Need credits once?{" "}
+              <button type="button" onClick={() => { setShowPlansModal(false); setShowTopUp(true); window.scrollTo({ top: 0, behavior: "smooth" }) }}
+                className="text-[#81e4c4] hover:opacity-80">Top up instead</button>
+            </p>
           </div>
         </div>
       )}
 
       {/* ── Referral modal ── */}
       {showReferral && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setShowReferral(false)} />
-          <div className="relative bg-[#111111] border border-[#2a2a2a] rounded-2xl p-6 w-80 shadow-2xl">
+          <div className="relative rounded-2xl p-6 w-full max-w-sm shadow-2xl" style={{ background: "#161616", border: "1px solid #2a2a2a" }}>
             <div className="flex items-start justify-between mb-4">
               <div>
-                <p className="text-xs font-bold uppercase tracking-widest text-[#81e4c4] mb-1">Refer a Friend</p>
-                <h3 className="text-[#f1f5f9] font-semibold text-base leading-snug">Earn up to 220 credits free</h3>
+                <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#81e4c4] mb-1">Refer a friend</p>
+                <h3 className="text-[18px] font-medium text-white leading-snug">Earn up to 220 credits free</h3>
               </div>
-              <button onClick={() => setShowReferral(false)}
-                className="text-[#7b8aa0] hover:text-[#94a3b8] text-lg leading-none ml-4 mt-0.5 flex-shrink-0">✕</button>
+              <button onClick={() => setShowReferral(false)} aria-label="Close"
+                className="text-[#7b8aa0] hover:text-white text-base leading-none ml-4 mt-0.5 flex-shrink-0">✕</button>
             </div>
             <div className="space-y-2 mb-5">
-              <div className="flex items-center gap-3 bg-[#1a1a1a] rounded-lg px-3 py-2.5">
-                <span className="text-[#81e4c4] text-base">🎉</span>
-                <div>
-                  <p className="text-[#e2e8f0] text-xs font-semibold">+20 credits on signup</p>
-                  <p className="text-[#7b8aa0] text-[10px]">When your friend creates an account</p>
+              {[
+                { icon: <PartyPopper size={16} />, title: "+20 credits on signup", sub: "When your friend creates an account" },
+                { icon: <CreditCard size={16} />,  title: "+50 credits on first purchase", sub: "When they top up credits" },
+                { icon: <Star size={16} />,        title: "+150 credits on subscription", sub: "When they start a monthly plan" },
+              ].map(r => (
+                <div key={r.title} className="flex items-center gap-3 rounded-xl px-3.5 py-3" style={{ background: "#131313", border: "1px solid #202020" }}>
+                  <div className="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 text-[#81e4c4]" style={{ background: "#0d2e22", border: "1px solid #1a5c40" }}>{r.icon}</div>
+                  <div>
+                    <p className="text-[13px] text-white">{r.title}</p>
+                    <p className="text-[11px] text-[#94a3b8]">{r.sub}</p>
+                  </div>
                 </div>
-              </div>
-              <div className="flex items-center gap-3 bg-[#1a1a1a] rounded-lg px-3 py-2.5">
-                <span className="text-[#81e4c4] text-base">💳</span>
-                <div>
-                  <p className="text-[#e2e8f0] text-xs font-semibold">+50 credits on first purchase</p>
-                  <p className="text-[#7b8aa0] text-[10px]">When they top up credits</p>
-                </div>
-              </div>
-              <div className="flex items-center gap-3 bg-[#1a1a1a] rounded-lg px-3 py-2.5">
-                <span className="text-[#81e4c4] text-base">⭐</span>
-                <div>
-                  <p className="text-[#e2e8f0] text-xs font-semibold">+150 credits on subscription</p>
-                  <p className="text-[#7b8aa0] text-[10px]">When they start a monthly plan</p>
-                </div>
-              </div>
+              ))}
             </div>
-            <p className="text-[#64748b] text-[11px] mb-2">Your referral link</p>
-            <div className="flex items-center gap-2 bg-[#1a1a1a] border border-[#2a2a2a] rounded-lg px-3 py-2 mb-4">
-              <code className="flex-1 text-[11px] text-[#94a3b8] truncate">
+            <p className="text-[12px] text-[#94a3b8] mb-1.5">Your referral link</p>
+            <div className="flex items-center gap-2 bg-[#0a0a0a] border border-[#2a2a2a] rounded-[10px] px-3.5 py-2.5 mb-4">
+              <code className="flex-1 text-[12px] text-[#cbd5e1] truncate">
                 {typeof window !== "undefined" ? `${window.location.origin}/signup?ref=${credits?.referral_code}` : `app.eljefe.tech/signup?ref=${credits?.referral_code}`}
               </code>
             </div>
             <button onClick={copyReferral}
-              className={`w-full py-2.5 rounded-xl text-sm font-semibold transition ${
+              className={`w-full py-2.5 rounded-[10px] text-[13px] font-medium transition flex items-center justify-center gap-1.5 ${
                 referralCopied
-                  ? "bg-[#81e4c4]/20 text-[#81e4c4] border border-[#81e4c4]/30"
+                  ? "bg-[#0d2e22] text-[#81e4c4] border border-[#1a5c40]"
                   : "bg-[#81e4c4] text-black hover:bg-[#6dd4b4]"
               }`}>
-              {referralCopied ? "✓ Copied!" : "Copy link"}
+              {referralCopied ? <><Check size={14} /> Copied</> : "Copy link"}
             </button>
           </div>
         </div>
