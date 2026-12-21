@@ -4,7 +4,7 @@ import { useParams, useRouter } from "next/navigation"
 import { useDropzone } from "react-dropzone"
 import { supabase } from "@/lib/supabase"
 import { getProject, screenCV, getSuggestions, rescreenSuggestion, Suggestion, updateProject, closeProject, reopenProject, markCandidateStatus, moveCandidateStage, updateCandidateFeedback, updateCandidateNotes, updateCandidateContactInfo, previewSimilarCandidates, PreviewCandidate, screenTalentPoolEntry, createShareLink, getShareComments, ShareComment, ShareLink } from "@/lib/api"
-import { ArrowLeft, FileText, Share2, Copy, Check, MessageSquare, MapPin, Upload, X as XIcon } from "lucide-react"
+import { ArrowLeft, FileText, Share2, Copy, Check, MessageSquare, MapPin, Upload, History, X as XIcon } from "lucide-react"
 import Link from "next/link"
 import { isClosed, outcomeOf, OUTCOMES, type CloseOutcome } from "@/lib/projectStatus"
 
@@ -619,52 +619,50 @@ export default function ProjectContent() {
 
           {/* Intelligence */}
           {suggestions.length > 0 && !intelDismissed && (
-            <div className="relative overflow-hidden rounded-2xl border border-[rgba(129,228,196,0.18)]"
-              style={{ background: "linear-gradient(135deg, #0c1a15 0%, #111 100%)" }}>
-              <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#81e4c4] to-transparent opacity-40" />
-              <div className="p-4">
-                <div className="flex items-center gap-3 mb-3">
-                  <span className="text-base">🧠</span>
-                  <div className="flex-1">
-                    <p className="text-xs font-semibold text-[#81e4c4]">People you&apos;ve already seen</p>
-                    <p className="text-xs text-[#6aaa90] mt-0.5">{suggestions.length} from previous projects · 1 credit to re-screen</p>
-                  </div>
-                  <button onClick={() => setIntelDismissed(true)} className="text-[10px] text-[#64748b] hover:text-[#94a3b8] transition px-2 py-1">dismiss</button>
+            <div className="rounded-2xl p-4" style={{ background: "#131313", border: "1px solid #202020" }}>
+              <div className="flex items-center gap-3 mb-3.5">
+                <div className="w-[34px] h-[34px] rounded-[9px] flex items-center justify-center flex-shrink-0"
+                  style={{ background: "#0d2e22", border: "1px solid #1a5c40" }}>
+                  <History size={17} className="text-[#81e4c4]" />
                 </div>
-                <div className="space-y-1.5">
-                  {suggestions.map(s => {
-                    const gr = g(s.grade)
-                    const isR = rescreeningId === s.id
-                    return (
-                      <div key={s.id} className="flex items-center gap-3 rounded-xl px-3 py-2.5 border"
-                        style={{ background: "rgba(255,255,255,0.02)", borderColor: "rgba(255,255,255,0.05)" }}>
-                        <div className="w-8 h-8 rounded-lg flex-shrink-0 flex items-center justify-center text-xs font-black tabular-nums"
-                          style={{ background: gr.bg, color: gr.color, border: `1px solid ${gr.border}` }}>
-                          {s.score}
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <p className="text-xs font-semibold text-[#cbd5e1] truncate">{s.name}</p>
-                          <p className="text-xs text-[#6aaa90] truncate">from {s.from_project}</p>
-                        </div>
-                        <button disabled={isR}
-                          onClick={async () => {
-                            setRescreeningId(s.id)
-                            try {
-                              const nc = await rescreenSuggestion(id, s.id)
-                              setCandidates(prev => [...prev, nc].sort((a,b) => (b.score??0)-(a.score??0)))
-                              setSuggestions(prev => prev.filter(x => x.id !== s.id))
-                            } catch (e:unknown) {
-                              if (e instanceof Error && e.message === "INSUFFICIENT_CREDITS") setError("Not enough credits.")
-                            } finally { setRescreeningId(null) }
-                          }}
-                          className="text-[11px] font-semibold rounded-lg px-3 py-1.5 flex-shrink-0 transition-all disabled:opacity-40"
-                          style={{ background: isR ? "rgba(129,228,196,0.15)" : "#81e4c4", color: "#000" }}>
-                          {isR ? "…" : "Re-screen"}
-                        </button>
+                <div className="flex-1 min-w-0">
+                  <p className="text-[14px] text-white">People you&apos;ve already seen</p>
+                  <p className="text-[12px] text-[#94a3b8] mt-0.5">
+                    {suggestions.length} {suggestions.length === 1 ? "person" : "people"} from earlier projects. Re-screening costs 1 credit each.
+                  </p>
+                </div>
+                <button onClick={() => setIntelDismissed(true)} className="text-[12px] text-[#94a3b8] hover:text-white transition px-2 py-1">Dismiss</button>
+              </div>
+              <div className="space-y-2">
+                {suggestions.map(s => {
+                  const gr = g(s.grade)
+                  const isR = rescreeningId === s.id
+                  return (
+                    <div key={s.id} className="flex items-center gap-3.5 rounded-xl px-3 py-2.5 min-h-[58px]"
+                      style={{ background: "#161616", border: "1px solid #202020" }}>
+                      <ScoreRing score={s.score} color={gr.color} size={38} stroke={3} fontSize={13} />
+                      <div className="flex-1 min-w-0">
+                        <p className="text-[14px] text-white truncate">{s.name}</p>
+                        <p className="text-[12px] text-[#94a3b8] truncate">from {s.from_project}</p>
                       </div>
-                    )
-                  })}
-                </div>
+                      <button disabled={isR}
+                        onClick={async () => {
+                          setRescreeningId(s.id)
+                          try {
+                            const nc = await rescreenSuggestion(id, s.id)
+                            setCandidates(prev => [...prev, nc].sort((a,b) => (b.score??0)-(a.score??0)))
+                            setSuggestions(prev => prev.filter(x => x.id !== s.id))
+                          } catch (e:unknown) {
+                            if (e instanceof Error && e.message === "INSUFFICIENT_CREDITS") setError("Not enough credits.")
+                          } finally { setRescreeningId(null) }
+                        }}
+                        className="text-[12px] font-medium rounded-lg px-3.5 py-1.5 flex-shrink-0 transition hover:opacity-80 disabled:opacity-40"
+                        style={{ background: "#0d2e22", color: "#81e4c4", border: "1px solid #1a5c40" }}>
+                        {isR ? "…" : "Re-screen"}
+                      </button>
+                    </div>
+                  )
+                })}
               </div>
             </div>
           )}
