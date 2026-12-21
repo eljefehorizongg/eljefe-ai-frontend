@@ -6,7 +6,9 @@ import {
   updateCandidateName, updateCandidateContactInfo,
   getCrossProjects, CrossProject, generatePitch,
   appendCandidateNote, parseNotes, NoteEntry,
+  shareMarketMap, draftCandidateMarketEmail,
 } from "@/lib/api"
+import FormatCV from "./FormatCV"
 import { ArrowLeft, Mail, Phone, ExternalLink, FileText, X, Pencil, Check, Briefcase, Zap } from "lucide-react"
 
 // ── Design tokens ──────────────────────────────────────────────────────────
@@ -199,6 +201,14 @@ export default function CandidateProfile({ id }: { id: string }) {
   const [mmError, setMmError]           = useState("")
   const [pitchBullets, setPitchBullets] = useState<string[]>([])
   const [genPitch, setGenPitch]         = useState(false)
+  const [mmEmailIdx, setMmEmailIdx]     = useState<number | null>(null)
+  const [mmEmail, setMmEmail]           = useState("")
+  const [mmEmailLoading, setMmEmailLoading] = useState(false)
+  const [mmEmailCopied, setMmEmailCopied]   = useState(false)
+  const [mmShareUrl, setMmShareUrl]     = useState("")
+  const [mmSharing, setMmSharing]       = useState(false)
+  const [mmShareCopied, setMmShareCopied]   = useState(false)
+  const [mmShareError, setMmShareError] = useState("")
 
   useEffect(() => {
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id||"")) {
@@ -234,6 +244,20 @@ export default function CandidateProfile({ id }: { id: string }) {
     } catch (err: unknown) {
       setNoteError(err instanceof Error ? err.message : "Failed to save note")
     } finally { setNoteSaving(false) }
+  }
+
+  const draftEmail = async (idx: number) => {
+    setMmEmailIdx(idx); setMmEmailLoading(true); setMmEmail(""); setMmEmailCopied(false)
+    try { setMmEmail((await draftCandidateMarketEmail(id, idx)).email) }
+    catch { setMmEmail("Could not draft the email. Please try again.") }
+    finally { setMmEmailLoading(false) }
+  }
+
+  const shareResults = async () => {
+    setMmSharing(true); setMmShareError("")
+    try { setMmShareUrl((await shareMarketMap(id)).share_url) }
+    catch (err: unknown) { setMmShareError(err instanceof Error ? err.message : "Could not create the link.") }
+    finally { setMmSharing(false) }
   }
 
   const runMarketMap = async () => {
@@ -447,6 +471,14 @@ export default function CandidateProfile({ id }: { id: string }) {
               )}
             </Card>
 
+            {/* Client CV: Sell-in / Full */}
+            <Card className="p-4 col-span-2">
+              <Label>Client CV</Label>
+              <FormatCV candidateId={id} candidateName={candidate.name}
+                hasCV={(candidate.cv_text || "").trim().length >= 50}
+                projectId={candidate.project_id} />
+            </Card>
+
             {/* Row 3: Notes full width */}
             <Card className="p-4 col-span-2">
               <Label>Notes</Label>
@@ -538,9 +570,56 @@ export default function CandidateProfile({ id }: { id: string }) {
                     style={{color:C.mute}}>
                     View job <ExternalLink size={9} />
                   </a>
+                  <button onClick={() => draftEmail(i)}
+                    className="mt-1.5 ml-3 inline-flex items-center text-[10px] transition-colors hover:opacity-80"
+                    style={{color:C.teal}}>
+                    Draft email
+                  </button>
+                  {mmEmailIdx === i && (
+                    <div className="mt-2 rounded-lg p-3" style={{ background: C.bg, border: `1px solid ${C.borderUp}` }}>
+                      {mmEmailLoading
+                        ? <span className="text-[10px]" style={{color:C.lo}}>Drafting…</span>
+                        : <>
+                            <p className="text-[11px] whitespace-pre-wrap leading-relaxed" style={{color:C.mid}}>{mmEmail}</p>
+                            <div className="mt-2 flex gap-2">
+                              <button onClick={() => { navigator.clipboard.writeText(mmEmail); setMmEmailCopied(true); setTimeout(() => setMmEmailCopied(false), 2000) }}
+                                className="text-[10px] px-2 py-1 rounded-lg"
+                                style={{ background: C.tealDim, color: mmEmailCopied ? C.teal : C.mid, border: `1px solid ${C.tealBd}` }}>
+                                {mmEmailCopied ? "Copied!" : "Copy"}
+                              </button>
+                              <a href={`mailto:${encodeURIComponent(candidate.email || "")}?subject=${encodeURIComponent(`${job.role || "Opportunity"} at ${job.company || ""}`)}&body=${encodeURIComponent(mmEmail)}`}
+                                className="text-[10px] px-2 py-1 rounded-lg"
+                                style={{ background: C.tealDim, color: C.teal, border: `1px solid ${C.tealBd}`, textDecoration: "none" }}>
+                                Send ↗
+                              </a>
+                            </div>
+                          </>}
+                    </div>
+                  )}
                 </div>
               </Card>
             ))}
+            {mmResults.length > 0 && (
+              <Card className="p-3">
+                {mmShareUrl ? (
+                  <div className="flex items-center gap-2">
+                    <input readOnly value={mmShareUrl} className="flex-1 text-[11px] bg-transparent truncate outline-none" style={{color:C.lo}} />
+                    <button onClick={() => { navigator.clipboard.writeText(mmShareUrl); setMmShareCopied(true); setTimeout(() => setMmShareCopied(false), 2000) }}
+                      className="text-[10px] px-2 py-1 rounded-lg flex-shrink-0"
+                      style={{ background: C.tealDim, color: mmShareCopied ? C.teal : C.mid, border: `1px solid ${C.tealBd}` }}>
+                      {mmShareCopied ? "Copied!" : "Copy link"}
+                    </button>
+                  </div>
+                ) : (
+                  <button onClick={shareResults} disabled={mmSharing}
+                    className="w-full text-[11px] py-1.5 rounded-lg font-semibold transition-all hover:opacity-80 disabled:opacity-50"
+                    style={{ background: C.tealDim, color: C.teal, border: `1px solid ${C.tealBd}` }}>
+                    {mmSharing ? "Creating link…" : "🔗 Share results (emails you a link)"}
+                  </button>
+                )}
+                {mmShareError && <p className="text-[10px] mt-1.5" style={{color:C.red}}>{mmShareError}</p>}
+              </Card>
+            )}
             {mmDone && (
               <button onClick={runMarketMap} className="text-[11px] transition-colors hover:opacity-70"
                 style={{color:C.mute}}>Re-run scan</button>

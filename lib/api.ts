@@ -643,6 +643,16 @@ export async function draftMarketEmail(jobId: string, jobIndex: number): Promise
   return res.json()
 }
 
+export async function draftCandidateMarketEmail(candidateId: string, jobIndex: number): Promise<{ email: string }> {
+  const headers = await authHeaders()
+  const res = await fetch(`${API}/api/candidates/${candidateId}/market-map/draft-email`, {
+    method: "POST", headers: { ...headers, "Content-Type": "application/json" },
+    body: JSON.stringify({ job_index: jobIndex }),
+  })
+  if (!res.ok) throw new Error("Failed to draft email")
+  return res.json()
+}
+
 export async function uploadBrandingImage(template_type: "cv_header_image" | "cv_footer_image", file: File): Promise<{ ok: boolean; size: number }> {
   const headers = await authHeaders()
   const form = new FormData()
