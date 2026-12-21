@@ -301,7 +301,7 @@ export default function CandidateProfile({ id }: { id: string }) {
   const lastNoteAt = [...noteEntries].reverse().find(n => n.created_at)?.created_at || ""
 
   return (
-    <div className="min-h-screen" style={{ background: C.bg, color: C.hi, fontFamily: "system-ui,-apple-system,sans-serif" }}>
+    <div className="min-h-screen" style={{ background: C.bg, color: C.hi }}>
 
       {/* ═══ TOP BAR ═══ */}
       <div className="sticky top-0 z-20 flex items-center gap-3 px-6 py-3"
