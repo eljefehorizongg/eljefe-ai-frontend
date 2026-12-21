@@ -188,6 +188,11 @@ export default function Dashboard() {
     return () => { if (suggestTimer.current) clearTimeout(suggestTimer.current) }
   }, [newJD])
 
+  function openTopUp() {
+    setShowTopUp(true)
+    setTimeout(() => document.getElementById("top-up")?.scrollIntoView({ behavior: "smooth", block: "center" }), 60)
+  }
+
   const openProjects = projects.filter(p => !isClosed(p))
   const closedProjects = projects.filter(p => isClosed(p))
 
@@ -446,11 +451,18 @@ export default function Dashboard() {
                 {greeting}, {userName}
               </h1>
             </div>
-            <button onClick={() => setShowNew(true)}
-              className="flex items-center gap-1.5 text-[13px] font-medium px-3.5 py-2 rounded-lg transition hover:opacity-80 flex-shrink-0"
-              style={{ background: "#0d2e22", color: "#81e4c4", border: "1px solid #1a5c40" }}>
-              <Plus size={14} /> New project
-            </button>
+            <div className="flex items-center gap-2 flex-shrink-0">
+              <button onClick={openTopUp}
+                className="flex items-center gap-1.5 text-[13px] px-3.5 py-2 rounded-lg transition hover:border-[#3a3a3a] hover:text-white"
+                style={{ background: "#161616", color: "#cbd5e1", border: "1px solid #262626" }}>
+                <Coins size={14} className="text-[#81e4c4]" /> Top up credits
+              </button>
+              <button onClick={() => setShowNew(true)}
+                className="flex items-center gap-1.5 text-[13px] font-medium px-3.5 py-2 rounded-lg transition hover:opacity-80"
+                style={{ background: "#0d2e22", color: "#81e4c4", border: "1px solid #1a5c40" }}>
+                <Plus size={14} /> New project
+              </button>
+            </div>
           </div>
 
           {/* Summary tiles */}
@@ -834,7 +846,7 @@ export default function Dashboard() {
 
           {/* Credit packs */}
           {credits && (showTopUp || credits.credits < 20) && (
-            <div className="mb-8 rounded-2xl p-6" style={{ background: "#131313", border: "1px solid #202020" }}>
+            <div id="top-up" className="mb-8 rounded-2xl p-6" style={{ background: "#131313", border: "1px solid #202020" }}>
               <div className="flex items-center justify-between gap-3 mb-1">
                 <div className="flex items-center gap-3">
                   <div className="w-[34px] h-[34px] rounded-[9px] flex items-center justify-center flex-shrink-0" style={{ background: "#0d2e22", border: "1px solid #1a5c40" }}>
@@ -1144,7 +1156,7 @@ export default function Dashboard() {
             </button>
             <p className="text-center text-[12px] text-[#94a3b8] mt-3">
               Need credits once?{" "}
-              <button type="button" onClick={() => { setShowPlansModal(false); setShowTopUp(true); window.scrollTo({ top: 0, behavior: "smooth" }) }}
+              <button type="button" onClick={() => { setShowPlansModal(false); openTopUp() }}
                 className="text-[#81e4c4] hover:opacity-80">Top up instead</button>
             </p>
           </div>
