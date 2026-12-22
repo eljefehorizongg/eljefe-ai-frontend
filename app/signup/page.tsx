@@ -27,7 +27,7 @@ export default function Signup() {
       return
     }
     if (!agreed) {
-      setError("Please tick the box to accept the Terms of Service and Privacy Policy.")
+      setError("Please tick the box to accept the Terms of Service (including the Data Processing Terms) and the Privacy Policy.")
       return
     }
     setLoading(true)
@@ -107,7 +107,7 @@ export default function Signup() {
             <input id="agree" type="checkbox" checked={agreed} onChange={e => { setAgreed(e.target.checked); if (error) setError("") }}
               className="mt-0.5 w-4 h-4 flex-shrink-0 accent-[#81e4c4] cursor-pointer" />
             <span className="text-[12px] text-[#94a3b8] leading-relaxed">
-              I agree to the <Link href="/terms" target="_blank" className="text-[#81e4c4] hover:opacity-80">Terms of Service</Link> and
+              I agree to the <Link href="/terms" target="_blank" className="text-[#81e4c4] hover:opacity-80">Terms of Service (including the Data Processing Terms)</Link> and
               the <Link href="/privacy" target="_blank" className="text-[#81e4c4] hover:opacity-80">Privacy Policy</Link>.
             </span>
           </label>

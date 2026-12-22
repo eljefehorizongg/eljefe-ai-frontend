@@ -7,6 +7,7 @@ export const LEGAL = {
   contactEmail: "support@eljefe.tech",
   jurisdiction: "Hong Kong",
   // Bump the version whenever the Terms or Privacy Policy change in a way users must accept again.
-  termsVersion: "2026-12-21",
-  updated: "21 December 2026",
+  termsVersion: "2.1",
+  effective: "1 January 2027",
+  updated: "1 January 2027",
 }
